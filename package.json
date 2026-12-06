@@ -84,7 +84,7 @@
     "html-to-image": "^1.11.13",
     "husky": "^9.1.7",
     "js-base64": "^3.7.7",
-    "js-cookie": "^3.0.5",
+    "js-cookie": "^3.0.7",
     "jump.js": "^1.0.2",
     "lodash": "^4.17.21",
     "lottie-react": "^2.4.1",
