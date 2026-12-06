@@ -94,7 +94,7 @@
     "next-seo": "^6.8.0",
     "nprogress": "^0.2.0",
     "number-precision": "^1.6.0",
-    "path-to-regexp": "^8.2.0",
+    "path-to-regexp": "^8.4.0",
     "photoswipe": "^5.4.4",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
