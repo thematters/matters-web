@@ -1,7 +1,7 @@
+import { animated, useSpring } from '@react-spring/web'
 import classNames from 'classnames'
 import _get from 'lodash/get'
 import { useEffect, useRef, useState } from 'react'
-import { animated, useSpring } from 'react-spring'
 
 import {
   BREAKPOINTS,
