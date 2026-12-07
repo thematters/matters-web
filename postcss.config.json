@@ -23,7 +23,6 @@
         }
       }
     ],
-    "postcss-calc",
-    "postcss-color-function"
+    "postcss-calc"
   ]
 }

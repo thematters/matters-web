@@ -1,4 +1,4 @@
-import { withSentryConfig } from '@sentry/nextjs'
+import { withSentryConfig } from '@sentry/nextjs/config'
 import type { NextConfig } from 'next'
 
 import packageJson from '@/package.json'
@@ -43,6 +43,9 @@ const nextConfig: NextConfig = {
   },
 
   webpack(config) {
+    // Optional dependency of `@metamask/sdk`, only used in React Native
+    config.resolve.alias['@react-native-async-storage/async-storage'] = false
+
     // Grab the existing rule that handles SVG imports
     const fileLoaderRule = config.module.rules.find((rule: any) =>
       rule.test?.test?.('.svg')
@@ -125,14 +128,18 @@ export default withSentryConfig(withPWA(withBundleAnalyzer(nextConfig)), {
   // side errors will fail.
   // tunnelRoute: '/monitoring',
 
-  // Automatically tree-shake Sentry logger statements to reduce bundle size
-  disableLogger: true,
+  webpack: {
+    // Automatically tree-shake Sentry logger statements to reduce bundle size
+    treeshake: {
+      removeDebugLogging: true,
+    },
 
-  reactComponentAnnotation: {
-    enabled: true,
-  },
+    reactComponentAnnotation: {
+      enabled: true,
+    },
 
-  unstable_sentryWebpackPluginOptions: {
-    applicationKey: packageJson.name,
+    unstable_sentryWebpackPluginOptions: {
+      applicationKey: packageJson.name,
+    },
   },
 })

@@ -47,14 +47,15 @@
     "@apollo/client": "^3.13.8",
     "@artsy/fresnel": "^8.1.0",
     "@matters/matters-editor": "^0.3.3",
-    "@next/bundle-analyzer": "^15.5.26",
-    "@sentry/nextjs": "^9.28.0",
+    "@next/bundle-analyzer": "^15.5.29",
+    "@react-spring/web": "^9.7.5",
+    "@sentry/nextjs": "^10.78.0",
     "@stripe/react-stripe-js": "^3.7.0",
     "@stripe/stripe-js": "^7.3.1",
     "@tanstack/react-query": "^5.80.6",
     "@tippyjs/react": "^4.2.6",
     "@use-gesture/react": "^10.3.1",
-    "apollo-link-sentry": "^4.3.0",
+    "apollo-link-sentry": "~4.4.0",
     "apollo-upload-client": "^18.0.1",
     "autosize": "^6.0.1",
     "classnames": "^2.5.1",
@@ -75,7 +76,7 @@
     "date-fns": "^4.1.0",
     "date-fns-tz": "^3.2.0",
     "embla-carousel-react": "^8.6.0",
-    "file-type": "^16.5.4",
+    "file-type": "^21.3.4",
     "fingerprintjs2": "^2.1.4",
     "firebase": "^11.9.1",
     "formik": "^2.4.6",
@@ -84,17 +85,17 @@
     "html-to-image": "^1.11.13",
     "husky": "^9.1.7",
     "js-base64": "^3.7.7",
-    "js-cookie": "^3.0.5",
+    "js-cookie": "^3.0.8",
     "jump.js": "^1.0.2",
-    "lodash": "^4.17.21",
+    "lodash": "^4.18.1",
     "lottie-react": "^2.4.1",
     "multiformats": "^13.3.7",
-    "next": "^15.5.24",
+    "next": "^15.5.29",
     "next-pwa": "^5.6.0",
     "next-seo": "^6.8.0",
     "nprogress": "^0.2.0",
     "number-precision": "^1.6.0",
-    "path-to-regexp": "^8.2.0",
+    "path-to-regexp": "^8.4.2",
     "photoswipe": "^5.4.4",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
@@ -108,13 +109,12 @@
     "react-movable": "^3.4.1",
     "react-photoswipe-gallery": "^3.1.1",
     "react-remove-scroll": "^2.7.1",
-    "react-spring": "^9.7.5",
     "react-stickynode": "^5.0.2",
     "url-loader": "^4.1.1",
     "use-debounce": "^10.0.5",
-    "validator": "^13.15.15",
-    "viem": "^2.31.0",
-    "wagmi": "^2.15.6"
+    "validator": "^13.15.35",
+    "viem": "^2.58.10",
+    "wagmi": "^2.19.5"
   },
   "devDependencies": {
     "@babel/plugin-proposal-optional-chaining": "^7.21.0",
@@ -122,13 +122,13 @@
     "@chromatic-com/storybook": "^5.3.1",
     "@csstools/postcss-global-data": "^3.0.0",
     "@formatjs/cli": "^6.7.1",
-    "@graphql-codegen/cli": "5.0.7",
-    "@graphql-codegen/client-preset": "4.8.2",
-    "@playwright/test": "^1.53.0",
-    "@storybook/addon-a11y": "^10.6.0",
-    "@storybook/addon-docs": "^10.6.0",
-    "@storybook/addon-links": "^10.6.0",
-    "@storybook/nextjs": "^10.6.0",
+    "@graphql-codegen/cli": "6.3.1",
+    "@graphql-codegen/client-preset": "5.3.0",
+    "@playwright/test": "^1.65.2",
+    "@storybook/addon-a11y": "^10.6.10",
+    "@storybook/addon-docs": "^10.6.10",
+    "@storybook/addon-links": "^10.6.10",
+    "@storybook/nextjs": "^10.6.10",
     "@svgr/webpack": "^8.1.0",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
@@ -150,8 +150,8 @@
     "@types/validator": "^13.15.1",
     "@types/webpack-env": "^1.18.8",
     "@vitejs/plugin-react": "^4.5.2",
-    "@vitest/coverage-v8": "^5.0.2",
-    "@vitest/ui": "^5.0.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/ui": "^5.1.2",
     "babel-loader": "^10.0.0",
     "babel-plugin-dynamic-import-node": "^2.3.3",
     "babel-polyfill": "^6.26.0",
@@ -159,31 +159,30 @@
     "css-has-pseudo": "^7.0.2",
     "cz-conventional-changelog": "^3.3.0",
     "eslint": "^8.57.1",
-    "eslint-config-next": "^15.5.26",
+    "eslint-config-next": "^15.5.29",
     "eslint-config-prettier": "^10.1.5",
-    "eslint-plugin-formatjs": "^4.13.3",
+    "eslint-plugin-formatjs": "~4.13.3",
     "eslint-plugin-simple-import-sort": "^12.1.1",
-    "eslint-plugin-storybook": "^10.6.0",
+    "eslint-plugin-storybook": "^10.6.10",
     "eslint-plugin-testing-library": "^7.2.2",
     "file-loader": "^6.2.0",
     "jsdom": "^26.1.0",
     "lorem-ipsum": "^2.0.8",
     "next-router-mock": "^1.0.2",
     "postcss-calc": "^10.1.1",
-    "postcss-color-function": "^4.1.0",
     "postcss-mixins": "^11.0.3",
     "postcss-preset-env": "^10.2.2",
     "prettier": "^3.5.3",
-    "storybook": "^10.6.0",
+    "storybook": "^10.6.10",
     "storybook-css-modules": "^1.0.8",
     "stylelint": "^16.20.0",
     "stylelint-config-recess-order": "^6.0.0",
     "stylelint-config-standard": "^38.0.0",
     "stylelint-prettier": "^5.0.3",
     "typescript": "^5.8.3",
-    "vite": "^6.4.3",
+    "vite": "^6.4.6",
     "vite-plugin-svgr": "^4.3.0",
-    "vitest": "^5.0.2",
+    "vitest": "^5.1.2",
     "vitest-canvas-mock": "^0.3.3",
     "webpack-merge": "^6.0.1"
   },
@@ -196,5 +195,35 @@
     "commitizen": {
       "path": "./node_modules/cz-conventional-changelog"
     }
+  },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "^1.13.6"
+    },
+    "@graphql-tools/utils": "^12.1.0",
+    "@matters/matters-editor": {
+      "@tiptap/core": "^2.27.3"
+    },
+    "@metamask/sdk": {
+      "uuid": "^11.1.1"
+    },
+    "@metamask/sdk-communication-layer": {
+      "uuid": "^11.1.1"
+    },
+    "@metamask/utils": {
+      "uuid": "^11.1.1"
+    },
+    "@storybook/builder-webpack5": {
+      "webpack-dev-middleware": "^7.4.6"
+    },
+    "minimatch@10": "^11.0.8",
+    "minimatch@9": "^11.0.8",
+    "next": {
+      "postcss": "^8.5.23"
+    },
+    "rollup-plugin-terser": {
+      "serialize-javascript": "^7.1.3"
+    },
+    "ws@8": "^8.23.0"
   }
 }
