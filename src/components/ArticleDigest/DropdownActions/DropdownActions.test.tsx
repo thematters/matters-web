@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { TEST_ID } from '~/common/enums'
 import { cleanup, fireEvent, render, screen } from '~/common/utils/test'
-import { ArticleState } from '~/gql/graphql'
-import { MOCK_ARTILCE } from '~/stories/mocks'
+import { processViewer, ViewerContext } from '~/components'
+import { ArticleState, UserRole } from '~/gql/graphql'
+import { MOCK_ARTILCE, MOCK_USER } from '~/stories/mocks'
 
 import DropdownActions from './'
 
@@ -151,6 +152,52 @@ describe('<ArticleDigest/DropdownActions>', () => {
       name: /bookmark/i,
     })
     expect($bookmarkButton).toBeInTheDocument()
+  })
+
+  it('should not render more button when in-card controls are empty', () => {
+    render(
+      <DropdownActions
+        article={{
+          ...MOCK_ARTILCE,
+          author: {
+            ...MOCK_ARTILCE.author,
+            id: 'another-author',
+          },
+        }}
+        hasBookmark={false}
+        inCard
+      />
+    )
+
+    expect(screen.queryByLabelText('More Actions')).not.toBeInTheDocument()
+  })
+
+  it('should not render empty more button for admin outside admin view', () => {
+    const admin = processViewer({
+      ...MOCK_USER,
+      status: {
+        ...MOCK_USER.status,
+        role: UserRole.Admin,
+      },
+    })
+
+    render(
+      <ViewerContext.Provider value={admin}>
+        <DropdownActions
+          article={{
+            ...MOCK_ARTILCE,
+            author: {
+              ...MOCK_ARTILCE.author,
+              id: 'another-author',
+            },
+          }}
+          hasBookmark={false}
+          inCard
+        />
+      </ViewerContext.Provider>
+    )
+
+    expect(screen.queryByLabelText('More Actions')).not.toBeInTheDocument()
   })
 
   // hasEdit
