@@ -1,6 +1,6 @@
+import { animated, useTransition } from '@react-spring/web'
 import { useRef } from 'react'
 import { useIntl } from 'react-intl'
-import { animated, useTransition } from 'react-spring'
 
 import { DialogContent, DialogOverlay } from '~/components/Dialog/vendors'
 
