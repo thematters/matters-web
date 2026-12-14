@@ -11,8 +11,8 @@ import {
 } from '~/gql/graphql'
 
 export const MODERATE_USER = gql`
-  mutation ModerateUser($id: ID!, $action: ModerateUserAction!, $banDays: Int) {
-    moderateUser(input: { id: $id, action: $action, banDays: $banDays }) {
+  mutation ModerateUser($input: ModerateUserInput!) {
+    moderateUser(input: $input) {
       id
       status {
         state
@@ -76,10 +76,12 @@ const ModerateUserDialog = ({
   const onConfirm = async () => {
     try {
       await moderateUser({
-        variables:
-          choice === FREEZE
-            ? { id, action: ModerateUserAction.Freeze }
-            : { id, action: ModerateUserAction.Ban, banDays: Number(choice) },
+        variables: {
+          input:
+            choice === FREEZE
+              ? { id, action: ModerateUserAction.Freeze }
+              : { id, action: ModerateUserAction.Ban, banDays: Number(choice) },
+        },
       })
     } catch {
       // toasted and reported by `useMutation`

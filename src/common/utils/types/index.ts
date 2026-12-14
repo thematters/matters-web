@@ -48,24 +48,6 @@ export default gql`
   extend enum UserFeatureFlagType {
     communityWatch
     fediverseBeta
-    accountModerator
-  }
-
-  # Temporary schema extension for account moderators. Remove it after the
-  # matching matters-server schema is deployed.
-  extend type UserFeatures {
-    accountModerator: Boolean!
-  }
-
-  enum ModerateUserAction {
-    freeze
-    ban
-  }
-
-  input ModerateUserInput {
-    id: ID!
-    action: ModerateUserAction!
-    banDays: Int
   }
 
   extend enum BadgeType {
@@ -107,7 +89,6 @@ export default gql`
   }
 
   extend type Mutation {
-    moderateUser(input: ModerateUserInput!): User!
     communityWatchRemoveComment(
       input: CommunityWatchRemoveCommentInput!
     ): Comment!
