@@ -52,6 +52,10 @@
   "+So1dD": {
     "defaultMessage": "Canceled successfully"
   },
+  "+VOH8b": {
+    "defaultMessage": "Articles, users and tags matching \"{q}\" on Matters",
+    "description": "src/views/Search/index.tsx"
+  },
   "+a+2ug": {
     "defaultMessage": "Members"
   },
@@ -207,6 +211,10 @@
   "0iyH+q": {
     "defaultMessage": "Last 7 days",
     "description": "src/views/Me/Analytics/SelectPeriod/index.tsx"
+  },
+  "0j9k1n": {
+    "defaultMessage": "Page Not Found",
+    "description": "src/pages/404.tsx"
   },
   "0jvbdb": {
     "defaultMessage": "Oops. Something went wrong. Please try again later.",
@@ -530,6 +538,10 @@
     "defaultMessage": "This tag is already taken",
     "description": "DUPLICATE_TAG"
   },
+  "5PISh2": {
+    "defaultMessage": "Decentralized writing community",
+    "description": "src/views/Home/index.tsx"
+  },
   "5RPoaZ": {
     "defaultMessage": "liked your deleted moment",
     "description": "src/components/Notice/MomentNotice/MomentLiked.tsx"
@@ -561,6 +573,9 @@
   },
   "5mu8HJ": {
     "defaultMessage": "Moment deleted"
+  },
+  "5nCuEt": {
+    "defaultMessage": "Are you sure you want to delete draft \"{title}\"?"
   },
   "5q3qC0": {
     "defaultMessage": "Download"
@@ -785,6 +800,10 @@
   "8t6Cs8": {
     "defaultMessage": "Matters Daily Report",
     "description": "src/views/Me/Settings/Notifications/Email.tsx"
+  },
+  "8ta4QE": {
+    "defaultMessage": "Search articles, users and tags on Matters",
+    "description": "src/views/Search/index.tsx"
   },
   "8tczzy": {
     "defaultMessage": "Trending",
@@ -1131,9 +1150,6 @@
   },
   "DjIpR6": {
     "defaultMessage": "Set Cover"
-  },
-  "DnOjES": {
-    "defaultMessage": "關閉"
   },
   "DoOt1q": {
     "defaultMessage": "Your channel suggestion has been accepted by the editor. Thank you for supporting Matters!",
@@ -1791,9 +1807,6 @@
     "defaultMessage": "Number of supporters",
     "description": "src/components/ArticleDigest/Published/FooterActions/index.tsx"
   },
-  "Nl6BeH": {
-    "defaultMessage": "Are you sure you want to delete draft '{title}'?"
-  },
   "NlX31w": {
     "defaultMessage": "After deletion, the {commentType} will be removed immediately",
     "description": "src/components/CircleComment/DropdownActions/DeleteComment/Dialog.tsx"
@@ -1876,6 +1889,9 @@
   "OsX3KM": {
     "defaultMessage": "Comment",
     "description": "src/views/ArticleDetail/index.tsx"
+  },
+  "OvzONl": {
+    "defaultMessage": "Off"
   },
   "OwMuXW": {
     "defaultMessage": "Cancel schedule"
@@ -2198,6 +2214,10 @@
   "TcTp+J": {
     "defaultMessage": "Image uploaded"
   },
+  "Te3XpI": {
+    "defaultMessage": "Switch language",
+    "description": "src/components/Buttons/LanguageSwitch/index.tsx"
+  },
   "TgU+Mf": {
     "defaultMessage": "Optimism is a standalone blockchain. If you have USDT on other chains, you need to transfer them to Optimism. See details in the {tutorial}.",
     "description": "src/components/Forms/PaymentForm/SwitchNetwork/index.tsx"
@@ -2421,6 +2441,9 @@
     "defaultMessage": "mentioned you in your circle broadcast comment",
     "description": "src/components/Notice/CircleNotice/CircleNewBroadcastComments.tsx"
   },
+  "XQe+ss": {
+    "defaultMessage": "Public works are sent automatically and remote servers may retain copies"
+  },
   "XTRqqT": {
     "defaultMessage": "Add to event"
   },
@@ -2563,6 +2586,9 @@
   "ZgRE5H": {
     "defaultMessage": "Select or upload a square image ( > 120×120px )"
   },
+  "Zh+5A6": {
+    "defaultMessage": "On"
+  },
   "ZjDH42": {
     "defaultMessage": "About Us"
   },
@@ -2675,6 +2701,10 @@
     "defaultMessage": "Add Invitation",
     "description": "src/views/Circle/Settings/ManageInvitation/AddButton/index.tsx"
   },
+  "b9nFZ7": {
+    "defaultMessage": "Shuffle",
+    "description": "src/components/Buttons/Shuffle.tsx"
+  },
   "bBYO6x": {
     "defaultMessage": "Unblock",
     "description": "src/components/BlockUser/Button/index.tsx"
@@ -2746,9 +2776,6 @@
   "cQYXjl": {
     "defaultMessage": "Currency",
     "description": "src/views/Me/Settings/Misc/Currency/index.tsx"
-  },
-  "cY80V3": {
-    "defaultMessage": "公開作品會自動送出，遠端站台可能保留副本"
   },
   "cYvIpp": {
     "defaultMessage": "Already subscribed to this circle.",
@@ -3138,6 +3165,10 @@
   "iEJeQH": {
     "defaultMessage": "Liker ID"
   },
+  "iHjSj7": {
+    "defaultMessage": "Search results for \"{q}\"",
+    "description": "src/views/Search/index.tsx"
+  },
   "iII6Ry": {
     "defaultMessage": "Square 1:1"
   },
@@ -3408,9 +3439,6 @@
   "mKp9t/": {
     "defaultMessage": "Remove bookmark",
     "description": "src/components/Buttons/TagBookmark/Unbookmark.tsx"
-  },
-  "mMji02": {
-    "defaultMessage": "開啟"
   },
   "mPe6DK": {
     "defaultMessage": "subscribed your circle",
@@ -3766,6 +3794,10 @@
   "sFJ/Is": {
     "defaultMessage": "Are you sure you want to clear the current content?"
   },
+  "sIFAEV": {
+    "defaultMessage": "Explore articles and moments tagged with {tag} on Matters",
+    "description": "src/views/TagDetail/index.tsx"
+  },
   "sPgUkN": {
     "defaultMessage": "This Month",
     "description": "src/views/Circle/Analytics/IncomeAnalytics/index.tsx"
@@ -3853,9 +3885,6 @@
   "tZKvnZ": {
     "defaultMessage": "Unlike moment"
   },
-  "tsUFZX": {
-    "defaultMessage": "分享到聯邦宇宙"
-  },
   "tzq2+W": {
     "defaultMessage": "Send",
     "description": "src/views/Circle/Settings/ManageInvitation/AddInvitationDialog/PreSend.tsx"
@@ -3911,6 +3940,9 @@
   },
   "ucxFlV": {
     "defaultMessage": "The withdrawal process has started."
+  },
+  "uhBX8g": {
+    "defaultMessage": "Share to Fediverse"
   },
   "uhiBn9": {
     "defaultMessage": "Citations and links to related articles can extend curation or thematic reading features"

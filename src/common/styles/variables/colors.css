@@ -11,11 +11,11 @@
   --color-matters-green-press: #074643;
   --color-green-lighter: #f2faf7;
 
-  /* grey scale */
+  /* grey scale — text greys meet WCAG AA 4.5:1 on white */
   --color-black: #333;
-  --color-grey-darker: #808080;
-  --color-grey-dark: #999c9d;
-  --color-grey: #b3b3b3;
+  --color-grey-darker: #595959; /* ~7.0:1 */
+  --color-grey-dark: #6b6b6b; /* ~5.7:1 */
+  --color-grey: #767676; /* ~4.5:1 */
   --color-grey-darkest: #505050; /* FIXME: undocumented */
   --color-grey-light: #ddd;
   --color-grey-lighter: #f7f7f7;

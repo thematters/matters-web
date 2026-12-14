@@ -269,6 +269,12 @@ describe('utils/form/validate/validateEmail', () => {
       'Please fill in a valid email address'
     )
     expect(validateEmail('hi@example.com', intl, options)).toBeUndefined()
+    expect(validateEmail('hi+tag@example.com', intl, options)).toBe(
+      'Please fill in a valid email address'
+    )
+    expect(
+      validateEmail('hi+tag@example.com', intl, { allowPlusSign: true })
+    ).toBeUndefined()
   })
 })
 

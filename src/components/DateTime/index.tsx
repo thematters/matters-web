@@ -27,7 +27,12 @@ const BaseDateTime = ({
   })
 
   return (
-    <time dateTime={new Date(date).toISOString()} className={timeclasses}>
+    <time
+      dateTime={new Date(date).toISOString()}
+      className={timeclasses}
+      // Relative labels can differ between SSR and the client clock.
+      suppressHydrationWarning
+    >
       {datetimeFormat['relative'](date, lang, minimal)}
     </time>
   )

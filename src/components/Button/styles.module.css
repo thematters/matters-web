@@ -5,6 +5,12 @@
 
   display: inline-flex;
   transition-property: color;
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
 }
 
 span.container {

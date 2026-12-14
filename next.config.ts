@@ -20,6 +20,21 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   assetPrefix: nextAssetDomain ? `https://${nextAssetDomain}` : undefined,
 
+  redirects: async () => {
+    return [
+      {
+        source: '/trending',
+        destination: '/hottest',
+        permanent: true,
+      },
+      {
+        source: '/me/settings/notification',
+        destination: '/me/settings/notifications',
+        permanent: true,
+      },
+    ]
+  },
+
   headers: async () => {
     return [
       {
@@ -36,6 +51,22 @@ const nextConfig: NextConfig = {
           {
             key: 'Reporting-Endpoints',
             value: `${SENTRY_CSP_REPORT_GROUP}="${SENTRY_REPORT_URI}"`,
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'SAMEORIGIN',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
           },
         ],
       },

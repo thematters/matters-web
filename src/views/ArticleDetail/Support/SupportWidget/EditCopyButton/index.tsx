@@ -1,4 +1,4 @@
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import IconEdit from '@/public/static/icons/24px/edit.svg'
 import { analytics } from '~/common/utils'
@@ -14,6 +14,7 @@ interface EditCopyButtonProps {
 }
 
 const EditCopyButton = ({ article, disabled }: EditCopyButtonProps) => {
+  const intl = useIntl()
   const { edit: editSupport, saving: supportSaving } =
     useEditArticleDetailSupportSetting(article.id)
 
@@ -31,13 +32,12 @@ const EditCopyButton = ({ article, disabled }: EditCopyButtonProps) => {
             borderColor="gold"
             borderWidth="sm"
             aria-haspopup="dialog"
-            aria-label={
-              <FormattedMessage
-                defaultMessage="Support setting"
-                id="RGEpvx"
-                description="src/views/ArticleDetail/SupportWidget/EditCopyButton/index.tsx"
-              />
-            }
+            aria-label={intl.formatMessage({
+              defaultMessage: 'Support setting',
+              id: 'RGEpvx',
+              description:
+                'src/views/ArticleDetail/SupportWidget/EditCopyButton/index.tsx',
+            })}
             disabled={disabled}
             onClick={() => {
               analytics.trackEvent('click_button', {

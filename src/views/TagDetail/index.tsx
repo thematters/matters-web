@@ -101,6 +101,15 @@ export const TagDetail = ({ tag }: { tag: TagFragmentFragment }) => {
     >
       <Head
         title={title}
+        description={intl.formatMessage(
+          {
+            defaultMessage:
+              'Explore articles and moments tagged with {tag} on Matters',
+            id: 'sIFAEV',
+            description: 'src/views/TagDetail/index.tsx',
+          },
+          { tag: title }
+        )}
         path={qsType ? `${path.href}?type=${qsType}` : path.href}
         keywords={keywords} // add top10 most using author names?
         jsonLdData={{
@@ -108,7 +117,7 @@ export const TagDetail = ({ tag }: { tag: TagFragmentFragment }) => {
           '@type': 'ItemList', // should follow with some recent articles under 'itemListElement'
           name: title,
           keywords,
-          url: `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/${path.href}`,
+          url: `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}${path.href}`,
           // itemListElement: [...],
         }}
       />

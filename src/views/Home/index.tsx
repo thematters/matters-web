@@ -1,4 +1,5 @@
 import { useContext } from 'react'
+import { useIntl } from 'react-intl'
 
 import IMAGE_INTRO from '@/public/static/images/intro.jpg'
 import {
@@ -28,9 +29,25 @@ const Home = ({
   const isInFeatured = isInPath('FEATURED') || (!isAuthed && isInPath('HOME'))
   const isInHottest = isInPath('HOTTEST')
   const { lang } = useContext(LanguageContext)
+  const intl = useIntl()
   const shortHash = getQuery('shortHash')
   const { channels } = useChannels()
   const channel = channels?.find((channel) => channel.shortHash === shortHash)
+  const channelTitle =
+    isInChannel &&
+    (channel?.__typename === 'CurationChannel' ||
+      channel?.__typename === 'TopicChannel')
+      ? lang === 'zh_hans'
+        ? channel.nameZhHans
+        : lang === 'zh_hant'
+          ? channel.nameZhHant
+          : channel.nameEn
+      : undefined
+  const homeTitle = intl.formatMessage({
+    defaultMessage: 'Decentralized writing community',
+    id: '5PISh2',
+    description: 'src/views/Home/index.tsx',
+  })
   return (
     <Layout.Main
       aside={
@@ -47,20 +64,7 @@ const Home = ({
         </>
       }
     >
-      <Head
-        image={IMAGE_INTRO.src}
-        title={
-          isInChannel &&
-          (channel?.__typename === 'CurationChannel' ||
-            channel?.__typename === 'TopicChannel')
-            ? lang === 'zh_hans'
-              ? channel.nameZhHans
-              : lang === 'zh_hant'
-                ? channel.nameZhHant
-                : channel.nameEn
-            : undefined
-        }
-      />
+      <Head image={IMAGE_INTRO.src} title={channelTitle || homeTitle} />
 
       <Feed showRecommendation={showRecommendation} />
     </Layout.Main>

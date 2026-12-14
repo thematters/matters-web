@@ -67,15 +67,24 @@ const Input = forwardRef(
       [styles.wrapper]: !!leftButton || !!rightButton,
     })
 
+    const { autoComplete: autoCompleteProp, ...restInputProps } = inputProps
+    const autoComplete =
+      autoCompleteProp ??
+      (type === 'email'
+        ? 'email'
+        : type === 'password'
+          ? 'current-password'
+          : 'off')
+
     const input = (
       <input
         ref={ref as React.RefObject<HTMLInputElement> | null}
-        {...inputProps}
+        {...restInputProps}
         id={fieldId}
         name={name}
         type={type}
         aria-describedby={fieldMsgId}
-        autoComplete="nope"
+        autoComplete={autoComplete}
         autoCorrect="off"
         autoCapitalize="off"
         spellCheck="false"

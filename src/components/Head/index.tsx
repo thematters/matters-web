@@ -60,9 +60,10 @@ export const Head: React.FC<HeadProps> = (props) => {
     siteDomain.includes('vercel.app')
 
   const i18nUrl = (language: string) => {
-    return props.path
-      ? `https://${siteDomain}/${props.path}?locale=${language}`
-      : `https://${siteDomain}/${router.asPath || '/'}?locale=${language}`
+    const rawPath = props.path || router.asPath || '/'
+    const normalized = rawPath.startsWith('/') ? rawPath : `/${rawPath}`
+    const separator = normalized.includes('?') ? '&' : '?'
+    return `https://${siteDomain}${normalized}${separator}locale=${language}`
   }
 
   const getLocalLang = (props: HeadProps): LocalAlternativeLang[] => {
@@ -127,7 +128,7 @@ export const Head: React.FC<HeadProps> = (props) => {
       {
         name: 'viewport',
         content:
-          'minimum-scale=1, initial-scale=1, width=device-width, shrink-to-fit=no, user-scalable=no, viewport-fit=cover',
+          'initial-scale=1, width=device-width, shrink-to-fit=no, viewport-fit=cover',
       },
       {
         name: 'application-name',
