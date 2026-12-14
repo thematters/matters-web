@@ -34,51 +34,53 @@ interface FollowUserProps {
 const FollowUser = ({ user, size, borderWidth = 'md' }: FollowUserProps) => {
   const viewer = useContext(ViewerContext)
 
-  const [follow] = useMutation<ToggleFollowUserMutation>(TOGGLE_FOLLOW_USER, {
-    variables: { id: user.id, enabled: true },
-    optimisticResponse:
-      !_isNil(user.id) && !_isNil(user.isFollower)
+  const [follow, { loading }] = useMutation<ToggleFollowUserMutation>(
+    TOGGLE_FOLLOW_USER,
+    {
+      variables: { id: user.id, enabled: true },
+      optimisticResponse: !_isNil(user.id)
         ? {
             toggleFollowUser: {
               id: user.id,
               isFollowee: true,
-              isFollower: user.isFollower,
+              isFollower: user.isFollower ?? false,
               __typename: 'User',
             },
           }
         : undefined,
-    update: (cache) => {
-      // increment user's followers count
-      cache.modify({
-        id: cache.identify(user),
-        fields: {
-          followers: (existingFollowers) => ({
-            ...existingFollowers,
-            totalCount: existingFollowers.totalCount + 1,
-          }),
-        },
-      })
-
-      // increment viewer's following count
-      cache.modify({
-        id: cache.identify(viewer),
-        fields: {
-          following: (existingFollowing) => {
-            const usersFieldName = 'users({"input":{"first":0}})'
-            const usersData = existingFollowing[usersFieldName]
-
-            return {
-              ...existingFollowing,
-              [usersFieldName]: {
-                ...usersData,
-                totalCount: usersData.totalCount + 1,
-              },
-            }
+      update: (cache) => {
+        // increment user's followers count
+        cache.modify({
+          id: cache.identify(user),
+          fields: {
+            followers: (existingFollowers) => ({
+              ...existingFollowers,
+              totalCount: existingFollowers.totalCount + 1,
+            }),
           },
-        },
-      })
-    },
-  })
+        })
+
+        // increment viewer's following count
+        cache.modify({
+          id: cache.identify(viewer),
+          fields: {
+            following: (existingFollowing) => {
+              const usersFieldName = 'users({"input":{"first":0}})'
+              const usersData = existingFollowing[usersFieldName]
+
+              return {
+                ...existingFollowing,
+                [usersFieldName]: {
+                  ...usersData,
+                  totalCount: usersData.totalCount + 1,
+                },
+              }
+            },
+          },
+        })
+      },
+    }
+  )
 
   const sizes: Record<FollowUserButtonSize, [ButtonWidth, ButtonHeight]> = {
     xl: ['7.5rem', '2.5rem'],
@@ -105,6 +107,10 @@ const FollowUser = ({ user, size, borderWidth = 'md' }: FollowUserProps) => {
       return
     }
 
+    if (loading) {
+      return
+    }
+
     analytics.trackEvent('click_button', {
       type: 'user_follow',
     })
@@ -122,6 +128,7 @@ const FollowUser = ({ user, size, borderWidth = 'md' }: FollowUserProps) => {
       borderActiveColor="greenDark"
       borderWidth={borderWidth}
       onClick={onClick}
+      disabled={loading}
     >
       <TextIcon
         weight="medium"

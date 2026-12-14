@@ -1,4 +1,4 @@
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import IconDown from '@/public/static/icons/24px/down.svg'
 import IconTime from '@/public/static/icons/24px/time.svg'
@@ -26,6 +26,7 @@ export const MoreButton = ({
   onConfirmSchedulePublish,
 }: MoreButtonProps) => {
   const isSmUp = useMediaQuery(`(min-width: ${BREAKPOINTS.MD}px)`)
+  const intl = useIntl()
 
   return (
     <SchedulePublishDialog draft={draft} onConfirm={onConfirmSchedulePublish}>
@@ -57,9 +58,10 @@ export const MoreButton = ({
               onClick={openDropdown}
               disabled={disabled}
               ref={ref}
-              aria-label={
-                <FormattedMessage defaultMessage="More Actions" id="A7ugfn" />
-              }
+              aria-label={intl.formatMessage({
+                defaultMessage: 'More Actions',
+                id: 'A7ugfn',
+              })}
               aria-haspopup="listbox"
             >
               <TextIcon

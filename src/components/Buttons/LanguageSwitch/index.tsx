@@ -1,4 +1,5 @@
 import { useContext } from 'react'
+import { useIntl } from 'react-intl'
 
 import IconWorld from '@/public/static/icons/24px/world.svg'
 import { LANG_TEXT_MAP, Z_INDEX } from '~/common/enums'
@@ -63,6 +64,7 @@ export const LanguageSwitch: React.FC<LanguageSwitchProps> = ({
   showText = true,
 }) => {
   const { lang } = useContext(LanguageContext)
+  const intl = useIntl()
   const textSize = size === 'sm' ? 12 : 16
   const buttonHeight = size === 'sm' ? '1.25rem' : '1.75rem'
   const buttonSpacing: [ButtonSpacingY, ButtonSpacingX] =
@@ -77,6 +79,11 @@ export const LanguageSwitch: React.FC<LanguageSwitchProps> = ({
           spacing={buttonSpacing}
           bgColor={bgColor}
           aria-haspopup="listbox"
+          aria-label={intl.formatMessage({
+            defaultMessage: 'Switch language',
+            id: 'Te3XpI',
+            description: 'src/components/Buttons/LanguageSwitch/index.tsx',
+          })}
           ref={ref}
         >
           <TextIcon

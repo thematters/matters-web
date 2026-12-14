@@ -8,9 +8,30 @@ import {
 
 describe('utils/validator/isValidEmail', () => {
   it('should return true for valid emails', () => {
-    const allowPlusSign = false
-    expect(isValidEmail('alice@example.com', { allowPlusSign })).toBe(true)
-    expect(isValidEmail('alice@example.com', { allowPlusSign })).toBe(true)
+    expect(isValidEmail('alice@example.com', { allowPlusSign: false })).toBe(
+      true
+    )
+    expect(isValidEmail('alice@example.com', { allowPlusSign: true })).toBe(
+      true
+    )
+  })
+
+  it('should reject plus addresses when allowPlusSign is false', () => {
+    expect(
+      isValidEmail('alice+tag@example.com', { allowPlusSign: false })
+    ).toBe(false)
+  })
+
+  it('should accept plus addresses when allowPlusSign is true', () => {
+    expect(isValidEmail('alice+tag@example.com', { allowPlusSign: true })).toBe(
+      true
+    )
+  })
+
+  it('should allow plus addresses on whitelisted domains even when allowPlusSign is false', () => {
+    expect(
+      isValidEmail('alice+tag@matters.town', { allowPlusSign: false })
+    ).toBe(true)
   })
 })
 

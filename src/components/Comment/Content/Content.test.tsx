@@ -88,7 +88,7 @@ describe('<Comemnt.Content>', () => {
     )
 
     const $link = screen.getByRole('link', {
-      name: '本則貼文已由守望相助隊檢舉',
+      name: 'This post has been reported by Community Watch',
     })
     expect($link).toHaveAttribute(
       'href',

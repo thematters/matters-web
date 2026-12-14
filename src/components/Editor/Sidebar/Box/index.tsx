@@ -1,4 +1,5 @@
 import classNames from 'classnames'
+import { useIntl } from 'react-intl'
 
 import IconEdit from '@/public/static/icons/24px/edit.svg'
 import { Button, Icon, TextIcon } from '~/components'
@@ -27,6 +28,7 @@ const Box: React.FC<React.PropsWithChildren<BoxProps>> = ({
   borderColor,
   children,
 }) => {
+  const intl = useIntl()
   const boxClasses = classNames({
     [styles.box]: true,
     [styles.footerSpacing]: !!footerSpacing,
@@ -56,7 +58,14 @@ const Box: React.FC<React.PropsWithChildren<BoxProps>> = ({
               bgActiveColor="greyLighter"
               spacing={[8, 8]}
               aria-haspopup="dialog"
-              aria-label={title}
+              aria-label={
+                typeof title === 'string'
+                  ? title
+                  : intl.formatMessage({
+                      defaultMessage: 'Edit',
+                      id: 'wEQDC6',
+                    })
+              }
             >
               <Icon icon={IconEdit} color="grey" />
             </Button>

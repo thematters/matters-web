@@ -66,10 +66,10 @@ const SET_VIEWER_FEDERATION_SETTING = gql`
 
 const labels = {
   [FederationArticleSettingState.Enabled]: (
-    <FormattedMessage defaultMessage="開啟" id="mMji02" />
+    <FormattedMessage defaultMessage="On" id="Zh+5A6" />
   ),
   [FederationArticleSettingState.Disabled]: (
-    <FormattedMessage defaultMessage="關閉" id="DnOjES" />
+    <FormattedMessage defaultMessage="Off" id="OvzONl" />
   ),
 }
 
@@ -178,11 +178,13 @@ const SidebarFederationSetting: React.FC<SidebarFederationSettingProps> = ({
 
   return (
     <Box
-      title={<FormattedMessage defaultMessage="分享到聯邦宇宙" id="tsUFZX" />}
+      title={
+        <FormattedMessage defaultMessage="Share to Fediverse" id="uhBX8g" />
+      }
       subtitle={
         <FormattedMessage
-          defaultMessage="公開作品會自動送出，遠端站台可能保留副本"
-          id="cY80V3"
+          defaultMessage="Public works are sent automatically and remote servers may retain copies"
+          id="XQe+ss"
         />
       }
       rightButton={

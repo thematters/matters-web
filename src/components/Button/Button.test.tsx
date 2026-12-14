@@ -86,7 +86,7 @@ describe('<Button>', () => {
   it('should allow to have custom attributes', async () => {
     const props = {
       ariaLabel: '__label',
-      ariaHasPopup: 'listbox',
+      ariaHasPopup: 'listbox' as const,
       testId: '__test_id',
     }
     render(
