@@ -491,6 +491,9 @@
   "4l6vz1": {
     "defaultMessage": "Copy"
   },
+  "4m7KGo": {
+    "defaultMessage": "User is banned"
+  },
   "4nHH2x": {
     "defaultMessage": "Applied successfully"
   },
@@ -644,6 +647,9 @@
   "6e8teX": {
     "defaultMessage": "Notifications",
     "description": "src/views/Me/Settings/Settings/SettingsTabs/index.tsx"
+  },
+  "6i3BTk": {
+    "defaultMessage": "Ban permanently"
   },
   "6kMb9Z": {
     "defaultMessage": "On-chain records"
@@ -1801,6 +1807,9 @@
   "Nw8VNu": {
     "defaultMessage": "聯邦宇宙互動中心"
   },
+  "Ny64VO": {
+    "defaultMessage": "Freeze account"
+  },
   "O0MQs/": {
     "defaultMessage": "Please add email first",
     "description": "src/views/Me/Settings/Settings/Password/index.tsx"
@@ -2007,6 +2016,9 @@
   "R6sMIX": {
     "defaultMessage": "Fediverse"
   },
+  "R7L1cO": {
+    "defaultMessage": "Freeze or ban user"
+  },
   "R7yHDl": {
     "defaultMessage": "Circle Revenue",
     "description": "src/components/Transaction/index.tsx"
@@ -2051,6 +2063,9 @@
     "defaultMessage": "You do not have permission to perform this operation",
     "description": "FORBIDDEN"
   },
+  "Rq6HUh": {
+    "defaultMessage": "Choose an action for @{userName}. The user will be notified, and only the Matters team can undo it."
+  },
   "RxiHr/": {
     "defaultMessage": "friends have not accepted your invitations.",
     "description": "src/views/Circle/Settings/ManageInvitation/Invites/Accepted/index.tsx"
@@ -2068,6 +2083,9 @@
   "S8PcQf": {
     "defaultMessage": "Unpin from profile",
     "description": "src/components/ArticleDigest/DropdownActions/PinButton.tsx"
+  },
+  "SE1c1Q": {
+    "defaultMessage": "Ban for {days, plural, one {# day} other {# days}}"
   },
   "SFsQ1E": {
     "defaultMessage": "View responses"
@@ -2863,6 +2881,9 @@
   "eNv3Wm": {
     "defaultMessage": "Your work has been recommended to the channels: {channelNames}"
   },
+  "eP9hmc": {
+    "defaultMessage": "User is frozen"
+  },
   "eRTBgt": {
     "defaultMessage": "本則貼文已由守望相助隊檢舉",
     "description": "src/components/Comment/Content/index.tsx"
@@ -3256,6 +3277,9 @@
   },
   "kc79d3": {
     "defaultMessage": "Topics"
+  },
+  "kfutBc": {
+    "defaultMessage": "You can't freeze or ban this user"
   },
   "kggbxQ": {
     "defaultMessage": "追蹤"
