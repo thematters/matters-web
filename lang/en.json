@@ -1496,7 +1496,7 @@
     "defaultMessage": "Agree"
   },
   "IUS82d": {
-    "defaultMessage": "Tag active authors",
+    "defaultMessage": "Recommended Authors",
     "description": "src/views/TagDetail/RecommendedAuthors/index.tsx"
   },
   "IW6zQv": {
@@ -3078,7 +3078,7 @@
     "defaultMessage": "Draft - {title}"
   },
   "gykfC8": {
-    "defaultMessage": "Latest",
+    "defaultMessage": "還有",
     "description": "src/components/Layout/SideChannelNav/index.tsx"
   },
   "gzJEFb": {
@@ -3143,7 +3143,7 @@
     "description": "src/views/ArticleDetail/Wall/Circle/index.tsx"
   },
   "hk2aiz": {
-    "defaultMessage": "followed your circle",
+    "defaultMessage": " followed your circle",
     "description": "src/components/Notice/CircleNotice/CircleNewUserNotice.tsx"
   },
   "hl9bd4": {
@@ -3266,7 +3266,7 @@
     "defaultMessage": "Write"
   },
   "k5NnNF": {
-    "defaultMessage": "followed you",
+    "defaultMessage": " followed you",
     "description": "src/components/Notice/UserNotice/UserNewFollowerNotice.tsx"
   },
   "k6pcz/": {
@@ -3441,7 +3441,7 @@
     "description": "src/components/Buttons/TagBookmark/Unbookmark.tsx"
   },
   "mPe6DK": {
-    "defaultMessage": "subscribed your circle",
+    "defaultMessage": " subscribed your circle",
     "description": "src/components/Notice/CircleNotice/CircleNewUserNotice.tsx"
   },
   "mSAY3/": {
@@ -3674,7 +3674,7 @@
     "description": "src/components/Buttons/UniversalAuth/index.tsx"
   },
   "qYzBk8": {
-    "defaultMessage": "unsubscribed your circle",
+    "defaultMessage": " unsubscribed your circle",
     "description": "src/components/Notice/CircleNotice/CircleNewUserNotice.tsx"
   },
   "qcAuPU": {
@@ -4329,3 +4329,4 @@
     "description": "src/views/Circle/Analytics/SubscriberAnalytics/index.tsx"
   }
 }
+
