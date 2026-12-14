@@ -25,6 +25,11 @@ import {
 } from '~/gql/graphql'
 
 import type { ArchiveUserDialogProps } from './ArchiveUser/Dialog'
+import { ModerateUser } from './ModerateUser'
+import type {
+  ModerateUserDialogProps,
+  OpenModerateUserDialogWithProps,
+} from './ModerateUser/Dialog'
 import type {
   OpenToggleCommunityWatchDialogWithProps,
   ToggleCommunityWatchDialogProps,
@@ -81,11 +86,13 @@ interface DropdownActionsProps {
 interface DialogProps {
   openBlockUserDialog: () => void
   openShareDialog: () => void
+  openModerateUserDialog: (props: OpenModerateUserDialogWithProps) => void
 }
 
 interface Controls {
   hasEditProfile: boolean
   hasBlockUser: boolean
+  hasModerateUser: boolean
 }
 
 interface AdminProps {
@@ -131,9 +138,11 @@ const BaseDropdownActions = ({
   isInAside = false,
 
   hasBlockUser,
+  hasModerateUser,
 
   openBlockUserDialog,
   openShareDialog,
+  openModerateUserDialog,
 
   // admin
   openToggleCommunityWatchDialog,
@@ -158,6 +167,11 @@ const BaseDropdownActions = ({
 
       {hasBlockUser && (
         <BlockUser.Button user={user} openDialog={openBlockUserDialog} />
+      )}
+
+      {/* renders nothing unless the viewer is an account moderator */}
+      {hasModerateUser && (
+        <ModerateUser.Button id={user.id} openDialog={openModerateUserDialog} />
       )}
 
       {/* admin */}
@@ -250,6 +264,7 @@ const DropdownActions = ({ user, isMe, isInAside }: DropdownActionsProps) => {
   const controls = {
     hasEditProfile: isMe,
     hasBlockUser: !!viewer.id && !isMe,
+    hasModerateUser: viewer.isActive && !isMe,
   }
 
   const WithShare = withDialog<Omit<ShareDialogProps, 'children'>>(
@@ -270,10 +285,22 @@ const DropdownActions = ({ user, isMe, isInAside }: DropdownActionsProps) => {
     { user },
     ({ openDialog }) => ({ openBlockUserDialog: openDialog })
   )
+  const WithModerateUser = withDialog<
+    Omit<ModerateUserDialogProps, 'children'>
+  >(
+    WithBlockUser,
+    ModerateUser.Dialog as React.ComponentType<
+      Omit<ModerateUserDialogProps, 'children'> & {
+        children: (props: { openDialog: () => void }) => React.ReactNode
+      }
+    >,
+    { id: user.id, userName: user.userName! },
+    ({ openDialog }) => ({ openModerateUserDialog: openDialog })
+  )
 
   // exclude admin code on build
   if (!isAdminView || !viewer.isAdmin) {
-    return <WithBlockUser />
+    return <WithModerateUser />
   }
 
   /**
@@ -282,7 +309,7 @@ const DropdownActions = ({ user, isMe, isInAside }: DropdownActionsProps) => {
   const WithToggleCommunityWatch = withDialog<
     Omit<ToggleCommunityWatchDialogProps, 'children'>
   >(
-    WithBlockUser,
+    WithModerateUser,
     DynamicToggleCommunityWatchDialog as React.ComponentType<
       Omit<ToggleCommunityWatchDialogProps, 'children'> & {
         children: (props: { openDialog: () => void }) => React.ReactNode
