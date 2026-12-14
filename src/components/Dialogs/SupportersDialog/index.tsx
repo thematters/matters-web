@@ -1,10 +1,11 @@
 import gql from 'graphql-tag'
 import dynamic from 'next/dynamic'
 
-import { Dialog, Spinner, useDialogSwitch } from '~/components'
+import { TEST_ID } from '~/common/enums'
+import { Dialog, SpinnerBlock, useDialogSwitch } from '~/components'
 import { SupportsDialogArticleFragment } from '~/gql/graphql'
 
-interface SupportersDialogProps {
+export interface SupportersDialogProps {
   article: SupportsDialogArticleFragment
   children: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
 }
@@ -13,17 +14,17 @@ const fragments = {
   article: gql`
     fragment SupportsDialogArticle on Article {
       id
-      mediaHash
-      donationsDialog: transactionsReceivedBy(
-        input: { first: 0, purpose: donation }
-      ) {
+      shortHash
+      donationsDialog: donations(input: { first: 0 }) {
         totalCount
       }
     }
   `,
 }
 
-const DynamicContent = dynamic(() => import('./Content'), { loading: Spinner })
+const DynamicContent = dynamic(() => import('./Content'), {
+  loading: () => <SpinnerBlock />,
+})
 
 const BaseSupportersDialog = ({ article, children }: SupportersDialogProps) => {
   const { show, openDialog, closeDialog } = useDialogSwitch(true)
@@ -32,7 +33,11 @@ const BaseSupportersDialog = ({ article, children }: SupportersDialogProps) => {
     <>
       {children({ openDialog })}
 
-      <Dialog isOpen={show} onDismiss={closeDialog}>
+      <Dialog
+        isOpen={show}
+        onDismiss={closeDialog}
+        testId={TEST_ID.DIALOG_SUPPORTERS}
+      >
         <DynamicContent article={article} closeDialog={closeDialog} />
       </Dialog>
     </>

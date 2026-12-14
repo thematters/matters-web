@@ -1,18 +1,30 @@
 import classNames from 'classnames'
 import gql from 'graphql-tag'
 
+import { TEST_ID } from '~/common/enums'
 import { toPath } from '~/common/utils'
 import { Card, CardProps } from '~/components'
 import { UserDigest } from '~/components/UserDigest'
 import { ArticleDigestDropdownArticleFragment } from '~/gql/graphql'
 
-import { ArticleDigestTitle, ArticleDigestTitleTextSize } from '../Title'
+import {
+  ArticleDigestTitle,
+  ArticleDigestTitleColor,
+  ArticleDigestTitleIs,
+  ArticleDigestTitleTextSize,
+  ArticleDigestTitleTextWeight,
+} from '../Title'
 import styles from './styles.module.css'
 
 export type ArticleDigestDropdownProps = {
   article: ArticleDigestDropdownArticleFragment
 
+  nameColor?: 'grey' | 'black'
+  relatedNode?: React.ReactNode
   titleTextSize?: ArticleDigestTitleTextSize
+  titleIs?: ArticleDigestTitleIs
+  titleTextWeight?: ArticleDigestTitleTextWeight
+  titleColor?: ArticleDigestTitleColor
   disabled?: boolean
   extraButton?: React.ReactNode
   lineClamp?: boolean
@@ -28,10 +40,12 @@ const fragments = {
       title
       articleState: state
       slug
-      mediaHash
+      shortHash
+      state
       author {
         id
         userName
+        isBlocking
         ...UserDigestMiniUser
       }
       ...ArticleDigestTitleArticle
@@ -44,11 +58,14 @@ const fragments = {
 
 export const ArticleDigestDropdown = ({
   article,
-
+  nameColor,
+  relatedNode,
   titleTextSize,
+  titleIs,
+  titleTextWeight,
+  titleColor,
   disabled,
   extraButton,
-  lineClamp,
 
   // Card Props
   ...cardProps
@@ -66,27 +83,37 @@ export const ArticleDigestDropdown = ({
   const cardDisabled = isBanned || disabled
 
   return (
-    <Card href={cardDisabled ? undefined : path.href} {...cardProps}>
+    <Card
+      {...cardProps}
+      href={cardDisabled ? undefined : path.href}
+      onClick={cardDisabled ? undefined : cardProps.onClick}
+      testId={TEST_ID.DIGEST_ARTICLE_DROPDOWN}
+    >
       <section className={containerClasses}>
         <header>
           <ArticleDigestTitle
             article={article}
             textSize={titleTextSize}
             disabled={cardDisabled}
-            is="h3"
-            lineClamp={lineClamp}
+            is={titleIs}
+            textWeight={titleTextWeight}
+            lineClamp={1}
+            textColor={titleColor}
           />
 
           <section className={styles.extraButton}>
             {!isBanned && extraButton}
           </section>
+          {relatedNode}
         </header>
 
         <footer className={styles.footer}>
           <UserDigest.Mini
             user={article.author}
-            avatarSize="xs"
-            textSize="smS"
+            avatarSize={22}
+            textSize={14}
+            nameColor={nameColor}
+            nameNoWrap
             hasAvatar
             hasUserName
             hasDisplayName

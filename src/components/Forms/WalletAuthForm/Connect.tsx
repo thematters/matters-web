@@ -1,38 +1,47 @@
+import { ApolloError } from '@apollo/client'
 import { useFormik } from 'formik'
-import _pickBy from 'lodash/pickBy'
 import { useContext, useEffect, useState } from 'react'
+import baseToast from 'react-hot-toast'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { useAccount, useDisconnect, useSignMessage } from 'wagmi'
 
+import IconLeft from '@/public/static/icons/24px/left.svg'
+import IconMetaMask from '@/public/static/icons/24px/metamask.svg'
+import IconWalletConnect from '@/public/static/icons/24px/walletconnect.svg'
 import {
   COOKIE_LANGUAGE,
   COOKIE_TOKEN_NAME,
   COOKIE_USER_GROUP,
   ERROR_CODES,
+  REFERRAL_QUERY_REFERRAL_KEY,
+  REFERRAL_STORAGE_REFERRAL_CODE,
+  WALLET_ERROR_MESSAGES,
 } from '~/common/enums'
 import {
-  analytics,
-  maskAddress,
   parseFormSubmitErrors,
-  redirectToTarget,
   setCookies,
-  WALLET_ERROR_MESSAGES,
+  storage,
+  truncate,
   WalletType,
 } from '~/common/utils'
 import {
   AuthFeedType,
   AuthTabs,
-  DialogBeta,
-  IconLeft20,
-  IconMetamask22,
-  IconSpinner22,
-  IconWalletConnect22,
+  Dialog,
+  Icon,
   LanguageContext,
   Media,
+  Spinner,
   TextIcon,
   toast,
   useMutation,
+  useRoute,
 } from '~/components'
+import { GENERATE_SIGNING_MESSAGE } from '~/components/GQL/mutations/generateSigningMessage'
+import {
+  ADD_WALLET_LOGIN,
+  WALLET_LOGIN,
+} from '~/components/GQL/mutations/walletLogin'
 import {
   AddWalletLoginMutation,
   AuthResultType,
@@ -40,10 +49,9 @@ import {
   WalletLoginMutation,
 } from '~/gql/graphql'
 
-import { ADD_WALLET_LOGIN, GENERATE_SIGNING_MESSAGE, WALLET_LOGIN } from './gql'
 import styles from './styles.module.css'
 
-const isProd = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'production'
+const isLocal = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'local'
 
 interface FormProps {
   type: 'login' | 'connect'
@@ -72,13 +80,19 @@ const Connect: React.FC<FormProps> = ({
   setHasWalletExist,
   setUnavailable,
 }) => {
-  const isInPage = purpose === 'page'
   const isInDialog = purpose === 'dialog'
 
   const intl = useIntl()
   const { lang } = useContext(LanguageContext)
   const isLogin = type === 'login'
   const isConnect = type === 'connect'
+
+  const { getQuery } = useRoute()
+  const referralCode =
+    getQuery(REFERRAL_QUERY_REFERRAL_KEY) ||
+    storage.get<{ referralCode: string }>(REFERRAL_STORAGE_REFERRAL_CODE)
+      ?.referralCode ||
+    undefined
 
   const [authTypeFeed] = useState<AuthFeedType>('wallet')
 
@@ -90,9 +104,14 @@ const Connect: React.FC<FormProps> = ({
     undefined,
     { showToast: false }
   )
-  const [walletLogin] = useMutation<WalletLoginMutation>(
+  const [walletLogin, { client }] = useMutation<WalletLoginMutation>(
     WALLET_LOGIN,
-    undefined,
+    {
+      onCompleted: () => {
+        client?.resetStore()
+        baseToast.dismiss()
+      },
+    },
     {
       showToast: false,
     }
@@ -106,7 +125,7 @@ const Connect: React.FC<FormProps> = ({
     }
   )
 
-  const { disconnect } = useDisconnect()
+  const { disconnect, disconnectAsync } = useDisconnect()
   const { address: account } = useAccount()
   const { signMessageAsync } = useSignMessage()
 
@@ -121,8 +140,8 @@ const Connect: React.FC<FormProps> = ({
   }, [account])
 
   // disconnect before go back to previous step
-  const onBack = () => {
-    disconnect()
+  const onBack = async () => {
+    await disconnectAsync()
 
     if (back) {
       back()
@@ -169,7 +188,7 @@ const Connect: React.FC<FormProps> = ({
           signature = await signMessageAsync({
             message: signingMessage.signingMessage,
           })
-        } catch (err) {
+        } catch {
           setFieldError(
             'address',
             WALLET_ERROR_MESSAGES[lang].userRejectedSignMessage
@@ -191,27 +210,33 @@ const Connect: React.FC<FormProps> = ({
         if (isLogin) {
           // confirm auth
           const { data: loginData } = await walletLogin({
-            variables: { input: { ...variables.input, language: lang } },
+            variables: {
+              input: {
+                ...variables.input,
+                language: lang,
+                // referralCode,
+                ...(referralCode ? { referralCode } : null),
+              },
+            },
           })
 
-          const token = loginData?.walletLogin.token || ''
-          const language = loginData?.walletLogin.user?.settings.language || ''
-          const group = loginData?.walletLogin.user?.info.group || ''
-          setCookies({
-            [COOKIE_LANGUAGE]: language,
-            [COOKIE_USER_GROUP]: group,
-            ...(isProd ? {} : { [COOKIE_TOKEN_NAME]: token }),
-          })
-
-          analytics.identifyUser()
+          if (isLocal || process.env.NEXT_PUBLIC_VERCEL) {
+            const token = loginData?.walletLogin.token || ''
+            const language =
+              loginData?.walletLogin.user?.settings.language || ''
+            const group = loginData?.walletLogin.user?.info.group || ''
+            setCookies({
+              [COOKIE_LANGUAGE]: language,
+              [COOKIE_USER_GROUP]: group,
+              [COOKIE_TOKEN_NAME]: token,
+            })
+          }
 
           if (
             loginData?.walletLogin.type === AuthResultType.Login ||
             loginData?.walletLogin.type === AuthResultType.Signup
           ) {
-            redirectToTarget({
-              fallback: isInPage ? 'homepage' : 'current',
-            })
+            closeDialog?.()
           } else if (submitCallback) {
             submitCallback(loginData?.walletLogin.type)
           }
@@ -220,7 +245,7 @@ const Connect: React.FC<FormProps> = ({
         if (isConnect) {
           await addWalletLogin({ variables })
 
-          toast.success({
+          toast.info({
             message: (
               <FormattedMessage
                 defaultMessage="Wallet connected"
@@ -230,19 +255,27 @@ const Connect: React.FC<FormProps> = ({
             ),
           })
 
-          !!closeDialog && closeDialog()
+          if (submitCallback) {
+            submitCallback()
+          } else if (closeDialog) {
+            closeDialog()
+          }
         }
       } catch (error) {
-        const [messages, codes] = parseFormSubmitErrors(error as any)
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
         codes.forEach((code) => {
           if (code.includes('CODE_')) {
             setFieldError('code', intl.formatMessage(messages[code]))
           } else if (code.includes(ERROR_CODES.CRYPTO_WALLET_EXISTS)) {
             disconnect()
-            !!setHasWalletExist && setHasWalletExist()
+            if (setHasWalletExist) {
+              setHasWalletExist()
+            }
           } else if (code.includes(ERROR_CODES.FORBIDDEN_BY_STATE)) {
             disconnect()
-            !!setUnavailable && setUnavailable()
+            if (setUnavailable) {
+              setUnavailable()
+            }
           } else {
             disconnect()
             setFieldError('address', intl.formatMessage(messages[code]))
@@ -257,12 +290,12 @@ const Connect: React.FC<FormProps> = ({
   return (
     <>
       {isLogin && (
-        <DialogBeta.Header
+        <Dialog.Header
           title={<>{isMetamask ? 'MetaMask' : 'WalletConnect'}</>}
           hasSmUpTitle={false}
           leftBtn={
             back ? (
-              <DialogBeta.TextButton
+              <Dialog.TextButton
                 text={<FormattedMessage defaultMessage="Back" id="cyR7Kh" />}
                 onClick={onBack}
                 color="greyDarker"
@@ -273,9 +306,9 @@ const Connect: React.FC<FormProps> = ({
         />
       )}
 
-      <DialogBeta.Content>
+      <Dialog.Content>
         {isLogin && (
-          <Media greaterThan="sm">
+          <Media greaterThanOrEqual="md">
             <AuthTabs
               purpose={purpose}
               type={authTypeFeed}
@@ -292,14 +325,14 @@ const Connect: React.FC<FormProps> = ({
         )}
         <section className={styles.walletInfo}>
           <span className={styles.icon}>
-            {isMetamask && <IconMetamask22 size="mdM" />}
-            {isWalletConnect && <IconWalletConnect22 size="mdM" />}
+            {isMetamask && <Icon icon={IconMetaMask} size={22} />}
+            {isWalletConnect && <Icon icon={IconWalletConnect} size={22} />}
           </span>
-          <span className={styles.address}>{maskAddress(values.address)}</span>
+          <span className={styles.address}>{truncate(values.address)}</span>
         </section>
         <section className={styles.loadingInfo}>
           <span>
-            <IconSpinner22 color="grey" size="mdM" />
+            <Spinner color="grey" size={22} />
           </span>
           <span>
             <FormattedMessage
@@ -309,14 +342,14 @@ const Connect: React.FC<FormProps> = ({
             />
           </span>
         </section>
-      </DialogBeta.Content>
+      </Dialog.Content>
 
-      <DialogBeta.Footer
+      <Dialog.Footer
         smUpBtns={
           <section className={styles.footerSmUpBtns}>
-            <DialogBeta.TextButton
+            <Dialog.TextButton
               text={
-                <TextIcon icon={<IconLeft20 size="mdS" />} spacing="xxxtight">
+                <TextIcon icon={<Icon icon={IconLeft} size={20} />} spacing={2}>
                   <FormattedMessage
                     defaultMessage="Switch wallet"
                     id="HkozYU"
@@ -329,7 +362,7 @@ const Connect: React.FC<FormProps> = ({
             />
 
             {isInDialog && (
-              <DialogBeta.TextButton
+              <Dialog.TextButton
                 text={<FormattedMessage defaultMessage="Close" id="rbrahO" />}
                 color="greyDarker"
                 onClick={onCloseDialog}

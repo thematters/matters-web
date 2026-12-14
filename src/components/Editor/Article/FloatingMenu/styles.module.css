@@ -1,6 +1,6 @@
 .container {
   position: absolute;
-  top: calc(2rem / 2 * -1);
+  top: calc(2rem / 2 * -1 - 1px); /* 2rem is icon size, 1px for offset */
   left: 0;
   display: flex;
   align-items: center;
@@ -8,13 +8,22 @@
   & button,
   & .expandButton,
   & .uploadButton {
+    @mixin transition;
+
+    color: var(--color-black);
     cursor: pointer;
     background: var(--color-white);
     border-radius: 50%;
+    transition-property: color;
+
+    &:hover,
+    &:focus {
+      color: var(--color-grey-darker);
+    }
   }
 
   @media (--md-up) {
-    left: calc((2rem + var(--spacing-base)) * - 1);
+    left: calc((2rem + var(--sp16)) * - 1);
   }
 }
 
@@ -22,17 +31,26 @@
   @mixin transition;
 
   display: none;
-  margin-left: var(--spacing-base);
+  margin-left: var(--sp16);
   opacity: 0;
   transition-property: opacity, transform;
 
   & > * + * {
-    margin-left: var(--spacing-base);
+    margin-left: var(--sp16);
     cursor: pointer;
   }
 
   @media (--md-up) {
-    margin-left: var(--spacing-x-loose);
+    margin-left: var(--sp32);
+  }
+}
+
+.desktopMenuItems {
+  display: inline-flex;
+
+  & > * + * {
+    margin-left: var(--sp16);
+    cursor: pointer;
   }
 }
 
@@ -43,14 +61,18 @@
   }
 
   & .expandButton {
-    transform: rotate(45deg);
+    & :global(.icon) {
+      transform: rotate(45deg);
+    }
   }
 }
 
 .expandButton {
-  @mixin transition;
+  & :global(.icon) {
+    @mixin transition;
 
-  transition-property: transform;
+    transition-property: transform;
+  }
 }
 
 .uploadButton {

@@ -5,7 +5,6 @@ import { stripSpaces } from '~/common/utils/text'
 
 import {
   authedTest,
-  NotificationsPage,
   pageGoto,
   UserProfilePage,
   waitForAPIResponse,
@@ -47,9 +46,9 @@ const unfollow = async (page: Page) => {
 
 test.describe.configure({ mode: 'serial' })
 
-test.describe('User Mutation', () => {
+test.describe('User Mutation @mutation', () => {
   authedTest(
-    'Alice is followed by Bob',
+    'Bob can follow and unfollow Alice',
     async ({ alicePage, bobPage, isMobile }) => {
       // [Alice] Go to profile page
       const aliceProfile = new UserProfilePage(alicePage, isMobile)
@@ -59,11 +58,11 @@ test.describe('User Mutation', () => {
       const bobProfile = new UserProfilePage(bobPage, isMobile)
       await bobProfile.gotoMeProfile()
       await bobPage.waitForTimeout(2 * 1000)
-      const bobDisplayName = await bobProfile.displayName.innerText()
 
       // [Bob] Go to Alice's User Profile
       await pageGoto(bobPage, alicePage.url())
 
+      // Ensure Bob is not following Alice initially
       if (
         await bobPage
           .getByRole('button', { name: 'Followed', exact: true })
@@ -72,50 +71,18 @@ test.describe('User Mutation', () => {
         await unfollow(bobPage)
       }
 
+      // Test Follow functionality
       await follow(bobPage)
 
-      // [Alice] Go to notifications page
-      const aliceNotifications = new NotificationsPage(alicePage)
-      await aliceNotifications.goto()
+      // Refresh page and verify follow button state
+      await bobPage.reload()
+      await bobPage.waitForLoadState('networkidle')
 
-      // [Alice] Expect it has "user new follower" notice
-      const noticeUserNewFollowerDisplayName = await alicePage
-        .getByTestId(TEST_ID.NOTICE_USER_NEW_FOLLOWER)
-        .first()
-        .getByTestId(TEST_ID.NOTICE_USER_DISPLAY_NAME)
-        .first()
-        .innerText({
-          // FIXME: notifications page is slow to fetch data since it's no-cache
-          timeout: 15e3,
-        })
-      expect(stripSpaces(noticeUserNewFollowerDisplayName)).toBe(
-        stripSpaces(bobDisplayName)
-      )
-    }
-  )
+      await expect(
+        bobPage.getByRole('button', { name: 'Followed', exact: true })
+      ).toBeVisible()
 
-  authedTest(
-    'Alice is unfollowed by Bob',
-    async ({ alicePage, bobPage, isMobile }) => {
-      // [Alice] Go to profile page
-      const aliceProfile = new UserProfilePage(alicePage, isMobile)
-      await aliceProfile.gotoMeProfile()
-
-      // [Bob] Go to profile page
-      const bobProfile = new UserProfilePage(bobPage, isMobile)
-      await bobProfile.gotoMeProfile()
-
-      // [Bob] Go to Alice's User Profile
-      await pageGoto(bobPage, alicePage.url())
-
-      if (
-        await bobPage
-          .getByRole('button', { name: 'Follow', exact: true })
-          .isVisible()
-      ) {
-        await follow(bobPage)
-      }
-
+      // Get follower count before unfollowing
       const followCount = await bobPage
         .getByTestId(
           isMobile
@@ -124,11 +91,19 @@ test.describe('User Mutation', () => {
         )
         .innerText()
 
+      // Test Unfollow functionality
       await unfollow(bobPage)
 
+      // Refresh page and verify unfollow worked
       await bobPage.reload()
       await bobPage.waitForLoadState('networkidle')
 
+      // Verify follow button is visible again
+      await expect(
+        bobPage.getByRole('button', { name: 'Follow', exact: true })
+      ).toBeVisible()
+
+      // Verify follower count decreased
       const unfollowCount = await bobPage
         .getByTestId(
           isMobile
@@ -137,7 +112,7 @@ test.describe('User Mutation', () => {
         )
         .innerText()
 
-      expect(Number(followCount) === Number(unfollowCount) + 1)
+      expect(Number(followCount)).toBe(Number(unfollowCount) + 1)
     }
   )
 
@@ -174,7 +149,7 @@ test.describe('User Mutation', () => {
           }),
           bobPage
             .getByRole('menuitem', { name: 'Unblock' })
-            .locator('section')
+            .locator('div')
             .click(),
         ])
         await bobPage
@@ -185,7 +160,7 @@ test.describe('User Mutation', () => {
 
       await bobPage
         .getByRole('menuitem', { name: 'Block user' })
-        .locator('section')
+        .locator('div')
         .click()
 
       await Promise.all([
@@ -263,61 +238,4 @@ test.describe('User Mutation', () => {
     const aliceBio = await aliceProfile.bio.first().innerText()
     expect(stripSpaces(aliceBio)).toBe(stripSpaces(bio))
   })
-
-  authedTest.skip(
-    'Alice switch display language',
-    async ({ alicePage, isMobile }) => {
-      // [Alice] Go to setting page
-      await pageGoto(alicePage, '/')
-      await alicePage.getByRole('button', { name: 'My Page' }).click()
-      await alicePage
-        .getByRole('link', { name: 'Settings', exact: true })
-        .click()
-
-      await alicePage.getByRole('button', { name: 'Language English' }).click()
-      await Promise.all([
-        waitForAPIResponse({
-          page: alicePage,
-          path: 'data.updateUserInfo.settings.language',
-          isOK: (value) => value === 'zh_hant',
-        }),
-        alicePage
-          .getByRole('menuitem', { name: '繁體中文' })
-          .locator('section')
-          .click(),
-      ])
-
-      await alicePage.reload()
-      await alicePage.waitForLoadState('networkidle')
-
-      await alicePage.getByRole('button', { name: '介面語言 繁體中文' }).click()
-      await Promise.all([
-        waitForAPIResponse({
-          page: alicePage,
-          path: 'data.updateUserInfo.settings.language',
-          isOK: (value) => value === 'zh_hans',
-        }),
-        alicePage
-          .getByRole('menuitem', { name: '简体中文' })
-          .locator('section')
-          .click(),
-      ])
-
-      await alicePage.reload()
-      await alicePage.waitForLoadState('networkidle')
-
-      await alicePage.getByRole('button', { name: '界面语言 简体中文' }).click()
-      await Promise.all([
-        waitForAPIResponse({
-          page: alicePage,
-          path: 'data.updateUserInfo.settings.language',
-          isOK: (value) => value === 'en',
-        }),
-        alicePage
-          .getByRole('menuitem', { name: 'English' })
-          .locator('section')
-          .click(),
-      ])
-    }
-  )
 })

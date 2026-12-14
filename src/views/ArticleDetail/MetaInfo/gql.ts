@@ -1,6 +1,6 @@
 import gql from 'graphql-tag'
 
-import FingerprintButton from './FingerprintButton'
+import { UserDigest } from '~/components'
 
 export const fragments = {
   article: gql`
@@ -9,8 +9,23 @@ export const fragments = {
       access {
         type
       }
-      ...FingerprintArticle
+      language
+      slug
+      shortHash
+      revisionCount
+      revisedAt
+      createdAt
+      author {
+        id
+        ...UserDigestMiniUser
+      }
     }
-    ${FingerprintButton.fragments.article}
+    ${UserDigest.Mini.fragments.user}
+  `,
+  articleVersion: gql`
+    fragment MetaInfoArticleVersion on ArticleVersion {
+      id
+      createdAt
+    }
   `,
 }

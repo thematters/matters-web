@@ -1,9 +1,14 @@
+import classNames from 'classnames'
 import dynamic from 'next/dynamic'
 import { useContext, useEffect } from 'react'
 import { FormattedMessage } from 'react-intl'
 
-import IMAGE_COVER from '@/public/static/images/profile-cover.png'
-import { TEST_ID } from '~/common/enums'
+import {
+  OPEN_GRAND_BADGE_DIALOG,
+  OPEN_NOMAD_BADGE_DIALOG,
+  TEST_ID,
+  URL_USER_PROFILE,
+} from '~/common/enums'
 import { numAbbr } from '~/common/utils'
 import {
   Avatar,
@@ -14,24 +19,17 @@ import {
   FollowUserButton,
   Media,
   Throw404,
-  Translate,
-  // Translate,
   usePublicQuery,
   useRoute,
   ViewerContext,
 } from '~/components'
-import { UserProfileUserPublicQuery } from '~/gql/graphql'
+import { UserProfileUserPublicQuery, UserState } from '~/gql/graphql'
 
 import UserTabs from '../UserTabs'
-import {
-  ArchitectBadge,
-  CivicLikerBadge,
-  GoldenMotorBadge,
-  SeedBadge,
-  TraveloggersBadge,
-} from './Badges'
+import { Badges } from './Badges'
 import { BadgesDialog } from './BadgesDialog'
-import CircleWidget from './CircleWidget'
+// FEATURE IS SUNSETTING: circle entry on user profile is hidden
+// import CircleWidget from './CircleWidget'
 import DropdownActions from './DropdownActions'
 import { FollowersDialog } from './FollowersDialog'
 import { FollowingDialog } from './FollowingDialog'
@@ -53,9 +51,7 @@ export const UserProfile = () => {
   const isMe = !userName || viewer.userName === userName
   const { data, loading, client } = usePublicQuery<UserProfileUserPublicQuery>(
     USER_PROFILE_PUBLIC,
-    {
-      variables: { userName },
-    }
+    { fetchPolicy: 'network-only', variables: { userName } }
   )
   const user = data?.user
 
@@ -71,6 +67,24 @@ export const UserProfile = () => {
       variables: { userName },
     })
   }, [user?.id, viewer.id])
+
+  useEffect(() => {
+    const shouldOpenNomadBadgeDialog =
+      getQuery(URL_USER_PROFILE.OPEN_NOMAD_BADGE_DIALOG.key) ===
+      URL_USER_PROFILE.OPEN_NOMAD_BADGE_DIALOG.value
+
+    if (shouldOpenNomadBadgeDialog) {
+      window.dispatchEvent(new CustomEvent(OPEN_NOMAD_BADGE_DIALOG))
+    }
+
+    const shouldOpenGrandBadgeDialog =
+      getQuery(URL_USER_PROFILE.OPEN_GRAND_BADGE_DIALOG.key) ===
+      URL_USER_PROFILE.OPEN_GRAND_BADGE_DIALOG.value
+
+    if (shouldOpenGrandBadgeDialog) {
+      window.dispatchEvent(new CustomEvent(OPEN_GRAND_BADGE_DIALOG))
+    }
+  }, [])
 
   /**
    * Render
@@ -89,32 +103,38 @@ export const UserProfile = () => {
   }
 
   const badges = user.info.badges || []
-  const circles = user.ownCircles || []
+  // FEATURE IS SUNSETTING: circle entry on user profile is hidden
+  // const circles = user.ownCircles || []
   const hasSeedBadge = badges.some((b) => b.type === 'seed')
   const hasArchitectBadge = badges.some((b) => b.type === 'architect')
   const hasGoldenMotorBadge = badges.some((b) => b.type === 'golden_motor')
+  const hasCommunityWatchBadge = badges.some(
+    (b) => b.type === 'community_watch'
+  )
+  const hasCarbonBasedBadge = badges.some((b) => b.type === 'carbon_based')
   const hasTraveloggersBadge = !!user.info.cryptoWallet?.hasNFTs
+  const nomadBadgeType = badges.filter((b) =>
+    ['nomad1', 'nomad2', 'nomad3', 'nomad4'].includes(b.type)
+  ) // nomad1 nomad2 nomad3 nomad4
+  const hasNomadBadge = nomadBadgeType?.length >= 1
+  const nomadBadgeLevel = (
+    hasNomadBadge ? Number.parseInt(nomadBadgeType[0].type.charAt(5)) : 1
+  ) as 1 | 2 | 3 | 4
+  const hasGrandBadge = badges.some((b) => b.type === 'grand_slam')
 
-  const profileCover = user.info.profileCover || ''
+  const profileCover = user.info.profileCover
   const userState = user.status?.state as string
   const isCivicLiker = user.liker.civicLiker
-
-  const Badges = ({ isInDialog }: { isInDialog?: boolean }) => (
-    <span className={isInDialog ? styles.badgesInDialog : styles.badgesInPage}>
-      {hasTraveloggersBadge && <TraveloggersBadge isInDialog={isInDialog} />}
-      {hasSeedBadge && <SeedBadge isInDialog={isInDialog} />}
-      {hasGoldenMotorBadge && <GoldenMotorBadge isInDialog={isInDialog} />}
-      {hasArchitectBadge && <ArchitectBadge isInDialog={isInDialog} />}
-      {isCivicLiker && <CivicLikerBadge isInDialog={isInDialog} />}
-    </span>
-  )
 
   /**
    * Inactive User
    */
-  const isUserArchived = userState === 'archived'
-  if (isUserArchived) {
-    return <Inactive />
+  const isUserArchived = userState === UserState.Archived
+  const isUserFrozen = userState === UserState.Frozen
+  const isUserBanned = userState === UserState.Banned
+  const isUserInactive = isUserArchived || isUserFrozen || isUserBanned
+  if (isUserInactive) {
+    return <Inactive state={userState} />
   }
 
   /**
@@ -122,9 +142,19 @@ export const UserProfile = () => {
    */
   const avatar = (
     <section className={styles.avatar}>
-      <Avatar size="xxxlm" user={user} inProfile />
+      <Avatar size={76} user={user} inProfile />
     </section>
   )
+
+  const headerClasses = classNames({
+    [styles.header]: true,
+    [styles.headerWithoutCover]: !profileCover,
+  })
+
+  const rightClasses = classNames({
+    [styles.right]: true,
+    [styles.spaceTop]: !!profileCover,
+  })
 
   return (
     <>
@@ -132,10 +162,10 @@ export const UserProfile = () => {
         className={styles.userProfile}
         data-test-id={TEST_ID.USER_PROFILE}
       >
-        <Cover cover={profileCover} fallbackCover={IMAGE_COVER.src} />
+        {!!profileCover && <Cover cover={profileCover} />}
 
         <Media lessThan="lg">
-          <header className={styles.header}>
+          <header className={headerClasses}>
             {isMe && (
               <EditProfileDialog user={user}>
                 {({ openDialog: openEditProfileDialog }) => (
@@ -152,7 +182,7 @@ export const UserProfile = () => {
 
             {!isMe && avatar}
 
-            <section className={styles.right}>
+            <section className={rightClasses}>
               {isMe && (
                 <EditProfileDialog user={user}>
                   {({ openDialog: openEditProfileDialog }) => (
@@ -165,7 +195,7 @@ export const UserProfile = () => {
                       onClick={openEditProfileDialog}
                       size={['5.3125rem', '2rem']}
                     >
-                      <Translate id="edit" />
+                      <FormattedMessage defaultMessage="Edit" id="wEQDC6" />
                     </Button>
                   )}
                 </EditProfileDialog>
@@ -185,19 +215,41 @@ export const UserProfile = () => {
               >
                 {user.displayName}
               </h1>
-              <BadgesDialog content={<Badges isInDialog />}>
-                {({ openDialog }) => {
-                  return (
-                    <span className={styles.badges} onClick={openDialog}>
-                      <Badges />
-                    </span>
-                  )
-                }}
+              <BadgesDialog
+                hasNomadBadge={hasNomadBadge}
+                nomadBadgeLevel={nomadBadgeLevel}
+                hasGrandBadge={hasGrandBadge}
+                hasTraveloggersBadge={hasTraveloggersBadge}
+                hasSeedBadge={hasSeedBadge}
+                hasGoldenMotorBadge={hasGoldenMotorBadge}
+                hasArchitectBadge={hasArchitectBadge}
+                hasCommunityWatchBadge={hasCommunityWatchBadge}
+                hasCarbonBasedBadge={hasCarbonBasedBadge}
+                isCivicLiker={isCivicLiker}
+              >
+                {({ openDialog }) => (
+                  <section
+                    role="button"
+                    className={styles.badges}
+                    onClick={() => openDialog()}
+                  >
+                    <Badges
+                      hasNomadBadge={hasNomadBadge}
+                      nomadBadgeLevel={nomadBadgeLevel}
+                      hasGrandBadge={hasGrandBadge}
+                      hasTraveloggersBadge={hasTraveloggersBadge}
+                      hasSeedBadge={hasSeedBadge}
+                      hasGoldenMotorBadge={hasGoldenMotorBadge}
+                      hasArchitectBadge={hasArchitectBadge}
+                      hasCommunityWatchBadge={hasCommunityWatchBadge}
+                      hasCarbonBasedBadge={hasCarbonBasedBadge}
+                      isCivicLiker={isCivicLiker}
+                    />
+                  </section>
+                )}
               </BadgesDialog>
 
-              {user?.info.ethAddress && (
-                <DynamicWalletLabel user={user} isMe={isMe} />
-              )}
+              {user?.info.ethAddress && <DynamicWalletLabel user={user} />}
             </section>
 
             <section className={styles.username}>
@@ -247,7 +299,7 @@ export const UserProfile = () => {
             <Expandable
               content={user.info.description}
               color="grey"
-              size="sm"
+              size={14}
               spacingTop="tight"
               collapseable={false}
             >
@@ -259,12 +311,13 @@ export const UserProfile = () => {
               </p>
             </Expandable>
 
-            <CircleWidget
+            {/* FEATURE IS SUNSETTING: circle entry on user profile is hidden */}
+            {/* <CircleWidget
               circles={circles}
               isMe={isMe}
               hasDescription={false}
               hasFooter={false}
-            />
+            /> */}
           </section>
         </Media>
       </section>

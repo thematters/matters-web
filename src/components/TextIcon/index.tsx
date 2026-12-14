@@ -4,7 +4,7 @@ import { capitalizeFirstLetter } from '~/common/utils'
 
 import styles from './styles.module.css'
 
-type TextIconColor =
+export type TextIconColor =
   | 'black'
   | 'green'
   | 'gold'
@@ -16,25 +16,28 @@ type TextIconColor =
   | 'red'
   | 'likecoinGreen'
   | 'yellowLighter'
+  | 'attention700'
+  | 'campaignBlue'
+  | 'campaignGreenLabel'
+  | 'newPalettePrimary500'
 
 export interface TextIconProps {
+  // icon
   icon?: React.ReactNode
 
+  // icon & text
   color?: TextIconColor
-  size?: 'xs' | 'sm' | 'smS' | 'mdS' | 'md' | 'xm' | 'lg' | 'xl'
-  spacing?:
-    | 0
-    | 'xxxtight'
-    | 'xxtight'
-    | 'basexxtight'
-    | 'xtight'
-    | 'tight'
-    | 'base'
-  weight?: 'light' | 'normal' | 'md' | 'semibold' | 'bold'
+  spacing?: 0 | 2 | 4 | 6 | 8 | 12 | 16
+
+  // text
+  size?: 12 | 13 | 14 | 15 | 16 | 18 | 20 | 24 | 32
+  weight?: 'normal' | 'medium' | 'semibold' | 'bold'
+  placement?: 'bottom' | 'left' | 'right'
+  decoration?: 'underline'
+
   allowUserSelect?: boolean
 
-  textPlacement?: 'bottom' | 'left' | 'right'
-  textDecoration?: 'underline'
+  textLineClamp?: boolean
 }
 
 /**
@@ -56,35 +59,37 @@ export const TextIcon: React.FC<React.PropsWithChildren<TextIconProps>> = ({
   icon,
 
   color,
-  size = 'sm',
-  spacing = 'xxtight',
+  spacing = 4,
+
+  size = 14,
   weight,
+  placement = 'right',
+  decoration,
+  textLineClamp,
+
   allowUserSelect = false,
 
-  textPlacement = 'right',
-  textDecoration,
-
   children,
+  ...restProps
 }) => {
   const textIconClasses = classNames({
-    [styles.textIcon]: true,
     textIcon: true, // global selector
-    [styles.noneSelect]: !allowUserSelect,
+    [styles.textIcon]: true,
     [color ? styles[color] : '']: !!color,
-    [styles[`text${capitalizeFirstLetter(textPlacement)}`]]: true,
-    [textDecoration
-      ? styles[`text${capitalizeFirstLetter(textDecoration)}`]
-      : '']: true,
-    [styles[`size${capitalizeFirstLetter(size)}`]]: true,
-    [spacing ? styles[`spacing${capitalizeFirstLetter(spacing)}`] : '']:
-      !!spacing,
+    [spacing ? styles[`spacing${spacing}`] : '']: !!spacing,
+    [styles[`text${size}`]]: true,
+    [styles[`text${capitalizeFirstLetter(placement)}`]]: true,
+    [decoration ? styles[`text${capitalizeFirstLetter(decoration)}`] : '']:
+      true,
+    [textLineClamp ? styles.textLineClamp : '']: textLineClamp,
     [weight ? styles[`weight${capitalizeFirstLetter(weight)}`] : '']: !!weight,
+    [styles.noneSelect]: !allowUserSelect,
     [styles.hasIcon]: !!icon,
   })
 
-  if (textPlacement === 'left') {
+  if (placement === 'left') {
     return (
-      <span className={textIconClasses}>
+      <span className={textIconClasses} {...restProps}>
         {children && <span className={styles.text}>{children}</span>}
 
         {icon}
@@ -93,7 +98,7 @@ export const TextIcon: React.FC<React.PropsWithChildren<TextIconProps>> = ({
   }
 
   return (
-    <span className={textIconClasses}>
+    <span className={textIconClasses} {...restProps}>
       {icon}
 
       {children && <span className={styles.text}>{children}</span>}

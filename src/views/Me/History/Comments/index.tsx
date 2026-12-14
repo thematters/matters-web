@@ -1,23 +1,23 @@
-import _flatten from 'lodash/flatten'
+import { useQuery } from '@apollo/client'
+import Link from 'next/link'
 import { useContext } from 'react'
 import { useIntl } from 'react-intl'
 
 import {
   analytics,
-  collapseContent,
   filterComments,
   mergeConnections,
+  stripHtml,
   toPath,
 } from '~/common/utils'
-import { Head, Layout, LinkWrapper, UserDigest } from '~/components'
+import { Head, Layout, UserDigest } from '~/components'
 import {
   ArticleDigestTitle,
   EmptyComment,
   InfiniteScroll,
   List,
   QueryError,
-  Spinner,
-  usePublicQuery,
+  SpinnerBlock,
   ViewerContext,
 } from '~/components'
 import { MeCommentsQuery } from '~/gql/graphql'
@@ -48,12 +48,9 @@ const Comments = () => {
   /**
    * Data Fetching
    */
-  // public data
-  const { data, loading, error, fetchMore } = usePublicQuery<MeCommentsQuery>(
+  const { data, loading, error, fetchMore } = useQuery<MeCommentsQuery>(
     ME_COMMENTS,
-    {
-      variables: { id: viewer?.id },
-    }
+    { variables: { id: viewer?.id } }
   )
 
   // pagination
@@ -86,7 +83,7 @@ const Comments = () => {
    * Render
    */
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -115,21 +112,21 @@ const Comments = () => {
         eof
       >
         <List>
-          {articleEdges.map(({ cursor, node, comments }) => (
-            <List.Item key={cursor}>
+          {articleEdges.map(({ node, comments }) => (
+            <List.Item key={node.id}>
               <section className={styles.item}>
                 <section className={styles.user}>
                   <UserDigest.Mini
                     user={node.author}
-                    avatarSize="sm"
-                    textSize="xs"
+                    avatarSize={20}
+                    textSize={12}
                     hasAvatar
                     hasDisplayName
                   />
                 </section>
 
                 <section className={styles.title}>
-                  <LinkWrapper
+                  <Link
                     {...toPath({
                       page: 'articleDetail',
                       article: node,
@@ -138,27 +135,30 @@ const Comments = () => {
                     <ArticleDigestTitle
                       article={node}
                       is="h2"
-                      textSize="md"
+                      textSize={16}
                       lineClamp={1}
                     />
-                  </LinkWrapper>
+                  </Link>
                 </section>
 
                 <List hasBorder={false}>
                   {comments.map((comment) => (
                     <List.Item key={comment.id}>
                       <section className={styles.comment}>
-                        <LinkWrapper
+                        <Link
                           {...toPath({
                             page: 'commentDetail',
                             comment,
                             article: node as CommentArticle,
                           })}
                         >
-                          <section className={styles.content}>
-                            {collapseContent(comment.content)}
-                          </section>
-                        </LinkWrapper>
+                          <section
+                            className={styles.content}
+                            dangerouslySetInnerHTML={{
+                              __html: stripHtml(comment.content || ''),
+                            }}
+                          />
+                        </Link>
                       </section>
                     </List.Item>
                   ))}

@@ -1,21 +1,56 @@
-import { Layout, Translate } from '~/components'
-import { PublishStateDraftFragment } from '~/gql/graphql'
+import gql from 'graphql-tag'
+import { useEffect } from 'react'
+import { FormattedMessage } from 'react-intl'
 
-import RetryButton from './RetryButton'
+import { toast, useMutation } from '~/components'
+import {
+  PublishState as PublishStateType,
+  PublishStateDraftFragment,
+  RetryPublishMutation,
+} from '~/gql/graphql'
 
-const ErrorState = ({ draft }: { draft: PublishStateDraftFragment }) => (
-  <Layout.Notice
-    color="red"
-    content={<Translate id="failurePublish" />}
-    subDescription={
-      <Translate
-        zh_hant="請檢查網絡後重試"
-        zh_hans="请检查网络后重试"
-        en="Please refresh the page and try again."
-      />
+const RETRY_PUBLISH = gql`
+  mutation RetryPublish($id: ID!) {
+    retryPublish: publishArticle(input: { id: $id }) {
+      id
+      publishState
     }
-    customButton={<RetryButton id={draft.id} />}
-  />
-)
+  }
+`
+
+const ErrorState = ({ draft }: { draft: PublishStateDraftFragment }) => {
+  const [retry] = useMutation<RetryPublishMutation>(RETRY_PUBLISH, {
+    variables: { id: draft.id },
+    optimisticResponse: {
+      retryPublish: {
+        id: draft.id,
+        publishState: PublishStateType.Pending,
+        __typename: 'Draft',
+      },
+    },
+  })
+
+  useEffect(() => {
+    toast.error({
+      message: (
+        <FormattedMessage
+          defaultMessage="Failed to publish, please try again."
+          id="zE51j6"
+        />
+      ),
+      duration: Infinity,
+      actions: [
+        {
+          content: <FormattedMessage defaultMessage="Retry" id="62nsdy" />,
+          onClick: () => {
+            retry()
+          },
+        },
+      ],
+    })
+  }, [])
+
+  return null
+}
 
 export default ErrorState

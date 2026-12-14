@@ -1,24 +1,27 @@
-import { useLazyQuery } from '@apollo/react-hooks'
+import { useLazyQuery } from '@apollo/client'
 import { useContext, useEffect, useState } from 'react'
 import { useDebouncedCallback } from 'use-debounce'
 
 import { INPUT_DEBOUNCE } from '~/common/enums'
 import {
   analytics,
+  isUrl,
   isValidEmail,
   mergeConnections,
-  normalizeTag, // stripTagAllPunct, // stripPunctPrefixSuffix,
+  normalizeTag,
+  parseURL,
 } from '~/common/utils'
 import {
   EmptySearch,
   InfiniteScroll,
-  Spinner,
+  SpinnerBlock,
   toDigestTagPlaceholder,
   usePublicLazyQuery,
   ViewerContext,
 } from '~/components'
 import { toUserDigestMiniPlaceholder } from '~/components/UserDigest/Mini'
 import {
+  ArticleUrlQueryQuery,
   ListViewerArticlesQuery,
   SearchExclude,
   SearchFilter,
@@ -28,7 +31,7 @@ import {
 import SearchSelectNode from '../SearchSelectNode'
 import styles from '../styles.module.css'
 import CreateTag from './CreateTag'
-import { LIST_VIEWER_ARTICLES, SELECT_SEARCH } from './gql'
+import { ARTICLE_URL_QUERY, LIST_VIEWER_ARTICLES, SELECT_SEARCH } from './gql'
 import InviteEmail from './InviteEmail'
 import SearchInput, {
   SearchInputProps,
@@ -69,7 +72,7 @@ type SearchingAreaProps = {
   inviteEmail?: boolean
 } & Pick<SearchInputProps, 'autoFocus'>
 
-type Mode = 'search' | 'list'
+type Mode = 'search' | 'list' | 'article_url'
 
 const SearchingArea: React.FC<SearchingAreaProps> = ({
   searchType,
@@ -83,7 +86,6 @@ const SearchingArea: React.FC<SearchingAreaProps> = ({
 
   createTag,
   inviteEmail,
-  autoFocus,
 }) => {
   const viewer = useContext(ViewerContext)
 
@@ -94,6 +96,7 @@ const SearchingArea: React.FC<SearchingAreaProps> = ({
   const [mode, setMode] = useState<Mode>(hasListMode ? 'list' : 'search')
   const isSearchMode = mode === 'search'
   const isListMode = mode === 'list'
+  const isArticleUrlMode = mode === 'article_url'
 
   const [searching, setSearching] = useState(false)
   const [searchingNodes, setSearchingNodes] = useState<SelectNode[]>([])
@@ -117,6 +120,14 @@ const SearchingArea: React.FC<SearchingAreaProps> = ({
     loadList,
     { data: listData, loading: listLoading, fetchMore: fetchMoreList },
   ] = useLazyQuery<ListViewerArticlesQuery>(LIST_VIEWER_ARTICLES)
+  const [
+    lazyArticleUrlQuery,
+    { data: articleUrlData, loading: articleUrlLoding },
+  ] = usePublicLazyQuery<ArticleUrlQueryQuery>(
+    ARTICLE_URL_QUERY,
+    {},
+    { publicQuery: !viewer.isAuthed }
+  )
 
   // pagination
   const { edges: searchEdges, pageInfo: searchPageInfo } = data?.search || {}
@@ -160,16 +171,28 @@ const SearchingArea: React.FC<SearchingAreaProps> = ({
       .filter((node) => node.articleState === 'active') || []
   const listNodeIds = listNode.map((n) => n.id).join(',')
   const search = (key: string) => {
-    const type = searchType === 'Invitee' ? 'User' : searchType
-    lazySearch({
-      variables: {
-        key,
-        type,
-        filter: searchFilter,
-        exclude: searchExclude,
-        first: 10,
-      },
-    })
+    // Used to match links of the format like👇
+    // https://matters.town/a/{shortHash}
+    const regex = new RegExp(
+      `^https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/a/[a-zA-Z0-9]+`
+    )
+    if (searchType === 'Article' && isUrl(key) && regex.test(key)) {
+      const urlObj = parseURL(key)
+      const shortHash = urlObj.pathname.split('/a/')[1].split('?')[0]
+      setMode('article_url')
+      lazyArticleUrlQuery({ variables: { shortHash } })
+    } else {
+      const type = searchType === 'Invitee' ? 'User' : searchType
+      lazySearch({
+        variables: {
+          key,
+          type,
+          filter: searchFilter,
+          exclude: searchExclude,
+          first: 10,
+        },
+      })
+    }
   }
 
   // handling changes from search input
@@ -182,11 +205,14 @@ const SearchingArea: React.FC<SearchingAreaProps> = ({
       toSearchingArea()
     }
 
-    if (hasListMode) {
-      setMode(value ? 'search' : 'list')
+    setMode('search')
+
+    if (hasListMode && !value) {
+      setMode('list')
       return
     }
   }
+
   const onSearchInputFocus = () => {
     if (hasListMode) {
       if (!searchKey) {
@@ -196,6 +222,7 @@ const SearchingArea: React.FC<SearchingAreaProps> = ({
       return
     }
   }
+
   const onSearchInputBlur = () => {
     if (isSearchMode) {
       return
@@ -239,8 +266,14 @@ const SearchingArea: React.FC<SearchingAreaProps> = ({
     setSearchingNodes(listNode)
   }, [listLoading, listNodeIds])
 
+  // article url
+  useEffect(() => {
+    setSearching(articleUrlLoding)
+  }, [articleUrlLoding])
+
   const hasNodes = searchNodes.length > 0
   const haslistNode = listNode.length > 0
+  const hasArticle = !!articleUrlData?.article
   const canCreateTag =
     isTag &&
     searchKey &&
@@ -271,7 +304,7 @@ const SearchingArea: React.FC<SearchingAreaProps> = ({
 
       {inSearchingArea && (
         <section className={styles.area}>
-          {searching && <Spinner />}
+          {searching && <SpinnerBlock />}
 
           {/* Search */}
           {searchKey.length > 0 &&
@@ -334,6 +367,16 @@ const SearchingArea: React.FC<SearchingAreaProps> = ({
                 ))}
               </ul>
             </InfiniteScroll>
+          )}
+
+          {/* URL Search */}
+          {isArticleUrlMode && !searching && !hasArticle && <EmptySearch />}
+
+          {isArticleUrlMode && !searching && hasArticle && (
+            <SearchSelectNode
+              node={articleUrlData.article!}
+              onClick={addNodeToStaging}
+            />
           )}
         </section>
       )}

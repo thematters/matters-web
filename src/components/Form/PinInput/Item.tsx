@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import classNames from 'classnames'
 import { forwardRef } from 'react'
 
@@ -6,6 +7,7 @@ import { KEYVALUE } from '~/common/enums'
 import styles from './styles.module.css'
 
 type ItemProps = {
+  name: string
   error: boolean
   onChange: (value: string) => void
   onBackspace: () => void
@@ -21,7 +23,7 @@ type ItemProps = {
 const Item = forwardRef(
   (
     { error, onPaste, onChange, onBackspace, ...inputProps }: ItemProps,
-    ref: any
+    ref
   ) => {
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
       event.preventDefault()
@@ -33,7 +35,7 @@ const Item = forwardRef(
         return
       }
 
-      const val = ref?.current?.value
+      const val = (ref as React.RefObject<HTMLInputElement>)?.current?.value
 
       if (!val || !val.length) {
         onBackspace()
@@ -58,7 +60,8 @@ const Item = forwardRef(
           onChange={handleChange}
           onKeyDown={handleKeydown}
           onPaste={onPaste}
-          ref={ref}
+          ref={ref as React.RefObject<HTMLInputElement> | null}
+          required
           {...inputProps}
           value={value}
         />

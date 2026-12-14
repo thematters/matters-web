@@ -1,42 +1,36 @@
 import { FormattedMessage } from 'react-intl'
 
-import { redirectToTarget } from '~/common/utils'
-import { Dialog, Translate } from '~/components'
+import { Dialog } from '~/components'
 
-const Complete: React.FC = () => {
+const Complete: React.FC<{ closeDialog: () => void }> = ({ closeDialog }) => {
   return (
     <>
-      <Dialog.Header title="setupLikeCoin" />
+      <Dialog.Header
+        title={<FormattedMessage defaultMessage="Liker ID" id="iEJeQH" />}
+      />
 
-      <Dialog.Message>
-        <p>
-          <Translate
-            zh_hant="你的專屬 Liker ID 已就位！"
-            zh_hans="你的专属 Liker ID 已就位！"
-            en="Your Liker ID is ready!"
-          />
-        </p>
-      </Dialog.Message>
+      <Dialog.Content>
+        <Dialog.Content.Message>
+          <p>
+            <FormattedMessage
+              defaultMessage="Your Liker ID is ready!"
+              id="OKcHPP"
+            />
+          </p>
+        </Dialog.Content.Message>
+      </Dialog.Content>
 
       <Dialog.Footer
         btns={
           <Dialog.RoundedButton
             text={<FormattedMessage defaultMessage="Done" id="JXdbo8" />}
-            onClick={() => {
-              redirectToTarget({
-                fallback: 'current',
-              })
-            }}
+            onClick={closeDialog}
           />
         }
         smUpBtns={
           <Dialog.TextButton
             text={<FormattedMessage defaultMessage="Done" id="JXdbo8" />}
-            onClick={() => {
-              redirectToTarget({
-                fallback: 'current',
-              })
-            }}
+            onClick={closeDialog}
           />
         }
       />

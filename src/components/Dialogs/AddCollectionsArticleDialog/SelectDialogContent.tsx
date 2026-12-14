@@ -1,26 +1,36 @@
-import { FormikProvider } from 'formik'
+import { FieldInputProps, FormikProps, FormikProvider, useField } from 'formik'
+import { useContext, useId } from 'react'
 import { FormattedMessage } from 'react-intl'
 
+import IconPlus from '@/public/static/icons/24px/plus.svg'
+import { MAX_COLLECTION_ARTICLES_COUNT } from '~/common/enums'
 import {
   Dialog,
   Form,
-  IconAdd20,
-  Spinner,
+  Icon,
+  SpinnerBlock,
   TextIcon,
   usePublicQuery,
   useRoute,
+  ViewerContext,
 } from '~/components'
+import { SquareCheckBoxBoxProps } from '~/components/Form/SquareCheckBox'
 import { AddCollectionsArticleUserPublicQuery } from '~/gql/graphql'
 
 import { ADD_COLLECTIONS_ARTICLE_USER_PUBLIC } from './gql'
 import styles from './styles.module.css'
 
 interface SelectDialogContentProps {
-  formik: any
+  formik: FormikProps<{ checked: string[] }>
   articleId: string
   checkingIds: string[]
   closeDialog: () => void
   switchToCreating: () => void
+}
+
+const SquareCheckBoxField: React.FC<SquareCheckBoxBoxProps> = (props) => {
+  const [field] = useField({ name: props.name, type: 'checkbox' })
+  return <Form.SquareCheckBox {...field} {...props} />
 }
 
 const SelectDialogContent: React.FC<SelectDialogContentProps> = ({
@@ -30,9 +40,11 @@ const SelectDialogContent: React.FC<SelectDialogContentProps> = ({
   closeDialog,
   switchToCreating,
 }) => {
+  const viewer = useContext(ViewerContext)
+
   const { getQuery } = useRoute()
 
-  const userName = getQuery('name')
+  const userName = viewer.userName || getQuery('name')
   const { data, loading } =
     usePublicQuery<AddCollectionsArticleUserPublicQuery>(
       ADD_COLLECTIONS_ARTICLE_USER_PUBLIC,
@@ -42,26 +54,24 @@ const SelectDialogContent: React.FC<SelectDialogContentProps> = ({
   const user = data?.user
   const collections = user?.collections
 
-  const formId = 'add-collections-article-form'
+  const formId = useId()
   const hasCheckedEdges = collections?.edges?.filter(
     ({ node }) => !!node.contains
   )
   const hasChecked = hasCheckedEdges?.map(({ node }) => node.id) || []
 
-  const enableCollections =
-    collections?.edges?.filter(({ node }) => node.articles.totalCount < 100) ||
-    []
+  const collectionEdges = collections?.edges || []
 
   if (loading) {
     return (
       <Dialog.Content>
-        <Spinner />
+        <SpinnerBlock />
       </Dialog.Content>
     )
   }
 
   const SubmitButton =
-    enableCollections.length > 0 ? (
+    collectionEdges.length > 0 ? (
       <>
         <Dialog.TextButton
           type="submit"
@@ -84,7 +94,7 @@ const SelectDialogContent: React.FC<SelectDialogContentProps> = ({
       />
 
       <Dialog.Content fixedHeight>
-        {enableCollections.length > 0 && (
+        {collectionEdges.length > 0 && (
           <section className={styles.formContainer}>
             <FormikProvider value={formik}>
               <Form
@@ -92,19 +102,37 @@ const SelectDialogContent: React.FC<SelectDialogContentProps> = ({
                 onSubmit={formik.handleSubmit}
                 className={styles.listForm}
               >
-                {enableCollections.map(({ node }) => (
-                  <Form.SquareCheckBox
-                    key={node.id}
-                    hasTooltip={true}
-                    checked={
-                      hasChecked.includes(node.id) ||
-                      checkingIds.includes(node.id)
-                    }
-                    hint={node.title}
-                    disabled={hasChecked.includes(node.id)}
-                    {...formik.getFieldProps('checked')}
-                    value={node.id}
-                  />
+                {collectionEdges.map(({ node }) => (
+                  <section key={node.id} className={styles.item}>
+                    <SquareCheckBoxField
+                      hasTooltip={true}
+                      checked={
+                        hasChecked.includes(node.id) ||
+                        checkingIds.includes(node.id)
+                      }
+                      left={
+                        node.articles.totalCount >=
+                        MAX_COLLECTION_ARTICLES_COUNT ? (
+                          <span className={styles.full}>
+                            <FormattedMessage
+                              defaultMessage="FULL"
+                              id="dSx84k"
+                            />
+                          </span>
+                        ) : undefined
+                      }
+                      hint={node.title}
+                      disabled={
+                        hasChecked.includes(node.id) ||
+                        node.articles.totalCount >=
+                          MAX_COLLECTION_ARTICLES_COUNT
+                      }
+                      {...(formik.getFieldProps('checked') as FieldInputProps<
+                        string[]
+                      >)}
+                      value={node.id}
+                    />
+                  </section>
                 ))}
               </Form>
             </FormikProvider>
@@ -113,10 +141,10 @@ const SelectDialogContent: React.FC<SelectDialogContentProps> = ({
       </Dialog.Content>
 
       <section className={styles.createCollection}>
-        {enableCollections.length > 0 && <hr className={styles.hr}></hr>}
+        {collectionEdges.length > 0 && <hr className={styles.hr}></hr>}
 
         <button className={styles.button} onClick={switchToCreating}>
-          <TextIcon icon={<IconAdd20 size="mdS" />}>
+          <TextIcon icon={<Icon icon={IconPlus} size={20} />}>
             <FormattedMessage defaultMessage="New Collection" id="L4Fcr8" />
           </TextIcon>
         </button>

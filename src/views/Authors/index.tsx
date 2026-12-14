@@ -1,4 +1,5 @@
 import { useContext, useEffect } from 'react'
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import { analytics, mergeConnections } from '~/common/utils'
 import {
@@ -8,7 +9,7 @@ import {
   Layout,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   Translate,
   usePublicQuery,
   UserDigest,
@@ -78,7 +79,7 @@ const BaseAuthors = () => {
    * Render
    */
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -102,8 +103,8 @@ const BaseAuthors = () => {
   return (
     <InfiniteScroll hasNextPage={pageInfo.hasNextPage} loadMore={loadMore} eof>
       <List hasBorder={false}>
-        {edges.map(({ node, cursor }, i) => (
-          <List.Item key={cursor}>
+        {edges.map(({ node }, i) => (
+          <List.Item key={node.id}>
             <UserDigest.Rich
               user={node}
               onClick={() =>
@@ -114,7 +115,7 @@ const BaseAuthors = () => {
                   id: node.id,
                 })
               }
-              spacing={['tight', 0]}
+              spacing={[12, 0]}
             />
           </List.Item>
         ))}
@@ -123,16 +124,31 @@ const BaseAuthors = () => {
   )
 }
 
-const Authors = () => (
-  <Layout.Main>
-    <Layout.Header left={<Layout.Header.Title id="allAuthors" />} />
+const Authors = () => {
+  const intl = useIntl()
 
-    <Head title={{ id: 'allAuthors' }} />
+  return (
+    <Layout.Main>
+      <Layout.Header
+        left={
+          <Layout.Header.Title>
+            <FormattedMessage defaultMessage="All Authors" id="ivXY6L" />
+          </Layout.Header.Title>
+        }
+      />
 
-    <Layout.Main.Spacing hasVertical={false}>
-      <BaseAuthors />
-    </Layout.Main.Spacing>
-  </Layout.Main>
-)
+      <Head
+        title={intl.formatMessage({
+          defaultMessage: 'All Authors',
+          id: 'ivXY6L',
+        })}
+      />
+
+      <Layout.Main.Spacing hasVertical={false}>
+        <BaseAuthors />
+      </Layout.Main.Spacing>
+    </Layout.Main>
+  )
+}
 
 export default Authors

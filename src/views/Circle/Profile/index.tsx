@@ -1,8 +1,7 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect } from 'react'
 import { FormattedMessage } from 'react-intl'
 
-import ICON_AVATAR_DEFAULT from '@/public/static/icons/72px/avatar-default.svg'
-import CIRCLE_COVER from '@/public/static/images/circle-cover.svg'
+import IMAGE_CIRCLE_COVER from '@/public/static/images/circle-cover.svg?url'
 import { REFETCH_CIRCLE_DETAIL } from '~/common/enums'
 import { numAbbr, stripSpaces } from '~/common/utils'
 import {
@@ -11,8 +10,7 @@ import {
   Expandable,
   Head,
   Layout,
-  Spinner,
-  SubscribeCircleDialog,
+  SpinnerBlock,
   Throw404,
   useEventListener,
   usePublicQuery,
@@ -21,7 +19,6 @@ import {
 } from '~/components'
 import { CircleProfileCirclePublicQuery } from '~/gql/graphql'
 
-import SubscriptionBanner from '../SubscriptionBanner'
 import { AddCircleArticle } from './AddCircleArticle'
 import AuthorWidget from './AuthorWidget'
 import DropdownActions from './DropdownActions'
@@ -47,10 +44,8 @@ const CircleProfile = () => {
   })
   const circle = data?.circle
   const isOwner = circle?.owner.id === viewer.id
-  const price = circle?.prices && circle?.prices[0]
 
   // private data
-  const [privateFetched, setPrivateFetched] = useState(false)
   const loadPrivate = async () => {
     if (!viewer.isAuthed) {
       return
@@ -61,8 +56,6 @@ const CircleProfile = () => {
       fetchPolicy: 'network-only',
       variables: { name },
     })
-
-    setPrivateFetched(true)
   }
 
   // fetch private data
@@ -73,8 +66,6 @@ const CircleProfile = () => {
 
     if (viewer.isAuthed) {
       loadPrivate()
-    } else {
-      setPrivateFetched(true)
     }
   }, [circle?.id])
 
@@ -95,7 +86,7 @@ const CircleProfile = () => {
     <>
       {circle && (
         <Head
-          title={`${circle.displayName} by ${circle.owner.displayName} (@${circle.owner.userName})`}
+          title={`${circle.displayName} - ${circle.owner.displayName}`}
           description={description}
           keywords={
             [
@@ -105,18 +96,13 @@ const CircleProfile = () => {
               // circle.owner.userName,
             ] as string[]
           } // add top10 most used tags?
-          image={
-            circle.cover ||
-            `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}${CIRCLE_COVER.src}`
-          }
+          image={circle.cover}
           jsonLdData={{
             '@context': 'https://schema.org',
             '@type': 'Organization',
             name: circle.displayName,
             description,
-            image:
-              circle.avatar ||
-              `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}${ICON_AVATAR_DEFAULT.src}`,
+            image: circle.avatar,
             url: `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/~${circle.name}`,
           }}
         />
@@ -128,16 +114,7 @@ const CircleProfile = () => {
             <span />
             {circle && (
               <section className={styles.buttons}>
-                <Layout.Header.ShareButton
-                  tags={
-                    [
-                      circle.displayName,
-                      circle.name,
-                      circle.owner.displayName,
-                      // circle.owner.userName,
-                    ].filter(Boolean) as string[]
-                  }
-                />
+                <Layout.Header.ShareButton />
                 <DropdownActions circle={circle} />
               </section>
             )}
@@ -152,7 +129,7 @@ const CircleProfile = () => {
     return (
       <>
         <LayoutHeader />
-        <Spinner />
+        <SpinnerBlock />
       </>
     )
   }
@@ -171,22 +148,13 @@ const CircleProfile = () => {
       <LayoutHeader />
 
       <section className={styles.profile}>
-        <Cover cover={circle.cover} fallbackCover={CIRCLE_COVER} />
+        <Cover cover={circle.cover} fallbackCover={IMAGE_CIRCLE_COVER.src} />
 
         <header className={styles.header}>
           <section className={styles.info}>
-            <CircleAvatar size="xxxl" circle={circle} />
+            <CircleAvatar size={72} circle={circle} />
             <h2 className={styles.name}>{circle.displayName}</h2>
           </section>
-
-          {price && (
-            <section className={styles.price}>
-              <span className={styles.amount}>{price.amount}</span>
-              <br />
-              {price.currency} /{' '}
-              <FormattedMessage defaultMessage="month" id="Cu3Cty" />
-            </section>
-          )}
         </header>
 
         {circle.description && (
@@ -195,14 +163,12 @@ const CircleProfile = () => {
               content={circle.description}
               color="greyDarker"
               spacingTop="base"
-              size="md"
+              size={16}
             >
               <p>{circle.description}</p>
             </Expandable>
           </section>
         )}
-
-        {privateFetched && <SubscriptionBanner circle={circle} />}
 
         <footer className={styles.footer}>
           <section className={styles.counts}>
@@ -216,7 +182,6 @@ const CircleProfile = () => {
                   <span className={styles.count}>
                     {numAbbr(circle.members.totalCount)}
                   </span>
-                  {/* <Translate id="members" /> */}
                   <FormattedMessage defaultMessage="Members" id="+a+2ug" />
                 </button>
               )}
@@ -232,8 +197,6 @@ const CircleProfile = () => {
                   <span className={styles.count}>
                     {numAbbr(circle.followers.totalCount)}
                   </span>
-                  {/* <Translate id="follower" />  */}
-
                   <FormattedMessage defaultMessage="Followers" id="pzTOmv" />
                 </button>
               )}
@@ -247,8 +210,6 @@ const CircleProfile = () => {
           )}
         </footer>
         <AuthorWidget circle={circle} />
-
-        <SubscribeCircleDialog circle={circle} />
       </section>
     </>
   )

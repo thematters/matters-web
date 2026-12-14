@@ -11,10 +11,19 @@
   background: rgb(0 0 0 / 50%);
 }
 
+.emptyMask {
+  background: var(--color-grey-light);
+}
+
 .delete {
   position: absolute;
-  right: var(--spacing-base);
-  bottom: var(--spacing-base);
+  right: var(--sp16);
+  bottom: var(--sp16);
+}
+
+.userProfileCover {
+  display: flex;
+  gap: var(--sp40);
 }
 
 .collection {

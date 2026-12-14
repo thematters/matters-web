@@ -1,13 +1,19 @@
+import { ApolloError } from '@apollo/client'
 import { useFormik } from 'formik'
 import _pickBy from 'lodash/pickBy'
-// import Script from 'next/script'
-import { useContext, useRef, useState } from 'react'
+import { useContext, useId } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import { ERROR_CODES } from '~/common/enums'
+import IconLeft from '@/public/static/icons/24px/left.svg'
+import {
+  ERROR_CODES,
+  REFERRAL_QUERY_REFERRAL_KEY,
+  REFERRAL_STORAGE_REFERRAL_CODE,
+} from '~/common/enums'
 import {
   parseFormSubmitErrors,
   signupCallbackUrl,
+  storage,
   validateEmail,
 } from '~/common/utils'
 import { WalletType } from '~/common/utils'
@@ -15,18 +21,15 @@ import {
   AuthFeedType,
   AuthTabs,
   AuthWalletFeed,
-  DialogBeta,
+  Dialog,
   Form,
-  IconLeft20,
+  Icon,
   LanguageContext,
   Media,
-  ReCaptchaContext,
+  // ReCaptcha,
   TextIcon,
-  Turnstile,
-  // TURNSTILE_DEFAULT_SCRIPT_ID,
-  TurnstileInstance,
   useMutation,
-  ViewerContext,
+  useRoute,
 } from '~/components'
 import SEND_CODE from '~/components/GQL/mutations/sendCode'
 // import { UserGroup } from '~/gql/graphql'
@@ -59,17 +62,14 @@ const Init: React.FC<FormProps> = ({
   setAuthFeedType,
   back,
 }) => {
-  const viewer = useContext(ViewerContext)
   const { lang } = useContext(LanguageContext)
-  const formId = 'email-sign-up-init-form'
+  const formId = useId()
 
   const isInPage = purpose === 'page'
 
   const isNormal = authFeedType === 'normal'
   const isWallet = authFeedType === 'wallet'
-  const { token: reCaptchaToken, refreshToken } = useContext(ReCaptchaContext)
-  const turnstileRef = useRef<TurnstileInstance>(null)
-  const [turnstileToken, setTurnstileToken] = useState<string>()
+  // const [turnstileToken, setTurnstileToken] = useState<string>()
 
   const [sendCode] = useMutation<SendVerificationCodeMutation>(
     SEND_CODE,
@@ -79,6 +79,13 @@ const Init: React.FC<FormProps> = ({
     }
   )
   const intl = useIntl()
+  const { getQuery } = useRoute()
+  const referralCode =
+    getQuery(REFERRAL_QUERY_REFERRAL_KEY) ||
+    storage.get<{ referralCode: string }>(REFERRAL_STORAGE_REFERRAL_CODE)
+      ?.referralCode ||
+    undefined
+
   const {
     values,
     errors,
@@ -95,22 +102,17 @@ const Init: React.FC<FormProps> = ({
     validateOnChange: true, // enable for signup form
     validate: ({ email }) =>
       _pickBy({
-        email: validateEmail(email, lang, { allowPlusSign: false }),
+        email: validateEmail(email, intl, { allowPlusSign: true }),
       }),
     onSubmit: async ({ email }, { setFieldError, setSubmitting }) => {
       try {
-        const redirectUrl = signupCallbackUrl(email)
+        const redirectUrl = signupCallbackUrl(email, referralCode)
         await sendCode({
           variables: {
             input: {
               email,
               type: 'register',
-              token:
-                // (viewer.info.group === UserGroup.A && turnstileToken) ||
-                // turnstileRef.current?.getResponse() || // fallback to ReCaptchaContext token
-                turnstileToken
-                  ? `${reCaptchaToken} ${turnstileToken}`
-                  : reCaptchaToken,
+              // token: turnstileToken,
               redirectUrl,
               language: lang,
             },
@@ -122,7 +124,7 @@ const Init: React.FC<FormProps> = ({
       } catch (error) {
         setSubmitting(false)
 
-        const [messages, codes] = parseFormSubmitErrors(error as any)
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
         if (codes[0].includes(ERROR_CODES.FORBIDDEN_BY_STATE)) {
           setFieldError(
             'email',
@@ -135,39 +137,12 @@ const Init: React.FC<FormProps> = ({
         } else {
           setFieldError('email', intl.formatMessage(messages[codes[0]]))
         }
-
-        refreshToken?.()
-        turnstileRef.current?.reset()
       }
     },
   })
 
-  // useEffect(() => { console.log('turnstileToken changed to:', turnstileToken); }, [turnstileRef, turnstileToken])
-
-  const siteKey = process.env
-    .NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY as string
   const InnerForm = (
     <Form id={formId} onSubmit={handleSubmit}>
-      <Turnstile
-        ref={turnstileRef}
-        siteKey={siteKey}
-        options={{
-          action: 'register',
-          cData: `user-group-${viewer.info.group}`,
-          // refreshExpired: 'manual',
-          size: 'invisible',
-        }}
-        // injectScript={false}
-
-        scriptOptions={{
-          compat: 'recaptcha',
-          appendTo: 'body',
-        }}
-        onSuccess={(token) => {
-          setTurnstileToken(token)
-          // console.log('setTurnstileToken:', token)
-        }}
-      />
       <Form.Input
         label={<FormattedMessage defaultMessage="Email" id="sy+pv5" />}
         type="email"
@@ -181,18 +156,25 @@ const Init: React.FC<FormProps> = ({
         hintAlign="center"
         hintSpace="baseLoose"
         value={values.email}
-        error={touched.email && errors.email}
+        error={
+          (touched.email || values.email.length > 0) && errors.email
+            ? errors.email
+            : undefined
+        }
         // FIXME: handleBlur will cause the component to re-render
         // onBlur={handleBlur}
         onChange={handleChange}
         spacingBottom="base"
         autoFocus
+        autoComplete="email"
       />
+
+      {/* <ReCaptcha action="register" setToken={setTurnstileToken} /> */}
     </Form>
   )
 
   const SubmitButton = (
-    <DialogBeta.TextButton
+    <Dialog.TextButton
       type="submit"
       form={formId}
       disabled={
@@ -211,11 +193,11 @@ const Init: React.FC<FormProps> = ({
 
   return (
     <>
-      <DialogBeta.Header
+      <Dialog.Header
         title={<FormattedMessage defaultMessage="Sign Up" id="39AHJm" />}
         hasSmUpTitle={false}
         leftBtn={
-          <DialogBeta.TextButton
+          <Dialog.TextButton
             text={<FormattedMessage defaultMessage="Back" id="cyR7Kh" />}
             color="greyDarker"
             onClick={back}
@@ -225,9 +207,9 @@ const Init: React.FC<FormProps> = ({
         rightBtn={SubmitButton}
       />
 
-      <DialogBeta.Content>
-        <Media at="sm">{InnerForm}</Media>
-        <Media greaterThan="sm">
+      <Dialog.Content>
+        <Media lessThan="md">{InnerForm}</Media>
+        <Media greaterThanOrEqual="md">
           <AuthTabs
             purpose={purpose}
             type={authFeedType}
@@ -239,15 +221,18 @@ const Init: React.FC<FormProps> = ({
           {isNormal && <>{InnerForm}</>}
           {isWallet && <AuthWalletFeed submitCallback={gotoWalletConnect} />}
         </Media>
-      </DialogBeta.Content>
+      </Dialog.Content>
 
       {isNormal && (
-        <DialogBeta.Footer
+        <Dialog.Footer
           smUpBtns={
             <section className={styles.footerBtns}>
-              <DialogBeta.TextButton
+              <Dialog.TextButton
                 text={
-                  <TextIcon icon={<IconLeft20 size="mdS" />} spacing="xxxtight">
+                  <TextIcon
+                    icon={<Icon icon={IconLeft} size={20} />}
+                    spacing={2}
+                  >
                     <FormattedMessage defaultMessage="Back" id="cyR7Kh" />
                   </TextIcon>
                 }
@@ -261,9 +246,9 @@ const Init: React.FC<FormProps> = ({
         />
       )}
       {isWallet && !isInPage && (
-        <DialogBeta.Footer
+        <Dialog.Footer
           smUpBtns={
-            <DialogBeta.TextButton
+            <Dialog.TextButton
               color="greyDarker"
               text={<FormattedMessage defaultMessage="Close" id="rbrahO" />}
               onClick={closeDialog}

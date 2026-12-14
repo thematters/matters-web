@@ -1,7 +1,8 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
 import Link from 'next/link'
 import { useContext } from 'react'
+import { FormattedMessage } from 'react-intl'
 
 import { PATHS } from '~/common/enums'
 import { appendTarget, toReadableScope } from '~/common/utils'
@@ -9,7 +10,7 @@ import {
   Dialog,
   LanguageContext,
   Layout,
-  Spinner,
+  SpinnerBlock,
   Throw404,
   Translate,
   UserDigest,
@@ -56,7 +57,7 @@ const BaseOAuthAuthorize = () => {
   if (loading) {
     return (
       <Box>
-        <Spinner />
+        <SpinnerBlock />
       </Box>
     )
   }
@@ -115,7 +116,7 @@ const BaseOAuthAuthorize = () => {
               />
             </li>
             {validScopes &&
-              validScopes.map((s: any) => {
+              validScopes.map((s) => {
                 const readableScope = toReadableScope({
                   scope: s,
                   lang,
@@ -138,7 +139,7 @@ const BaseOAuthAuthorize = () => {
           <section className={styles.currentAccount}>
             <UserDigest.Mini
               user={viewer}
-              avatarSize="xs"
+              avatarSize={16}
               hasUserName
               hasAvatar
               hasDisplayName
@@ -150,14 +151,12 @@ const BaseOAuthAuthorize = () => {
               <Translate zh_hant="不是你？" zh_hans="不是你？" en="Not you?" />
             </span>
 
-            <Link {...appendTarget(PATHS.LOGIN, true)} legacyBehavior>
-              <a className="u-link-green">
-                <Translate
-                  zh_hant="切換帳戶"
-                  zh_hans="切换帐户"
-                  en="switch account"
-                />
-              </a>
+            <Link {...appendTarget(PATHS.LOGIN, true)} className="u-link-green">
+              <Translate
+                zh_hant="切換帳戶"
+                zh_hans="切换帐户"
+                en="switch account"
+              />
             </Link>
           </p>
         </section>
@@ -173,7 +172,7 @@ const BaseOAuthAuthorize = () => {
                     en="Please setup Liker ID first"
                   />
                 ) : (
-                  <Translate id="agree" />
+                  <FormattedMessage defaultMessage="Agree" id="ISly67" />
                 )
               }
               href={isNoLiker ? PATHS.ME_SETTINGS_MISC : undefined}
@@ -190,7 +189,7 @@ const BaseOAuthAuthorize = () => {
                     en="Please setup Liker ID first"
                   />
                 ) : (
-                  <Translate id="agree" />
+                  <FormattedMessage defaultMessage="Agree" id="ISly67" />
                 )
               }
               href={isNoLiker ? PATHS.ME_SETTINGS_MISC : undefined}
@@ -205,7 +204,13 @@ const BaseOAuthAuthorize = () => {
 
 const OAuthAuthorize = () => (
   <Layout.Main>
-    <Layout.Header left={<Layout.Header.Title id="oauthAuthorize" />} />
+    <Layout.Header
+      left={
+        <Layout.Header.Title>
+          <FormattedMessage defaultMessage="OAuth authorize" id="Mgl1bT" />
+        </Layout.Header.Title>
+      }
+    />
 
     <Layout.Main.Spacing>
       <BaseOAuthAuthorize />

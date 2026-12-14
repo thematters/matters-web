@@ -1,8 +1,9 @@
+import { ApolloCache } from '@apollo/client'
 import { useFormik } from 'formik'
 import gql from 'graphql-tag'
 import _pickBy from 'lodash/pickBy'
 import { useRouter } from 'next/router'
-import React, { useContext } from 'react'
+import React, { useContext, useId } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import { KEYVALUE } from '~/common/enums'
@@ -11,19 +12,16 @@ import {
   CollectionDigestFeed,
   Dialog,
   Form,
-  LanguageContext,
   useMutation,
   useRoute,
   ViewerContext,
 } from '~/components'
 import { CreateCollectionMutation } from '~/gql/graphql'
-import { USER_COLLECTIONS } from '~/views/User/Collections/gql'
-import { USER_PROFILE_PUBLIC } from '~/views/User/UserProfile/gql'
 
 type Collection = CreateCollectionMutation['putCollection']
 interface FormProps {
   closeDialog: () => void
-  onUpdate?: (cache: any, collection: Collection) => void
+  onUpdate?: (cache: ApolloCache<object>, collection: Collection) => void
   gotoDetailPage?: boolean
 }
 
@@ -46,6 +44,7 @@ const AddCollectionDialogContent: React.FC<FormProps> = ({
   onUpdate,
   gotoDetailPage,
 }) => {
+  const intl = useIntl()
   const viewer = useContext(ViewerContext)
 
   const [create] = useMutation<CreateCollectionMutation>(
@@ -53,16 +52,14 @@ const AddCollectionDialogContent: React.FC<FormProps> = ({
     undefined,
     { showToast: false }
   )
-  const { lang } = useContext(LanguageContext)
   const { getQuery } = useRoute()
   const userName = getQuery('name')
   const router = useRouter()
 
   const maxCollectionTitle = 40
 
-  const formId = 'edit-new-collection-form'
+  const formId = useId()
 
-  const intl = useIntl()
   const {
     values,
     errors,
@@ -79,9 +76,9 @@ const AddCollectionDialogContent: React.FC<FormProps> = ({
     validateOnChange: false,
     validate: ({ title }) =>
       _pickBy({
-        title: validateCollectionTitle(title, lang),
+        title: validateCollectionTitle(title, intl),
       }),
-    onSubmit: async ({ title }, { setSubmitting, setFieldError }) => {
+    onSubmit: async ({ title }, { setSubmitting }) => {
       try {
         const { data } = await create({
           variables: {
@@ -90,26 +87,19 @@ const AddCollectionDialogContent: React.FC<FormProps> = ({
             },
           },
           update(cache, result) {
-            // FIXME: Why not update user profile tab collection count?
-            // updateUserProfile({
-            //   cache,
-            //   userName,
-            //   type: 'increaseCollection',
-            // })
+            cache.evict({
+              id: cache.identify(viewer),
+              fieldName: 'collections',
+            })
+            cache.gc()
+
             if (onUpdate) {
               onUpdate(cache, result.data?.putCollection || ({} as Collection))
             }
           },
-          refetchQueries: [
-            {
-              query: USER_COLLECTIONS,
-              variables: { userName: viewer.userName },
-            },
-            {
-              query: USER_PROFILE_PUBLIC,
-              variables: { userName: viewer.userName },
-            },
-          ],
+          onQueryUpdated(observableQuery) {
+            return observableQuery.refetch()
+          },
         })
         setSubmitting(false)
 
@@ -123,7 +113,7 @@ const AddCollectionDialogContent: React.FC<FormProps> = ({
         }
 
         closeDialog()
-      } catch (error) {
+      } catch {
         setSubmitting(false)
       }
     },
@@ -147,7 +137,7 @@ const AddCollectionDialogContent: React.FC<FormProps> = ({
         onChange={handleChange}
         maxLength={maxCollectionTitle}
         onKeyDown={(e) => {
-          if (e.key.toLocaleLowerCase() === KEYVALUE.enter) {
+          if (e.key.toLowerCase() === KEYVALUE.enter) {
             e.stopPropagation()
           }
         }}

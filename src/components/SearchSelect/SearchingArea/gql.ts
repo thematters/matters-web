@@ -1,6 +1,8 @@
 import gql from 'graphql-tag'
 
-import { ArticleDigestDropdown, Tag, UserDigest } from './internal'
+import { ArticleTag } from '~/components/Tag'
+
+import { ArticleDigestDropdown, UserDigest } from './internal'
 
 export const SELECT_SEARCH = gql`
   query SelectSearch(
@@ -21,6 +23,7 @@ export const SELECT_SEARCH = gql`
         first: $first
         exclude: $exclude
         includeAuthorTags: $includeAuthorTags
+        quicksearch: true
       }
     ) {
       pageInfo {
@@ -47,7 +50,7 @@ export const SELECT_SEARCH = gql`
   }
   ${UserDigest.Mini.fragments.user}
   ${ArticleDigestDropdown.fragments.article}
-  ${Tag.fragments.tag}
+  ${ArticleTag.fragments.tag}
 `
 
 export const LIST_VIEWER_ARTICLES = gql`
@@ -75,11 +78,9 @@ export const LIST_VIEWER_ARTICLES = gql`
 `
 
 export const ARTICLE_URL_QUERY = gql`
-  query ArticleUrlQuery($id: ID!) {
-    node(input: { id: $id }) {
-      ... on Article {
-        ...ArticleDigestDropdownArticle
-      }
+  query ArticleUrlQuery($shortHash: String!) {
+    article(input: { shortHash: $shortHash }) {
+      ...ArticleDigestDropdownArticle
     }
   }
   ${ArticleDigestDropdown.fragments.article}

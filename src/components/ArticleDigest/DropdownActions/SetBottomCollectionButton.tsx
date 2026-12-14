@@ -1,7 +1,8 @@
 import gql from 'graphql-tag'
 import { FormattedMessage } from 'react-intl'
 
-import { IconArrowBottom20, Menu, useMutation } from '~/components'
+import IconArrowLDown from '@/public/static/icons/24px/arrow-l-down.svg'
+import { Icon, Menu, useMutation } from '~/components'
 import { updateUserCollectionDetail } from '~/components/GQL'
 import { SetBottomCollectionMutation } from '~/gql/graphql'
 
@@ -26,12 +27,10 @@ const SetBottomCollectionButton = ({
   collectionId,
   articleId,
   collectionArticleCount,
-  onClick,
 }: {
   articleId: string
   collectionId: string
   collectionArticleCount: number
-  onClick: () => void
 }) => {
   const [update] = useMutation<SetBottomCollectionMutation>(
     SET_BOTTOM_COLLECTION,
@@ -40,6 +39,14 @@ const SetBottomCollectionButton = ({
         collectionId,
         articleId,
         newPosition: collectionArticleCount - 1,
+      },
+      update(cache) {
+        updateUserCollectionDetail({
+          cache,
+          collectionId,
+          articleId,
+          type: 'setBottom',
+        })
       },
     }
   )
@@ -53,20 +60,8 @@ const SetBottomCollectionButton = ({
           description="src/components/ArticleDigest/DropdownActions/SetBottomCollectionButton.tsx"
         />
       }
-      icon={<IconArrowBottom20 size="mdS" />}
-      onClick={async () => {
-        onClick()
-        await update({
-          update(cache) {
-            updateUserCollectionDetail({
-              cache,
-              collectionId,
-              articleId,
-              type: 'setBottom',
-            })
-          },
-        })
-      }}
+      icon={<Icon icon={IconArrowLDown} size={20} />}
+      onClick={update}
     />
   )
 }

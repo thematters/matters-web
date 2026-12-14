@@ -1,7 +1,17 @@
 import classNames from 'classnames'
 import { forwardRef } from 'react'
 
-import { Card, CardProps, IconArrowDown16, TextIcon } from '~/components'
+import IconDown from '@/public/static/icons/24px/down.svg'
+import {
+  Card,
+  CardBgColor,
+  CardBorderColor,
+  CardBorderRadius,
+  CardProps,
+  Icon,
+  IconColor,
+  TextIcon,
+} from '~/components'
 
 import styles from './styles.module.css'
 
@@ -13,12 +23,14 @@ type OptionProps = {
 
   selected?: boolean
   expanded?: boolean
+  disabled?: boolean
 
-  size?: 'md' | 'sm'
+  size?: 14 | 16
+  theme?: 'campaign' | 'editorDatePicker'
 
   role?: 'button' | 'option'
 
-  ref?: any
+  ref?: React.RefObject<HTMLLIElement>
 } & CardProps
 
 const Option: React.FC<OptionProps> = forwardRef(
@@ -31,35 +43,61 @@ const Option: React.FC<OptionProps> = forwardRef(
 
       selected,
       expanded,
+      disabled,
 
-      size = 'md',
+      size = 16,
+      theme,
 
       role = 'option',
+
+      onClick,
 
       ...cardProps
     },
     ref
   ) => {
+    const containerClasses = classNames({
+      [styles.container]: true,
+      [styles[`${theme}`]]: !!theme,
+      [styles.expanded]: expanded,
+      [styles.disabled]: disabled,
+    })
     const nameClasses = classNames({
       [styles.name]: true,
-      [styles[`${size}`]]: !!size,
+      [styles[`text${size}`]]: !!size,
     })
+
+    let bgColor: CardBgColor = 'greyLighter'
+    let color: IconColor = 'grey'
+    let borderColor: CardBorderColor | undefined = undefined
+    let borderRadius: CardBorderRadius | undefined = undefined
+    if (theme === 'campaign') {
+      bgColor = 'campaignBlue'
+      color = 'campaignBlue'
+    } else if (theme === 'editorDatePicker') {
+      bgColor = 'white'
+      color = 'black'
+      borderColor = 'lineGreyLight'
+      borderRadius = 'xtight'
+    }
 
     return (
       <li
         {...(id ? { id } : {})}
         {...(role === 'option'
           ? { role: 'option', 'aria-selected': !!selected }
-          : {})}
+          : { role: 'button' })}
+        onClick={disabled ? undefined : onClick}
       >
         <Card
-          bgColor={expanded ? undefined : 'greyLighter'}
-          {...(role === 'option' ? {} : { role: 'button' })}
+          bgColor={expanded ? undefined : bgColor}
+          borderColor={expanded ? undefined : borderColor}
+          borderRadius={expanded ? undefined : borderRadius}
           {...cardProps}
           spacing={cardProps.spacing || [0, 0]}
           ref={ref}
         >
-          <section className={styles.container}>
+          <section className={containerClasses}>
             <section className={styles.left}>
               <h5 className={nameClasses}>{name}</h5>
               {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
@@ -68,7 +106,7 @@ const Option: React.FC<OptionProps> = forwardRef(
 
             {!expanded && (
               <section className={styles.right}>
-                <TextIcon icon={<IconArrowDown16 color="grey" />} />
+                <TextIcon icon={<Icon icon={IconDown} color={color} />} />
               </section>
             )}
           </section>

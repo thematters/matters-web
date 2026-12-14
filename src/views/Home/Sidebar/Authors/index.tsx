@@ -1,71 +1,27 @@
-import { useQuery } from '@apollo/react-hooks'
-import _random from 'lodash/random'
-import { useContext } from 'react'
-
 import { analytics } from '~/common/utils'
-import {
-  List,
-  QueryError,
-  ShuffleButton,
-  Spinner,
-  usePublicQuery,
-  UserDigest,
-  ViewerContext,
-} from '~/components'
-import FETCH_RECORD from '~/components/GQL/queries/lastFetchRandom'
-import { LastFetchRandomQuery, SidebarAuthorsQuery } from '~/gql/graphql'
+import { List, QueryError, ShuffleButton, UserDigest } from '~/components'
 
+import { useAuthorsRecommendation } from '../../common'
 import SectionHeader from '../../SectionHeader'
-import { SIDEBAR_AUTHORS } from './gql'
+import Placeholder from './Placeholder'
 import styles from './styles.module.css'
 
 const Authors = () => {
-  const viewer = useContext(ViewerContext)
+  const { loading, error, edges, shuffle } = useAuthorsRecommendation({
+    cacheField: 'sidebarAuthors',
+    publicQuery: false,
+  })
 
-  const { data: lastFetchRandom, client } = useQuery<LastFetchRandomQuery>(
-    FETCH_RECORD,
-    { variables: { id: 'local' } }
-  )
-  const lastRandom = lastFetchRandom?.lastFetchRandom.sidebarAuthors
-
-  /**
-   * Data Fetching
-   */
-  const perPage = 5
-  const randomMaxSize = 50
-  const { data, loading, error, refetch } = usePublicQuery<SidebarAuthorsQuery>(
-    SIDEBAR_AUTHORS,
-    {
-      notifyOnNetworkStatusChange: true,
-      variables: { random: lastRandom || 0, first: perPage },
-    },
-    { publicQuery: !viewer.isAuthed }
-  )
-  const edges = data?.viewer?.recommendation.authors.edges
-
-  const shuffle = () => {
-    const size = Math.round(
-      (data?.viewer?.recommendation.authors.totalCount || randomMaxSize) /
-        perPage
-    )
-    const random = Math.floor(Math.min(randomMaxSize, size) * Math.random()) // in range [0..50) not including 50
-    refetch({ random })
-
-    client.writeData({
-      id: 'LastFetchRandom:local',
-      data: { sidebarAuthors: random },
-    })
-  }
-
-  /**
-   * Render
-   */
   if (error) {
     return <QueryError error={error} />
   }
 
-  if (!edges || edges.length <= 0) {
+  if (!loading && (!edges || edges.length === 0)) {
     return null
+  }
+
+  if (loading) {
+    return <Placeholder />
   }
 
   return (
@@ -73,17 +29,17 @@ const Authors = () => {
       <SectionHeader
         type="authors"
         rightButton={<ShuffleButton onClick={shuffle} />}
+        viewAll={false}
       />
 
-      {loading && <Spinner />}
-
-      {!loading && (
-        <List hasBorder={false}>
-          {edges.map(({ node, cursor }, i) => (
-            <List.Item key={cursor}>
+      <List hasBorder={false}>
+        {edges &&
+          edges.map(({ node }, i) => (
+            <List.Item key={node.id}>
               <UserDigest.Rich
                 user={node}
-                spacing={['xtight', 'xtight']}
+                is="link"
+                spacing={[8, 8]}
                 bgColor="none"
                 bgActiveColor="greyLighter"
                 borderRadius="xtight"
@@ -97,13 +53,15 @@ const Authors = () => {
                 }
                 hasFollow={false}
                 hasState={false}
+                showLogbook={false}
               />
             </List.Item>
           ))}
-        </List>
-      )}
+      </List>
     </section>
   )
 }
+
+Authors.Placeholder = Placeholder
 
 export default Authors

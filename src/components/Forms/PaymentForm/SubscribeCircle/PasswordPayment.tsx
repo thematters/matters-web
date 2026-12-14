@@ -1,20 +1,20 @@
+import { ApolloError } from '@apollo/client'
 import { useFormik } from 'formik'
 import _pickBy from 'lodash/pickBy'
-import { useContext, useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import { ReactComponent as IconStripeCard } from '@/public/static/icons/stripe-card.svg'
+import IconStripeCard from '@/public/static/icons/stripe-card.svg'
 import { PAYMENT_PASSSWORD_LENGTH } from '~/common/enums'
 import { parseFormSubmitErrors, validatePaymentPassword } from '~/common/utils'
 import {
   Dialog,
   Form,
-  LanguageContext,
-  Spinner,
+  Icon,
+  SpinnerBlock,
   TextIcon,
   Translate,
   useMutation,
-  withIcon,
 } from '~/components'
 import {
   DigestRichCirclePrivateFragment,
@@ -23,7 +23,7 @@ import {
 } from '~/gql/graphql'
 
 import { SUBSCRIBE_CIRCLE } from './gql'
-import Head from './Head'
+import ContentHead from './Head'
 import Hint from './Hint'
 import styles from './styles.module.css'
 
@@ -49,9 +49,7 @@ const Confirm: React.FC<FormProps> = ({
   closeDialog,
 }) => {
   const intl = useIntl()
-  const { lang } = useContext(LanguageContext)
-
-  const formId = 'subscirbe-circle-form'
+  const formId = useId()
 
   const [subscribeCircle] = useMutation<SubscribeCircleMutation>(
     SUBSCRIBE_CIRCLE,
@@ -75,7 +73,7 @@ const Confirm: React.FC<FormProps> = ({
     validateOnChange: false,
     validate: ({ password }) =>
       _pickBy({
-        password: validatePaymentPassword(password, lang),
+        password: validatePaymentPassword(password, intl),
       }),
     onSubmit: async ({ password }, { setFieldError, setSubmitting }) => {
       try {
@@ -86,7 +84,7 @@ const Confirm: React.FC<FormProps> = ({
         submitCallback()
       } catch (error) {
         setSubmitting(false)
-        const [messages, codes] = parseFormSubmitErrors(error as any)
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
         setFieldError('password', intl.formatMessage(messages[codes[0]]))
         setFieldValue('password', '', false)
       }
@@ -100,7 +98,12 @@ const Confirm: React.FC<FormProps> = ({
         name="password"
         value={values.password}
         error={touched.password && errors.password}
-        hint={<Translate id="hintPaymentPassword" />}
+        hint={
+          <FormattedMessage
+            defaultMessage="Enter a 6-digit payment password."
+            id="OpeFTV"
+          />
+        }
         onChange={(value) => {
           const shouldValidate = value.length === PAYMENT_PASSSWORD_LENGTH
           setTouched({ password: true }, shouldValidate)
@@ -119,30 +122,35 @@ const Confirm: React.FC<FormProps> = ({
   if (isSubmitting) {
     return (
       <Dialog.Content>
-        <Spinner />
+        <SpinnerBlock />
       </Dialog.Content>
     )
   }
 
   return (
     <>
-      <Dialog.Header closeDialog={closeDialog} title="subscribeCircle" />
+      <Dialog.Header
+        closeDialog={closeDialog}
+        title={
+          <FormattedMessage defaultMessage="Subscribe Circle" id="hG2cBH" />
+        }
+      />
 
       <Dialog.Content fixedHeight>
-        <Head circle={circle} />
+        <ContentHead circle={circle} />
 
         <section className={styles.currentCard}>
           <TextIcon
-            icon={withIcon(IconStripeCard)({ size: 'md' })}
+            icon={<Icon icon={IconStripeCard} size={24} />}
             color="grey"
-            size="xs"
-            spacing="tight"
+            size={12}
+            spacing={12}
           >
             •••• •••• •••• {cardLast4}
           </TextIcon>
 
           <button type="button" onClick={switchToCardPayment}>
-            <TextIcon color="green" size="xs">
+            <TextIcon color="green" size={12}>
               <Translate zh_hant="更改" zh_hans="更改" />
             </TextIcon>
           </button>
@@ -156,7 +164,9 @@ const Confirm: React.FC<FormProps> = ({
       <Dialog.Footer
         btns={
           <Dialog.RoundedButton
-            text={<Translate id="forgetPassword" />}
+            text={
+              <FormattedMessage defaultMessage="Forget Password" id="N6PWfU" />
+            }
             color="greyDarker"
             onClick={switchToResetPassword}
           />
@@ -169,7 +179,12 @@ const Confirm: React.FC<FormProps> = ({
               onClick={closeDialog}
             />
             <Dialog.TextButton
-              text={<Translate id="forgetPassword" />}
+              text={
+                <FormattedMessage
+                  defaultMessage="Forget Password"
+                  id="N6PWfU"
+                />
+              }
               color="greyDarker"
               onClick={switchToResetPassword}
             />

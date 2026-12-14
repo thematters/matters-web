@@ -1,8 +1,12 @@
+import classNames from 'classnames'
 import { useState } from 'react'
+import { FormattedMessage } from 'react-intl'
 
 import { TEST_ID } from '~/common/enums'
-import { captureClicks } from '~/common/utils'
-import { Button, IconExpand16, TextIcon, Translate } from '~/components'
+import { addUserGeneratedContentLinkRel } from '~/common/utils'
+import { Button, TextIcon } from '~/components'
+
+import styles from './styles.module.css'
 
 interface CollapsedProps {
   content?: string | null
@@ -19,42 +23,42 @@ const Collapsed = ({
 
   if (!collapsed) {
     return (
-      <>
-        <div
-          className={`${className} u-content-comment`}
-          dangerouslySetInnerHTML={{
-            __html: content || '',
-          }}
-          onClick={captureClicks}
-          data-test-id={TEST_ID.COMMENT_CONETNT}
-        />
-      </>
+      <div
+        className={`${className} u-content-comment`}
+        dangerouslySetInnerHTML={{
+          __html: addUserGeneratedContentLinkRel(content || ''),
+        }}
+        data-test-id={TEST_ID.COMMENT_CONETNT}
+      />
     )
   }
 
-  return (
-    <p className={`${className} u-content-comment inactive`}>
-      <span>{collapsedContent}</span>
+  const inActiveClasses = classNames({
+    [styles.inactive]: true,
+    [className]: true,
+    'u-content-comment': true,
+  })
 
+  return (
+    <>
+      <p className={inActiveClasses}>
+        <span>{collapsedContent}</span>
+      </p>
       {collapsed && (
         <Button
-          spacing={['xxtight', 'xtight']}
-          bgActiveColor="greyLighter"
+          spacing={[4, 8]}
           onClick={() => {
             setCollapsed(false)
           }}
+          textColor="greyDarker"
+          textActiveColor="black"
         >
-          <TextIcon
-            icon={<IconExpand16 size="xs" />}
-            textPlacement="left"
-            weight="normal"
-            color="grey"
-          >
-            <Translate zh_hant="打開" zh_hans="展开" en="Expand" />
+          <TextIcon>
+            <FormattedMessage defaultMessage="Expand" id="0oLj/t" />
           </TextIcon>
         </Button>
       )}
-    </p>
+    </>
   )
 }
 

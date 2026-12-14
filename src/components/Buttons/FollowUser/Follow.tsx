@@ -1,8 +1,12 @@
-import _get from 'lodash/get'
 import _isNil from 'lodash/isNil'
 import { useContext } from 'react'
+import { FormattedMessage } from 'react-intl'
 
-import { OPEN_UNIVERSAL_AUTH_DIALOG } from '~/common/enums'
+import {
+  OPEN_UNIVERSAL_AUTH_DIALOG,
+  UNIVERSAL_AUTH_TRIGGER,
+} from '~/common/enums'
+import { analytics } from '~/common/utils'
 import {
   Button,
   ButtonHeight,
@@ -10,14 +14,9 @@ import {
   ButtonSpacingY,
   ButtonWidth,
   TextIcon,
-  Translate,
   useMutation,
   ViewerContext,
 } from '~/components'
-import {
-  updateUserFollowerCount,
-  updateViewerFolloweeCount,
-} from '~/components/GQL'
 import TOGGLE_FOLLOW_USER from '~/components/GQL/mutations/toggleFollowUser'
 import {
   FollowButtonUserPrivateFragment,
@@ -29,35 +28,64 @@ import { FollowUserButtonSize } from './index'
 interface FollowUserProps {
   user: Partial<FollowButtonUserPrivateFragment>
   size: FollowUserButtonSize
+  borderWidth?: 'sm' | 'md'
 }
 
-const FollowUser = ({ user, size }: FollowUserProps) => {
+const FollowUser = ({ user, size, borderWidth = 'md' }: FollowUserProps) => {
   const viewer = useContext(ViewerContext)
 
-  const [follow] = useMutation<ToggleFollowUserMutation>(TOGGLE_FOLLOW_USER, {
-    variables: { id: user.id, enabled: true },
-    optimisticResponse:
-      !_isNil(user.id) && !_isNil(user.isFollower)
+  const [follow, { loading }] = useMutation<ToggleFollowUserMutation>(
+    TOGGLE_FOLLOW_USER,
+    {
+      variables: { id: user.id, enabled: true },
+      optimisticResponse: !_isNil(user.id)
         ? {
             toggleFollowUser: {
               id: user.id,
               isFollowee: true,
-              isFollower: user.isFollower,
+              isFollower: user.isFollower ?? false,
               __typename: 'User',
             },
           }
         : undefined,
-    update: (cache) => {
-      const userName = _get(user, 'userName', null)
-      updateUserFollowerCount({ cache, type: 'increment', userName })
-      updateViewerFolloweeCount({ cache, type: 'increment' })
-    },
-  })
+      update: (cache) => {
+        // increment user's followers count
+        cache.modify({
+          id: cache.identify(user),
+          fields: {
+            followers: (existingFollowers) => ({
+              ...existingFollowers,
+              totalCount: existingFollowers.totalCount + 1,
+            }),
+          },
+        })
+
+        // increment viewer's following count
+        cache.modify({
+          id: cache.identify(viewer),
+          fields: {
+            following: (existingFollowing) => {
+              const usersFieldName = 'users({"input":{"first":0}})'
+              const usersData = existingFollowing[usersFieldName]
+
+              return {
+                ...existingFollowing,
+                [usersFieldName]: {
+                  ...usersData,
+                  totalCount: usersData.totalCount + 1,
+                },
+              }
+            },
+          },
+        })
+      },
+    }
+  )
 
   const sizes: Record<FollowUserButtonSize, [ButtonWidth, ButtonHeight]> = {
     xl: ['7.5rem', '2.5rem'],
     lg: ['6rem', '2rem'],
-    md: [null, '1.5rem'],
+    md: [null, '1.625rem'],
   }
   const spacings: Record<
     FollowUserButtonSize,
@@ -65,14 +93,27 @@ const FollowUser = ({ user, size }: FollowUserProps) => {
   > = {
     xl: [0, 0],
     lg: [0, 0],
-    md: [0, 'tight'],
+    md: [0, 12],
   }
 
   const onClick = () => {
     if (!viewer.isAuthed) {
-      window.dispatchEvent(new CustomEvent(OPEN_UNIVERSAL_AUTH_DIALOG))
+      window.dispatchEvent(
+        new CustomEvent(OPEN_UNIVERSAL_AUTH_DIALOG, {
+          detail: { trigger: UNIVERSAL_AUTH_TRIGGER.followUser },
+        })
+      )
+
       return
     }
+
+    if (loading) {
+      return
+    }
+
+    analytics.trackEvent('click_button', {
+      type: 'user_follow',
+    })
 
     follow()
   }
@@ -85,13 +126,19 @@ const FollowUser = ({ user, size }: FollowUserProps) => {
       textActiveColor="greenDark"
       borderColor="green"
       borderActiveColor="greenDark"
+      borderWidth={borderWidth}
       onClick={onClick}
+      disabled={loading}
     >
       <TextIcon
-        weight="md"
-        size={size === 'xl' ? 'md' : size === 'lg' ? 'sm' : 'xs'}
+        weight="medium"
+        size={size === 'xl' ? 16 : size === 'lg' ? 14 : 12}
       >
-        <Translate id="follow" />
+        <FormattedMessage
+          defaultMessage="Follow"
+          id="rJSVni"
+          description="src/components/Buttons/FollowUser/Follow.tsx"
+        />
       </TextIcon>
     </Button>
   )

@@ -1,4 +1,4 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
 import { FormattedMessage, useIntl } from 'react-intl'
 
@@ -6,7 +6,7 @@ import {
   Head,
   Layout,
   Spacer,
-  Spinner,
+  SpinnerBlock,
   Switch,
   TableView,
   useMutation,
@@ -79,7 +79,7 @@ const BaseNotificationSettings = () => {
   const id = data?.viewer?.id
 
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (!id || !settings) {
@@ -108,7 +108,7 @@ const BaseNotificationSettings = () => {
 
   return (
     <>
-      {/* My cirlce */}
+      {/* My circle */}
       <TableView
         groupName={
           <FormattedMessage
@@ -412,11 +412,6 @@ const BaseNotificationSettings = () => {
 
 const NotificationsCircleSettings = () => {
   const intl = useIntl()
-  const title = intl.formatMessage({
-    defaultMessage: 'Settings - Circle notifications',
-    id: 'MoyOR+',
-    description: 'src/views/Me/Settings/Notifications/Circle/index.tsx',
-  })
 
   return (
     <Layout.Main>
@@ -432,13 +427,18 @@ const NotificationsCircleSettings = () => {
         }
       />
 
-      <Head title={title} />
+      <Head
+        title={intl.formatMessage({
+          defaultMessage: 'Settings',
+          id: 'D3idYv',
+        })}
+      />
 
       <section className={styles.container}>
         <BaseNotificationSettings />
       </section>
 
-      <Spacer size="xloose" />
+      <Spacer size="sp32" />
     </Layout.Main>
   )
 }

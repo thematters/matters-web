@@ -1,21 +1,34 @@
-import { Chain, useNetwork, useSwitchNetwork } from 'wagmi'
+import { useEffect } from 'react'
+import { useAccount, useDisconnect, useSwitchChain } from 'wagmi'
 
-export const useTargetNetwork = (target: Chain) => {
-  const { chain: currentChain } = useNetwork()
-  const { switchNetwork, isLoading } = useSwitchNetwork()
+import { featureSupportedChains } from '~/common/utils'
 
-  const isUnsupportedNetwork = currentChain?.id !== target.id
-  const targetChainId = target.id
+export const useCurationNetwork = () => {
+  const { disconnect } = useDisconnect()
+  const { switchChain, isPending, error } = useSwitchChain()
+  const { chain: currentChain } = useAccount()
+
+  const targetNetork = featureSupportedChains.curation[0]
+  const isUnsupportedNetwork = currentChain?.id !== targetNetork.id
+  const targetChainId = targetNetork.id
 
   const switchToTargetNetwork = async () => {
-    if (!switchNetwork) return
-    switchNetwork(targetChainId)
+    if (!switchChain) return
+    switchChain({ chainId: targetChainId })
   }
+
+  // disconnect if failed to switch network
+  useEffect(() => {
+    if (!error) return
+    if (error.name === 'UserRejectedRequestError') return
+
+    disconnect()
+  }, [error])
 
   return {
     isUnsupportedNetwork,
-    isSwitchingNetwork: isLoading,
-    switchNetwork,
+    isSwitchingNetwork: isPending,
+    switchNetwork: switchChain,
     switchToTargetNetwork,
   }
 }

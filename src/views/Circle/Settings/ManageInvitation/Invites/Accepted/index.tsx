@@ -1,21 +1,22 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import { useContext } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { useIntl } from 'react-intl'
 
 import { mergeConnections } from '~/common/utils'
 import {
-  CircleInvitation,
   EmptyWarning,
   InfiniteScroll,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   Throw404,
   useRoute,
   ViewerContext,
 } from '~/components'
-import CIRCLE_ACCEPTED_INVITES from '~/components/GQL/queries/circleAcceptedInvites'
 import { CircleAcceptedInvitesQuery } from '~/gql/graphql'
+
+import { CircleInvitation } from '../CircleInvitation'
+import { CIRCLE_ACCEPTED_INVITES } from './gql'
 
 /**
  * This component is for listing circle accepted invitations.
@@ -30,6 +31,7 @@ const AcceptedInvites = () => {
   const viewer = useContext(ViewerContext)
   const { getQuery } = useRoute()
   const name = getQuery('name')
+  const intl = useIntl()
 
   /**
    * Data Fetching
@@ -62,7 +64,7 @@ const AcceptedInvites = () => {
    * Render
    */
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -76,13 +78,12 @@ const AcceptedInvites = () => {
   if (!edges || edges.length <= 0) {
     return (
       <EmptyWarning
-        description={
-          <FormattedMessage
-            defaultMessage="friends have not accepted your invitations."
-            id="RxiHr/"
-            description="src/views/Circle/Settings/ManageInvitation/Invites/Accepted/index.tsx"
-          />
-        }
+        description={intl.formatMessage({
+          defaultMessage: 'friends have not accepted your invitations.',
+          id: 'RxiHr/',
+          description:
+            'src/views/Circle/Settings/ManageInvitation/Invites/Accepted/index.tsx',
+        })}
       />
     )
   }
@@ -90,8 +91,8 @@ const AcceptedInvites = () => {
   return (
     <InfiniteScroll hasNextPage={pageInfo.hasNextPage} loadMore={loadMore}>
       <List hasBorder={false}>
-        {(edges || []).map(({ node, cursor }, i) => (
-          <List.Item key={cursor}>
+        {(edges || []).map(({ node }) => (
+          <List.Item key={node.id}>
             <CircleInvitation invitation={node} />
           </List.Item>
         ))}

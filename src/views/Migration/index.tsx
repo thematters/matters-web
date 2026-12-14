@@ -1,7 +1,7 @@
-import { useContext } from 'react'
+import { useIntl } from 'react-intl'
 
-import { translate } from '~/common/utils'
-import { Head, LanguageContext } from '~/components'
+import IMAGE_INTRO from '@/public/static/images/intro.jpg'
+import { Head } from '~/components'
 
 import Footer from '../About/Footer'
 import Banner from './Banner'
@@ -12,23 +12,21 @@ import Steps from './Steps'
 import styles from './styles.module.css'
 
 const Migration = () => {
-  const { lang } = useContext(LanguageContext)
+  const intl = useIntl()
 
   return (
     <main className={styles.main}>
       <Head
-        title={translate({
-          zh_hant: '三個步驟，立即搬家到 Matters',
-          zh_hans: '三个步骤，立即搬家到 Matters',
-          en: '3 steps, migrate to Matters immediately',
-          lang,
+        title={intl.formatMessage({
+          defaultMessage: '3 steps, migrate to Matters immediately',
+          id: 'uQrkG8',
         })}
-        description={translate({
-          zh_hant: '我正在搬家到 Matters，邀請你一起來',
-          zh_hans: '我正在搬家到 Matters，邀请你一起来',
-          en: 'I am migrating to Matters, and I invite you to come along',
-          lang,
+        description={intl.formatMessage({
+          defaultMessage:
+            'I am migrating to Matters, and I invite you to come along',
+          id: '0/gRer',
         })}
+        image={IMAGE_INTRO.src}
       />
 
       <Hero />

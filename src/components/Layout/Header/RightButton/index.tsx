@@ -1,12 +1,4 @@
-import { TextId } from '~/common/enums'
-import {
-  Button,
-  ButtonProps,
-  IconSpinner16,
-  Media,
-  TextIcon,
-  Translate,
-} from '~/components'
+import { Button, ButtonProps, Media, Spinner, TextIcon } from '~/components'
 
 type RightButtonProps = {
   text: string | React.ReactNode
@@ -20,44 +12,32 @@ export const RightButton: React.FC<RightButtonProps> = ({
 }) => {
   return (
     <>
-      <Media at="sm">
+      <Media lessThan="md">
         <Button {...buttonProps}>
           <TextIcon
             color="green"
-            size="md"
-            weight="md"
-            icon={loading && <IconSpinner16 size="sm" />}
+            size={16}
+            weight="medium"
+            icon={loading && <Spinner size={14} />}
           >
-            {!loading ? (
-              typeof text === 'string' ? (
-                <Translate id={text as TextId} />
-              ) : (
-                text
-              )
-            ) : null}
+            {!loading ? text : null}
           </TextIcon>
         </Button>
       </Media>
-      <Media greaterThan="sm">
+      <Media greaterThanOrEqual="md">
         <Button
           {...buttonProps}
           size={[null, '2rem']}
-          spacing={[0, 'base']}
+          spacing={[0, 16]}
           bgColor="green"
         >
           <TextIcon
             color="white"
-            size="md"
-            weight="md"
-            icon={loading && <IconSpinner16 size="sm" />}
+            size={16}
+            weight="medium"
+            icon={loading && <Spinner size={14} />}
           >
-            {!loading ? (
-              typeof text === 'string' ? (
-                <Translate id={text as TextId} />
-              ) : (
-                text
-              )
-            ) : null}
+            {!loading ? text : null}
           </TextIcon>
         </Button>
       </Media>

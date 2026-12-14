@@ -1,10 +1,8 @@
-const clientPreferenceResolver = (_: any) => {
+const clientPreferenceResolver = () => {
   return {
     __typename: 'ClientPreference',
     id: 'local',
-    readCivicLikerDialog: false,
     wall: true,
-    routeHistory: [],
     circleBanner: true,
   }
 }

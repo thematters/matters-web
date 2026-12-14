@@ -1,26 +1,22 @@
 import { FormattedMessage } from 'react-intl'
 
-import { IconTrash20, Menu } from '~/components'
+import IconDelete from '@/public/static/icons/24px/delete.svg'
+import { Icon, Menu } from '~/components'
 
 interface RemoveArticleCollectionButtonProps {
   openDialog: () => void
-  onClick: () => void
 }
 
 const RemoveArticleCollectionButton = ({
   openDialog,
-  onClick,
 }: RemoveArticleCollectionButtonProps) => {
   return (
     <Menu.Item
       text={
         <FormattedMessage defaultMessage="Remove from collection" id="0Om2Kl" />
       }
-      icon={<IconTrash20 size="mdS" />}
-      onClick={() => {
-        onClick()
-        openDialog()
-      }}
+      icon={<Icon icon={IconDelete} size={20} />}
+      onClick={openDialog}
       ariaHasPopup="dialog"
     />
   )

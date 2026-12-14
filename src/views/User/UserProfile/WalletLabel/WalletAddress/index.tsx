@@ -1,13 +1,13 @@
 import { FormattedMessage, useIntl } from 'react-intl'
 import { getAddress } from 'viem'
 
-import { maskAddress } from '~/common/utils'
+import IconCopy from '@/public/static/icons/24px/copy.svg'
+import { truncate } from '~/common/utils'
 import {
   Button,
   ButtonProps,
   CopyToClipboard,
-  IconCopy16,
-  IconExternalLink16,
+  Icon,
   TextIcon,
   TextIconProps,
 } from '~/components'
@@ -15,39 +15,20 @@ import {
 type WalletAddressProps = {
   address: string
   ensName?: string | null
-  hasLinkedIPNS: boolean
 }
 
-const WalletAddress: React.FC<WalletAddressProps> = ({
-  address,
-  ensName,
-  hasLinkedIPNS,
-}) => {
+const WalletAddress: React.FC<WalletAddressProps> = ({ address, ensName }) => {
   const intl = useIntl()
   const buttonProps: ButtonProps = {
-    spacing: ['xxtight', 'tight'],
+    spacing: [4, 12],
     bgColor: 'greenLighter',
     bgActiveColor: 'greyLighter',
   }
   const textIconProps: TextIconProps = {
-    spacing: 'xtight',
-    textPlacement: 'left',
+    spacing: 8,
+    placement: 'left',
     color: 'green',
-    size: 'md',
-  }
-
-  if (ensName && hasLinkedIPNS) {
-    return (
-      <Button
-        {...buttonProps}
-        htmlHref={`https://${ensName}.limo`}
-        htmlTarget="_blank"
-      >
-        <TextIcon {...textIconProps} icon={<IconExternalLink16 />}>
-          {ensName}
-        </TextIcon>
-      </Button>
-    )
+    size: 16,
   }
 
   return (
@@ -57,17 +38,23 @@ const WalletAddress: React.FC<WalletAddressProps> = ({
         <FormattedMessage defaultMessage="Address copied" id="+aMAeT" />
       }
     >
-      <Button
-        {...buttonProps}
-        aria-label={intl.formatMessage({
-          defaultMessage: 'Copy',
-          id: '4l6vz1',
-        })}
-      >
-        <TextIcon {...textIconProps} icon={<IconCopy16 size="sm" />}>
-          {ensName || maskAddress(getAddress(address))}
-        </TextIcon>
-      </Button>
+      {({ copyToClipboard }) => (
+        <Button
+          {...buttonProps}
+          aria-label={intl.formatMessage({
+            defaultMessage: 'Copy',
+            id: '4l6vz1',
+          })}
+          onClick={copyToClipboard}
+        >
+          <TextIcon
+            {...textIconProps}
+            icon={<Icon icon={IconCopy} size={14} />}
+          >
+            {ensName || truncate(getAddress(address))}
+          </TextIcon>
+        </Button>
+      )}
     </CopyToClipboard>
   )
 }

@@ -1,5 +1,7 @@
+import Link from 'next/link'
+
 import { toPath } from '~/common/utils'
-import { ArticleDigestTitle, CircleDigest, LinkWrapper } from '~/components'
+import { ArticleDigestTitle, CircleDigest } from '~/components'
 import { DigestTransactionFragment } from '~/gql/graphql'
 
 import styles from './styles.module.css'
@@ -11,8 +13,8 @@ const Entity = ({ tx }: { tx: DigestTransactionFragment }) => {
   const path = article
     ? toPath({ page: 'articleDetail', article })
     : circle
-    ? toPath({ page: 'circleDetail', circle })
-    : null
+      ? toPath({ page: 'circleDetail', circle })
+      : null
 
   const isDonation = purpose === 'donation'
   const isSubscription = purpose === 'subscriptionSplit'
@@ -20,29 +22,29 @@ const Entity = ({ tx }: { tx: DigestTransactionFragment }) => {
   return (
     <section className={styles.entity}>
       {isDonation && article && (
-        <LinkWrapper {...path!}>
+        <Link {...path!}>
           <section className={styles.title}>
             <ArticleDigestTitle
               article={article}
               is="h2"
               textWeight="normal"
-              textSize="xs"
+              textSize={12}
             />
           </section>
-        </LinkWrapper>
+        </Link>
       )}
 
       {isSubscription && circle && (
-        <LinkWrapper {...path!}>
+        <Link {...path!}>
           <section className={`${styles.title} ${styles.circleTitle}`}>
             <CircleDigest.Title
               circle={circle}
               is="h2"
               textWeight="normal"
-              textSize="xs"
+              textSize={12}
             />
           </section>
-        </LinkWrapper>
+        </Link>
       )}
     </section>
   )

@@ -1,11 +1,13 @@
-import { Tag, Translate } from '~/components'
+import { FormattedMessage } from 'react-intl'
+
+import { InlineTag } from '~/components'
 import { SelectTag } from '~/components/SearchSelect/SearchingArea'
 import { EditorRecommendedTagsQuery } from '~/gql/graphql'
 
 import styles from './styles.module.css'
 
 type EditorRecommendedTagsUserTagsEdgesNode = NonNullable<
-  NonNullable<EditorRecommendedTagsQuery['user']>['tags']['edges']
+  NonNullable<EditorRecommendedTagsQuery['viewer']>['tags']['edges']
 >[0]['node'] & { __typename: 'Tag' }
 
 type RecommendedTagsProps = {
@@ -22,16 +24,14 @@ const RecommendedTags: React.FC<RecommendedTagsProps> = ({
   return (
     <section className={styles.recommendedTags}>
       <p className={styles.hint}>
-        <Translate id="hintAddRecommendedTag" />
+        <FormattedMessage defaultMessage="Recently used" id="m+cdhC" />
       </p>
 
       <ul className={styles.tagList}>
         {tags.map((tag) => (
           <li key={tag.id}>
-            <Tag
+            <InlineTag
               tag={tag}
-              type="inline"
-              disabled
               onClick={!disabled ? () => onAddTag(tag) : undefined}
             />
           </li>

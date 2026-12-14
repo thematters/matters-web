@@ -6,7 +6,7 @@ import {
   InfiniteScroll,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   Translate,
   usePublicQuery,
   UserDigest,
@@ -82,7 +82,7 @@ const UsersFeed = () => {
    * Render
    */
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -101,7 +101,7 @@ const UsersFeed = () => {
         description={
           <Translate
             zh_hant="還沒有追蹤任何人"
-            zh_hans="还没有追踪任何人"
+            zh_hans="还没有关注任何人"
             en="Not following anyone"
           />
         }
@@ -112,8 +112,8 @@ const UsersFeed = () => {
   return (
     <InfiniteScroll hasNextPage={pageInfo.hasNextPage} loadMore={loadMore}>
       <List hasBorder={false}>
-        {edges.map(({ node, cursor }, i) => (
-          <List.Item key={cursor}>
+        {edges.map(({ node }, i) => (
+          <List.Item key={node.id}>
             <UserDigest.Rich
               user={node}
               onClick={() =>
@@ -124,7 +124,7 @@ const UsersFeed = () => {
                   id: node.id,
                 })
               }
-              spacing={['tight', 'base']}
+              spacing={[12, 16]}
               hasFollow={false}
             />
           </List.Item>

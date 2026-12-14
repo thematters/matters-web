@@ -1,7 +1,8 @@
-import { VisuallyHidden } from '@reach/visually-hidden'
+import { useId } from 'react'
+import { useVisuallyHidden } from 'react-aria'
 
-import { IconChecked } from '~/components'
-import { TextIcon } from '~/components/TextIcon'
+import IconCircleCheckFill from '@/public/static/icons/24px/circle-check-fill.svg'
+import { Icon, TextIcon } from '~/components'
 
 import Field, { FieldProps } from '../Field'
 import styles from './styles.module.css'
@@ -26,34 +27,36 @@ const CheckBox: React.FC<CheckBoxProps> = ({
 
   ...inputProps
 }) => {
-  const fieldId = `field-${name}`
-  const fieldMsgId = `field-msg-${name}`
+  const fieldId = useId()
+  const fieldMsgId = `${fieldId}-msg-${name}`
+
+  const { visuallyHiddenProps } = useVisuallyHidden()
 
   return (
     <Field spacingTop={spacingTop} spacingBottom={spacingBottom}>
       <label className={styles.label} htmlFor={fieldId}>
         <TextIcon
           icon={
-            <IconChecked
-              size="mdS"
+            <Icon
+              icon={IconCircleCheckFill}
+              size={20}
               color={inputProps.checked ? 'green' : 'grey'}
             />
           }
           color="greyDark"
-          spacing="xtight"
+          spacing={8}
         >
           <span>{hint}</span>
         </TextIcon>
 
-        <VisuallyHidden>
-          <input
-            id={fieldId}
-            type="checkbox"
-            aria-describedby={fieldMsgId}
-            name={name}
-            {...inputProps}
-          />
-        </VisuallyHidden>
+        <input
+          {...inputProps}
+          id={fieldId}
+          type="checkbox"
+          aria-describedby={fieldMsgId}
+          name={name}
+          {...visuallyHiddenProps}
+        />
       </label>
 
       <Field.Footer

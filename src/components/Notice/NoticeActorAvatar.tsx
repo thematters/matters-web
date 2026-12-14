@@ -1,41 +1,14 @@
-import { VisuallyHidden } from '@reach/visually-hidden'
 import gql from 'graphql-tag'
-import Link from 'next/link'
 
-import { toPath } from '~/common/utils'
-import { Avatar } from '~/components/Avatar'
+import { UserDigest } from '~/components/UserDigest'
 import { NoticeActorAvatarUserFragment } from '~/gql/graphql'
-
-import styles from './styles.module.css'
-
-export type size = 'md' | 'lg'
 
 export const NoticeActorAvatar = ({
   user,
-  size = 'lg',
 }: {
-  user: NoticeActorAvatarUserFragment | null
-  size?: size
+  user?: NoticeActorAvatarUserFragment
 }) => {
-  if (!user) {
-    return null
-  }
-
-  const path = toPath({
-    page: 'userProfile',
-    userName: user.userName || '',
-  })
-
-  return (
-    <Link {...path}>
-      <a className={styles.noticeActorAvatar}>
-        <VisuallyHidden>
-          <span>{user.displayName}</span>
-        </VisuallyHidden>
-        <Avatar user={user} size={size} title={user.displayName || ''} />
-      </a>
-    </Link>
-  )
+  return <UserDigest.Mini user={user} avatarSize={40} hasAvatar />
 }
 
 NoticeActorAvatar.fragments = {
@@ -44,9 +17,9 @@ NoticeActorAvatar.fragments = {
       id
       userName
       displayName
-      ...AvatarUser
+      ...UserDigestMiniUser
     }
-    ${Avatar.fragments.user}
+    ${UserDigest.Mini.fragments.user}
   `,
 }
 

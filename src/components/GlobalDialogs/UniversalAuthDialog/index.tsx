@@ -1,4 +1,3 @@
-import dynamic from 'next/dynamic'
 import router from 'next/router'
 import { useEffect, useState } from 'react'
 import { useConnect } from 'wagmi'
@@ -10,42 +9,21 @@ import {
   PATHS,
   TEST_ID,
 } from '~/common/enums'
-import { appendTarget, WalletType } from '~/common/utils'
+import { analytics, appendTarget, WalletType } from '~/common/utils'
 import {
   AuthFeedType,
-  DialogBeta,
-  ReCaptchaProvider,
-  Spinner,
+  Dialog,
+  EmailLoginForm,
+  EmailSignUpForm,
+  SelectAuthMethodForm,
   useDialogSwitch,
   useEventListener,
   useMediaQuery,
   useStep,
   VerificationLinkSent,
+  WalletAuthForm,
 } from '~/components'
 
-const DynamicSelectAuthMethodForm = dynamic<any>(
-  () =>
-    import('~/components/Forms/SelectAuthMethodForm').then(
-      (mod) => mod.SelectAuthMethodForm
-    ),
-  { ssr: false, loading: Spinner }
-)
-const DynamicEmailLoginForm = dynamic<any>(
-  () =>
-    import('~/components/Forms/EmailLoginForm').then(
-      (mod) => mod.EmailLoginForm
-    ),
-  { ssr: false, loading: Spinner }
-)
-const DynamicEmailSignUpFormInit = dynamic(
-  () => import('~/components/Forms/EmailSignUpForm/Init'),
-  { ssr: false, loading: Spinner }
-)
-
-const DynamicWalletAuthFormConnect = dynamic(
-  () => import('~/components/Forms/WalletAuthForm/Connect'),
-  { ssr: false, loading: Spinner }
-)
 type Step =
   | 'select-login-method'
   // wallet
@@ -64,11 +42,20 @@ const BaseUniversalAuthDialog = () => {
   const [firstRender, setFirstRender] = useState(true)
 
   const { connectors } = useConnect()
-  const injectedConnector = connectors.find((c) => c.id === 'metaMask')
+  const injectedConnector = connectors.find((c) => c.id === 'injected')
   const [authFeedType, setAuthFeedType] = useState<AuthFeedType>('normal')
 
+  const [injectedReady, setInjectedReady] = useState(false)
+
   useEffect(() => {
-    if (injectedConnector?.ready && firstRender) {
+    ;(async () => {
+      const provider = await injectedConnector?.getProvider()
+      setInjectedReady(!!provider)
+    })()
+  }, [injectedConnector])
+
+  useEffect(() => {
+    if (injectedConnector && injectedReady && firstRender) {
       setAuthFeedType('wallet')
     }
 
@@ -80,8 +67,19 @@ const BaseUniversalAuthDialog = () => {
   const {
     show,
     openDialog: baseOpenDialog,
-    closeDialog,
+    closeDialog: baseCloseDialog,
   } = useDialogSwitch(true)
+
+  const closeDialog = () => {
+    analytics.trackEvent('authenticate', {
+      step:
+        currStep === 'email-verification-sent'
+          ? 'leaveVerificationSent'
+          : 'leave',
+    })
+    baseCloseDialog()
+  }
+
   const openDialog = () => {
     forward('select-login-method')
     baseOpenDialog()
@@ -90,7 +88,13 @@ const BaseUniversalAuthDialog = () => {
   useEventListener(CLOSE_ACTIVE_DIALOG, closeDialog)
   useEventListener(
     OPEN_UNIVERSAL_AUTH_DIALOG,
-    (payload: { [key: string]: any }) => {
+    (payload: { trigger?: string }) => {
+      const trigger = payload?.trigger
+      analytics.trackEvent('authenticate', {
+        step: 'engage',
+        ...(trigger ? { trigger } : {}),
+      })
+
       if (isSmUp) {
         openDialog()
         return
@@ -101,14 +105,14 @@ const BaseUniversalAuthDialog = () => {
   )
 
   return (
-    <DialogBeta
+    <Dialog
       isOpen={show}
       onDismiss={closeDialog}
       testId={TEST_ID.DIALOG_AUTH}
-      scrollable={true}
+      scrollable
     >
       {currStep === 'select-login-method' && (
-        <DynamicSelectAuthMethodForm
+        <SelectAuthMethodForm
           purpose="dialog"
           gotoWalletConnect={(type: WalletType) => {
             setWalletType(type)
@@ -126,27 +130,25 @@ const BaseUniversalAuthDialog = () => {
 
       {/* Wallet */}
       {currStep === 'wallet-connect' && (
-        <ReCaptchaProvider>
-          <DynamicWalletAuthFormConnect
-            type="login"
-            purpose="dialog"
-            walletType={walletType}
-            closeDialog={closeDialog}
-            back={() => forward('select-login-method')}
-            gotoSignInTab={() => {
-              setAuthFeedType('normal')
-              forward('select-login-method')
-            }}
-            setUnavailable={() => {
-              setHasUnavailable(true)
-            }}
-          />
-        </ReCaptchaProvider>
+        <WalletAuthForm.Connect
+          type="login"
+          purpose="dialog"
+          walletType={walletType}
+          closeDialog={closeDialog}
+          back={() => forward('select-login-method')}
+          gotoSignInTab={() => {
+            setAuthFeedType('normal')
+            forward('select-login-method')
+          }}
+          setUnavailable={() => {
+            setHasUnavailable(true)
+          }}
+        />
       )}
 
       {/* Email */}
       {currStep === 'email-login' && (
-        <DynamicEmailLoginForm
+        <EmailLoginForm
           purpose="dialog"
           closeDialog={closeDialog}
           gotoEmailSignup={() => forward('email-sign-up-init')}
@@ -160,23 +162,21 @@ const BaseUniversalAuthDialog = () => {
         />
       )}
       {currStep === 'email-sign-up-init' && (
-        <ReCaptchaProvider>
-          <DynamicEmailSignUpFormInit
-            purpose="dialog"
-            submitCallback={(email: string) => {
-              setEmail(email)
-              forward('email-verification-sent')
-            }}
-            gotoWalletConnect={(type) => {
-              setWalletType(type)
-              forward('wallet-connect')
-            }}
-            authFeedType={authFeedType}
-            setAuthFeedType={setAuthFeedType}
-            closeDialog={closeDialog}
-            back={() => forward('select-login-method')}
-          />
-        </ReCaptchaProvider>
+        <EmailSignUpForm.Init
+          purpose="dialog"
+          submitCallback={(email: string) => {
+            setEmail(email)
+            forward('email-verification-sent')
+          }}
+          gotoWalletConnect={(type) => {
+            setWalletType(type)
+            forward('wallet-connect')
+          }}
+          authFeedType={authFeedType}
+          setAuthFeedType={setAuthFeedType}
+          closeDialog={closeDialog}
+          back={() => forward('select-login-method')}
+        />
       )}
       {currStep === 'email-verification-sent' && (
         <VerificationLinkSent
@@ -186,7 +186,7 @@ const BaseUniversalAuthDialog = () => {
           email={email}
         />
       )}
-    </DialogBeta>
+    </Dialog>
   )
 }
 
@@ -195,7 +195,13 @@ const UniversalAuthDialog = () => {
   const Children = ({ openDialog }: { openDialog: () => void }) => {
     useEventListener(
       OPEN_UNIVERSAL_AUTH_DIALOG,
-      (payload: { [key: string]: any }) => {
+      (payload: { trigger?: string }) => {
+        const trigger = payload?.trigger
+        analytics.trackEvent('authenticate', {
+          step: 'engage',
+          ...(trigger ? { trigger } : {}),
+        })
+
         if (isSmUp) {
           openDialog()
           return
@@ -208,9 +214,9 @@ const UniversalAuthDialog = () => {
   }
 
   return (
-    <DialogBeta.Lazy mounted={<BaseUniversalAuthDialog />}>
+    <Dialog.Lazy mounted={<BaseUniversalAuthDialog />}>
       {({ openDialog }) => <Children openDialog={openDialog} />}
-    </DialogBeta.Lazy>
+    </Dialog.Lazy>
   )
 }
 

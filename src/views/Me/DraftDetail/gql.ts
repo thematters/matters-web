@@ -2,6 +2,7 @@ import gql from 'graphql-tag'
 
 import { ArticleDigestDropdown, CircleDigest } from '~/components'
 import { fragments as EditorFragments } from '~/components/Editor/fragments'
+import SelectCampaign from '~/components/Editor/SelectCampaign'
 import assetFragment from '~/components/GQL/fragments/asset'
 
 import PublishState from './PublishState'
@@ -13,12 +14,25 @@ export const editMetaFragment = gql`
   fragment EditMetaDraft on Draft {
     id
     publishState
+    createdAt
+    updatedAt
     cover
     assets {
       ...Asset
     }
     tags
-    collection(input: { first: null }) {
+    collections(input: { first: null }) {
+      edges {
+        node {
+          id
+          title
+          articles(input: { first: 0 }) {
+            totalCount
+          }
+        }
+      }
+    }
+    connections(input: { first: null }) {
       edges {
         node {
           ...ArticleDigestDropdownArticle
@@ -31,12 +45,22 @@ export const editMetaFragment = gql`
         ...DigestRichCirclePublic
       }
     }
+    campaigns {
+      campaign {
+        id
+        name
+      }
+      stage {
+        id
+      }
+    }
     license
     requestForDonation
     replyToDonator
     sensitiveByAuthor
     iscnPublish
     canComment
+    indentFirstLine
   }
   ${ArticleDigestDropdown.fragments.article}
   ${assetFragment}
@@ -46,18 +70,42 @@ export const editMetaFragment = gql`
 /**
  * Fetch draft detail or assets only
  */
-export const DRAFT_DETAIL_CIRCLES = gql`
-  query DraftDetailCirclesQuery {
+export const DRAFT_DETAIL_VIEWER = gql`
+  query DraftDetailViewerQuery($collectionsAfter: String) {
     viewer {
       id
+      campaigns(input: { first: null }) {
+        edges {
+          node {
+            id
+            ...EditorSelectCampaign
+          }
+        }
+      }
       ownCircles {
         ...DigestRichCirclePublic
       }
       displayName
       avatar
+      collections(input: { first: 20, after: $collectionsAfter }) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        edges {
+          node {
+            id
+            title
+            articles(input: { first: 0 }) {
+              totalCount
+            }
+          }
+        }
+      }
     }
   }
   ${CircleDigest.Rich.fragments.circle.public}
+  ${SelectCampaign.fragments}
 `
 
 export const DRAFT_DETAIL = gql`
@@ -99,14 +147,22 @@ export const SET_CONTENT = gql`
     $title: String
     $content: String
     $summary: String
+    $lastUpdatedAt: DateTime
   ) {
     putDraft(
-      input: { id: $id, title: $title, content: $content, summary: $summary }
+      input: {
+        id: $id
+        title: $title
+        content: $content
+        summary: $summary
+        lastUpdatedAt: $lastUpdatedAt
+      }
     ) {
       id
       title
       content
       cover
+      updatedAt
       assets {
         ...Asset
       }
@@ -117,25 +173,49 @@ export const SET_CONTENT = gql`
   ${assetFragment}
 `
 
-export const SET_COLLECTION = gql`
-  mutation SetDraftCollection($id: ID!, $collection: [ID]) {
-    putDraft(input: { id: $id, collection: $collection }) {
-      id
-      collection(input: { first: null }) {
-        edges {
-          node {
-            ...ArticleDigestDropdownArticle
-          }
-        }
+export const SET_CONNECTIONS = gql`
+  mutation SetDraftConnections(
+    $id: ID!
+    $connections: [ID!]
+    $lastUpdatedAt: DateTime
+  ) {
+    putDraft(
+      input: {
+        id: $id
+        connections: $connections
+        lastUpdatedAt: $lastUpdatedAt
       }
+    ) {
+      id
+      ...EditMetaDraft
     }
   }
-  ${ArticleDigestDropdown.fragments.article}
+  ${editMetaFragment}
+`
+
+export const SET_COLLECTIONS = gql`
+  mutation SetDraftCollections(
+    $id: ID!
+    $collections: [ID!]
+    $lastUpdatedAt: DateTime
+  ) {
+    putDraft(
+      input: {
+        id: $id
+        collections: $collections
+        lastUpdatedAt: $lastUpdatedAt
+      }
+    ) {
+      id
+      ...EditMetaDraft
+    }
+  }
+  ${editMetaFragment}
 `
 
 export const SET_COVER = gql`
-  mutation SetDraftCover($id: ID!, $cover: ID) {
-    putDraft(input: { id: $id, cover: $cover }) {
+  mutation SetDraftCover($id: ID!, $cover: ID, $lastUpdatedAt: DateTime) {
+    putDraft(input: { id: $id, cover: $cover, lastUpdatedAt: $lastUpdatedAt }) {
       id
       ...EditMetaDraft
     }
@@ -144,8 +224,8 @@ export const SET_COVER = gql`
 `
 
 export const SET_TAGS = gql`
-  mutation SetDraftTags($id: ID!, $tags: [String!]!) {
-    putDraft(input: { id: $id, tags: $tags }) {
+  mutation SetDraftTags($id: ID!, $tags: [String!]!, $lastUpdatedAt: DateTime) {
+    putDraft(input: { id: $id, tags: $tags, lastUpdatedAt: $lastUpdatedAt }) {
       id
       ...EditMetaDraft
     }
@@ -158,24 +238,36 @@ export const SET_SUPPORT_REQUEST_REPLY = gql`
     $id: ID!
     $requestForDonation: requestForDonation_String_maxLength_140
     $replyToDonator: replyToDonator_String_maxLength_140
+    $lastUpdatedAt: DateTime
   ) {
     putDraft(
       input: {
         id: $id
         requestForDonation: $requestForDonation
         replyToDonator: $replyToDonator
+        lastUpdatedAt: $lastUpdatedAt
       }
     ) {
       id
-      requestForDonation
-      replyToDonator
+      ...EditMetaDraft
     }
   }
+  ${editMetaFragment}
 `
 
 export const SET_SENSITIVE_BY_AUTHOR = gql`
-  mutation SetDraftSensitiveByAuthor($id: ID!, $sensitiveByAuthor: Boolean) {
-    putDraft(input: { id: $id, sensitive: $sensitiveByAuthor }) {
+  mutation SetDraftSensitiveByAuthor(
+    $id: ID!
+    $sensitiveByAuthor: Boolean
+    $lastUpdatedAt: DateTime
+  ) {
+    putDraft(
+      input: {
+        id: $id
+        sensitive: $sensitiveByAuthor
+        lastUpdatedAt: $lastUpdatedAt
+      }
+    ) {
       id
       ...EditMetaDraft
     }
@@ -184,8 +276,18 @@ export const SET_SENSITIVE_BY_AUTHOR = gql`
 `
 
 export const SET_PUBLISH_ISCN = gql`
-  mutation SetDraftPublishISCN($id: ID!, $iscnPublish: Boolean) {
-    putDraft(input: { id: $id, iscnPublish: $iscnPublish }) {
+  mutation SetDraftPublishISCN(
+    $id: ID!
+    $iscnPublish: Boolean
+    $lastUpdatedAt: DateTime
+  ) {
+    putDraft(
+      input: {
+        id: $id
+        iscnPublish: $iscnPublish
+        lastUpdatedAt: $lastUpdatedAt
+      }
+    ) {
       id
       ...EditMetaDraft
     }
@@ -194,8 +296,34 @@ export const SET_PUBLISH_ISCN = gql`
 `
 
 export const SET_CAN_COMMENT = gql`
-  mutation SetDraftCanComment($id: ID!, $canComment: Boolean) {
-    putDraft(input: { id: $id, canComment: $canComment }) {
+  mutation SetDraftCanComment(
+    $id: ID!
+    $canComment: Boolean
+    $lastUpdatedAt: DateTime
+  ) {
+    putDraft(
+      input: { id: $id, canComment: $canComment, lastUpdatedAt: $lastUpdatedAt }
+    ) {
+      id
+      ...EditMetaDraft
+    }
+  }
+  ${editMetaFragment}
+`
+
+export const SET_INDENT = gql`
+  mutation SetDraftIndent(
+    $id: ID!
+    $indented: Boolean
+    $lastUpdatedAt: DateTime
+  ) {
+    putDraft(
+      input: {
+        id: $id
+        indentFirstLine: $indented
+        lastUpdatedAt: $lastUpdatedAt
+      }
+    ) {
       id
       ...EditMetaDraft
     }
@@ -209,6 +337,7 @@ export const SET_ACCESS = gql`
     $circle: ID
     $accessType: ArticleAccessType
     $license: ArticleLicenseType
+    $lastUpdatedAt: DateTime
   ) {
     putDraft(
       input: {
@@ -216,17 +345,35 @@ export const SET_ACCESS = gql`
         circle: $circle
         accessType: $accessType
         license: $license
+        lastUpdatedAt: $lastUpdatedAt
       }
     ) {
       id
-      access {
-        type
-        circle {
-          ...DigestRichCirclePublic
-        }
-      }
-      license
+      ...EditMetaDraft
     }
   }
-  ${CircleDigest.Rich.fragments.circle.public}
+  ${editMetaFragment}
+`
+
+export const SET_CAMPAIGN = gql`
+  mutation SetDraftCampaign(
+    $id: ID!
+    $campaigns: [ArticleCampaignInput!]
+    $isReset: Boolean!
+    $lastUpdatedAt: DateTime
+  ) {
+    setDraftCampaign: putDraft(
+      input: { id: $id, campaigns: $campaigns, lastUpdatedAt: $lastUpdatedAt }
+    ) @skip(if: $isReset) {
+      id
+      ...EditMetaDraft
+    }
+    resetDraftCampaign: putDraft(
+      input: { id: $id, campaigns: [], lastUpdatedAt: $lastUpdatedAt }
+    ) @include(if: $isReset) {
+      id
+      ...EditMetaDraft
+    }
+  }
+  ${editMetaFragment}
 `

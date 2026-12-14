@@ -1,14 +1,15 @@
-import { Button, IconMore32 } from '~/components'
+import IconMore from '@/public/static/icons/24px/more.svg'
+import { Button, Icon } from '~/components'
+import { NoticeActorAvatarUserFragment } from '~/gql/graphql'
 
-import NoticeActorAvatar, { size } from './NoticeActorAvatar'
+import NoticeActorAvatar from './NoticeActorAvatar'
 import styles from './styles.module.css'
 
 type NoticeMultiActorsProps = {
-  actors: any[]
-  size: size
+  actors: NoticeActorAvatarUserFragment[]
 }
 
-const NoticeMultiActors = ({ actors, size }: NoticeMultiActorsProps) => {
+const NoticeMultiActors = ({ actors }: NoticeMultiActorsProps) => {
   const actorsCount = actors.length
   const showAll = actorsCount <= 8
 
@@ -16,7 +17,7 @@ const NoticeMultiActors = ({ actors, size }: NoticeMultiActorsProps) => {
     return (
       <>
         {actors.map((actor, index) => (
-          <NoticeActorAvatar key={index} user={actor} size={size} />
+          <NoticeActorAvatar key={index} user={actor} />
         ))}
       </>
     )
@@ -25,7 +26,7 @@ const NoticeMultiActors = ({ actors, size }: NoticeMultiActorsProps) => {
   return (
     <>
       {actors.slice(0, 7).map((actor, index) => (
-        <NoticeActorAvatar key={index} user={actor} size={size} />
+        <NoticeActorAvatar key={index} user={actor} />
       ))}
       <span className={styles.moreActors}>
         <Button
@@ -33,7 +34,7 @@ const NoticeMultiActors = ({ actors, size }: NoticeMultiActorsProps) => {
           bgActiveColor="greyLighter"
           borderRadius="5rem"
         >
-          <IconMore32 color="grey" size="lg" />
+          <Icon icon={IconMore} color="grey" size={32} />
         </Button>
       </span>
     </>

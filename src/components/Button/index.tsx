@@ -7,10 +7,12 @@ import { capitalizeFirstLetter } from '~/common/utils'
 import styles from './styles.module.css'
 
 export type ButtonWidth =
+  | '1.125rem'
   | '2rem'
   | '2.5rem'
   | '3rem'
   | '3.25rem'
+  | '3.75rem'
   | '4rem'
   | '5rem'
   | '5.3125rem'
@@ -27,25 +29,24 @@ export type ButtonWidth =
 
 export type ButtonHeight =
   | '1rem'
+  | '1.125rem'
   | '1.25rem'
   | '1.5rem'
+  | '1.625rem'
   | '1.75rem'
+  | '1.875rem'
   | '2rem'
+  | '2.125rem'
   | '2.25rem'
+  | '2.375rem'
   | '2.5rem'
   | '3rem'
   | undefined
   | null
 
-export type ButtonSpacingY = 0 | 'xxtight' | 'xtight' | 'tight' | 'base'
+export type ButtonSpacingY = 0 | 4 | 8 | 10 | 12 | 14 | 16
 
-export type ButtonSpacingX =
-  | 0
-  | 'xxtight'
-  | 'xtight'
-  | 'tight'
-  | 'base'
-  | 'loose'
+export type ButtonSpacingX = 0 | 4 | 8 | 10 | 12 | 14 | 16 | 20 | 24
 
 type ButtonColor =
   | 'white'
@@ -59,6 +60,7 @@ type ButtonColor =
   | 'greyLight'
   | 'greyLighter'
   | 'greyLighterActive'
+  | 'greyHover'
   | 'greenLighter'
   | 'greenDark'
   | 'green'
@@ -78,17 +80,19 @@ type ButtonTextColor = Extract<
   | 'gold'
   | 'red'
   | 'grey'
+  | 'greyDark'
   | 'greyDarker'
 >
 
 type ButtonTextActiveColor = Extract<
   ButtonColor,
-  'white' | 'black' | 'green' | 'greenDark' | 'redDark'
+  'white' | 'black' | 'green' | 'greenDark' | 'red' | 'redDark' | 'greyDarker'
 >
 
 export type ButtonBgColor = Extract<
   ButtonColor,
   | 'greyDarkest'
+  | 'greyDarker'
   | 'grey'
   | 'greyLighter'
   | 'greenLighter'
@@ -105,6 +109,7 @@ export type ButtonBgColor = Extract<
 type ButtonBgActiveColor = Extract<
   ButtonColor,
   | 'greyLighter'
+  | 'greyLight'
   | 'greenLighter'
   | 'greyLighterActive'
   | 'green'
@@ -112,7 +117,10 @@ type ButtonBgActiveColor = Extract<
   | 'red'
 >
 
-type ButtonBorderActiveColor = Extract<ButtonColor, 'greenDark' | 'black'>
+type ButtonBorderActiveColor = Extract<
+  ButtonColor,
+  'greenDark' | 'black' | 'greyLight' | 'grey'
+>
 
 export type ButtonProps = {
   size?: [ButtonWidth, ButtonHeight]
@@ -127,14 +135,20 @@ export type ButtonProps = {
   borderColor?: ButtonColor
   borderActiveColor?: ButtonBorderActiveColor
   borderWidth?: 'sm' | 'md'
-  borderRadius?: 0 | '5rem'
+  borderRadius?: 0 | '0.5rem' | '0.75rem' | '5rem'
 
   href?: string
   replace?: boolean
 
   is?: 'span'
   className?: string
-  ref?: RefObject<any> | ((instance: any) => void) | null | undefined
+  ref?:
+    | RefObject<HTMLButtonElement | HTMLAnchorElement | HTMLSpanElement>
+    | ((
+        instance: HTMLButtonElement | HTMLAnchorElement | HTMLSpanElement
+      ) => void)
+    | null
+    | undefined
 
   // navtive props
   htmlHref?: string
@@ -145,9 +159,12 @@ export type ButtonProps = {
   rel?: string
   testId?: string
   tabIndex?: number
-  onClick?: (event?: React.MouseEvent<HTMLElement, MouseEvent>) => any
-  onMouseEnter?: (event?: React.MouseEvent<HTMLElement, MouseEvent>) => any
-  onMouseLeave?: (event?: React.MouseEvent<HTMLElement, MouseEvent>) => any
+  'aria-label'?: string
+  'aria-haspopup'?: React.AriaAttributes['aria-haspopup']
+  'aria-expanded'?: boolean
+  onClick?: (event?: React.MouseEvent<HTMLElement, MouseEvent>) => void
+  onMouseEnter?: (event?: React.MouseEvent<HTMLElement, MouseEvent>) => void
+  onMouseLeave?: (event?: React.MouseEvent<HTMLElement, MouseEvent>) => void
 }
 
 /**
@@ -158,10 +175,10 @@ export type ButtonProps = {
  * ```jsx
  *  // with custom spacing
  *  <Button
- *    spacing={['xtight', 'xtight']}
+ *    spacing={[8, 8]}
  *    onClick={onClick}
  *  >
- *    <IconBookmarked16 />
+ *    <Icon icon={IconSave} />
  *  </Button>
  *
  *  // with custom size, border, hover text & background
@@ -173,162 +190,183 @@ export type ButtonProps = {
  *    borderColor="green"
  *    onClick={onClick}
  *  >
- *    <TextIcon weight="md" size="xs">
- *      <Translate id="follow" />
+ *    <TextIcon weight="medium" size={12}>
+ *      Follow
  *    </TextIcon>
  *  </Button>
  * ```
  */
-export const Button: React.FC<React.PropsWithChildren<ButtonProps>> =
-  forwardRef(
-    (
-      {
-        spacing = [0, 0],
-        size = [null, null],
+export const Button = forwardRef<
+  HTMLButtonElement | HTMLAnchorElement | HTMLSpanElement,
+  React.PropsWithChildren<ButtonProps>
+>(
+  (
+    {
+      spacing = [0, 0],
+      size = [null, null],
 
-        textColor,
-        textActiveColor,
+      textColor,
+      textActiveColor,
 
-        bgColor,
-        bgActiveColor,
+      bgColor,
+      bgActiveColor,
 
-        borderColor,
-        borderActiveColor,
-        borderWidth = 'md',
-        borderRadius = '5rem',
+      borderColor,
+      borderActiveColor,
+      borderWidth = 'md',
+      borderRadius = '5rem',
 
-        href,
-        replace,
+      href,
+      replace,
 
-        is,
-        className,
-        htmlHref,
-        htmlTarget,
-        type = 'button',
+      is,
+      className,
+      htmlHref,
+      htmlTarget,
+      type = 'button',
 
-        children,
-        testId,
-        ...restProps
-      },
-      ref
-    ) => {
-      const fallbackRef = useRef(null)
-      const buttonRef = (ref || fallbackRef) as React.RefObject<any> | null
+      children,
+      testId,
+      ...restProps
+    },
+    ref
+  ) => {
+    const fallbackRef = useRef(null)
+    const buttonRef = (ref || fallbackRef) as React.RefObject<
+      HTMLButtonElement | HTMLAnchorElement | HTMLSpanElement
+    > | null
 
-      const isClickable = is !== 'span' && !restProps.disabled
-      const isTransparent = !bgColor && !borderColor
-      const [width, height] = size
-      const [spacingY, spacingX] = spacing
+    const isClickable = is !== 'span' && !restProps.disabled
+    const isTransparent = !bgColor && !borderColor
+    const [width, height] = size
+    const [spacingY, spacingX] = spacing
 
-      // container
-      const containerClasses = classNames({
-        [styles.container]: true,
-        [styles.isTransparent]: isTransparent,
-        [styles.centeringX]: width && isTransparent,
-        [styles.centeringY]: height && isTransparent,
-        [styles[`spacingY${capitalizeFirstLetter(spacingY + '')}`]]: !!spacingY,
-        [styles[`spacingX${capitalizeFirstLetter(spacingX + '')}`]]: !!spacingX,
-        [bgColor ? styles[`bg${capitalizeFirstLetter(bgColor)}`] : '']:
-          !!bgColor,
-        [bgActiveColor
-          ? styles[`bgActive${capitalizeFirstLetter(bgActiveColor)}`]
-          : '']: !!bgActiveColor && isClickable,
-        [borderColor
-          ? styles[`border${capitalizeFirstLetter(borderColor)}`]
-          : '']: !!borderColor,
-        [borderActiveColor
-          ? styles[`borderActive${capitalizeFirstLetter(borderActiveColor)}`]
-          : '']: !!borderActiveColor && isClickable,
-        [styles[`border${capitalizeFirstLetter(borderWidth)}`]]:
-          borderWidth && borderColor,
-        [textColor ? styles[`text${capitalizeFirstLetter(textColor)}`] : '']:
-          !!textColor,
-        [textActiveColor
-          ? styles[`textActive${capitalizeFirstLetter(textActiveColor)}`]
-          : '']: !!textActiveColor && isClickable,
-        [`${className}`]: !!className,
-      })
+    // container
+    const containerClasses = classNames({
+      [styles.container]: true,
+      [styles.isTransparent]: isTransparent,
+      [styles.centeringX]: width && isTransparent,
+      [styles.centeringY]: height && isTransparent,
+      [styles[`spacingY${capitalizeFirstLetter(spacingY + '')}`]]: !!spacingY,
+      [styles[`spacingX${capitalizeFirstLetter(spacingX + '')}`]]: !!spacingX,
+      [bgColor ? styles[`bg${capitalizeFirstLetter(bgColor)}`] : '']: !!bgColor,
+      [bgActiveColor
+        ? styles[`bgActive${capitalizeFirstLetter(bgActiveColor)}`]
+        : '']: !!bgActiveColor && isClickable,
+      [borderColor
+        ? styles[`border${capitalizeFirstLetter(borderColor)}`]
+        : '']: !!borderColor,
+      [borderActiveColor
+        ? styles[`borderActive${capitalizeFirstLetter(borderActiveColor)}`]
+        : '']: !!borderActiveColor && isClickable,
+      [styles[`border${capitalizeFirstLetter(borderWidth)}`]]:
+        borderWidth && borderColor,
+      [textColor ? styles[`text${capitalizeFirstLetter(textColor)}`] : '']:
+        !!textColor,
+      [textActiveColor
+        ? styles[`textActive${capitalizeFirstLetter(textActiveColor)}`]
+        : '']: !!textActiveColor && isClickable,
+      [`${className}`]: !!className,
+    })
 
-      // handle click
-      const onClick = (event: React.MouseEvent<HTMLElement, MouseEvent>) => {
-        if (restProps.onClick) {
-          restProps.onClick(event)
-        }
-
-        // blur on click
-        if (buttonRef?.current) {
-          buttonRef.current.blur()
-        }
+    // handle click
+    const onClick = (event: React.MouseEvent<HTMLElement, MouseEvent>) => {
+      if (restProps.onClick) {
+        restProps.onClick(event)
       }
 
-      const containerProps = {
-        ...restProps,
-        onClick,
-        ref: buttonRef as React.RefObject<any>,
-        className: containerClasses,
+      // blur on click
+      if (buttonRef?.current) {
+        buttonRef.current.blur()
       }
+    }
 
-      // content
-      const contentStyle = {
-        width: (!isTransparent && width) || undefined,
-        height: (!isTransparent && height) || undefined,
-      }
+    const containerProps = {
+      ...restProps,
+      onClick,
+      className: containerClasses,
+      ...(testId ? { ['data-test-id']: testId } : {}),
+    }
 
-      // hotarea
-      const hotAreaStyle = {
-        width: width || undefined,
-        height: height || undefined,
-        borderRadius,
-      }
+    const sizeStyle = {
+      width: (!isTransparent && width) || undefined,
+      height: (!isTransparent && height) || undefined,
+    }
 
-      // span
-      if (is === 'span') {
-        return (
-          <span {...containerProps}>
-            <div className={styles.content} style={contentStyle}>
-              <div className={styles.hotarea} style={hotAreaStyle} />
-              {children}
-            </div>
-          </span>
-        )
-      }
+    // hotarea
+    const hotAreaStyle = {
+      width: width || undefined,
+      height: height || undefined,
+      borderRadius,
+    }
 
-      // anchor
-      if (htmlHref) {
-        return (
-          <a href={htmlHref} target={htmlTarget} {...containerProps}>
-            <div className={styles.content} style={contentStyle}>
-              <div className={styles.hotarea} style={hotAreaStyle} />
-              {children}
-            </div>
-          </a>
-        )
-      }
-
-      // link
-      if (href) {
-        return (
-          <Link href={href} replace={replace} legacyBehavior>
-            <a {...containerProps}>
-              <div className={styles.content} style={contentStyle}>
-                <div className={styles.hotarea} style={hotAreaStyle} />
-                {children}
-              </div>
-            </a>
-          </Link>
-        )
-      }
-
-      // button
+    // span
+    if (is === 'span') {
       return (
-        <button {...containerProps} type={type}>
-          <div className={styles.content} style={contentStyle}>
+        <span
+          {...containerProps}
+          ref={buttonRef as React.RefObject<HTMLSpanElement>}
+          style={sizeStyle}
+        >
+          <div className={styles.content} style={sizeStyle}>
             <div className={styles.hotarea} style={hotAreaStyle} />
             {children}
           </div>
-        </button>
+        </span>
       )
     }
-  )
+
+    // anchor
+    if (htmlHref) {
+      return (
+        <a
+          href={htmlHref}
+          target={htmlTarget}
+          {...containerProps}
+          ref={buttonRef as React.RefObject<HTMLAnchorElement>}
+          style={sizeStyle}
+        >
+          <div className={styles.content} style={sizeStyle}>
+            <div className={styles.hotarea} style={hotAreaStyle} />
+            {children}
+          </div>
+        </a>
+      )
+    }
+
+    // link
+    if (href) {
+      return (
+        <Link
+          href={href}
+          replace={replace}
+          {...containerProps}
+          ref={buttonRef as React.RefObject<HTMLAnchorElement>}
+          style={sizeStyle}
+        >
+          <div className={styles.content} style={sizeStyle}>
+            <div className={styles.hotarea} style={hotAreaStyle} />
+            {children}
+          </div>
+        </Link>
+      )
+    }
+
+    // button
+    return (
+      <button
+        {...containerProps}
+        ref={buttonRef as React.RefObject<HTMLButtonElement>}
+        type={type}
+        style={sizeStyle}
+      >
+        <div className={styles.content} style={sizeStyle}>
+          <div className={styles.hotarea} style={hotAreaStyle} />
+          {children}
+        </div>
+      </button>
+    )
+  }
+)
 
 Button.displayName = 'Button'

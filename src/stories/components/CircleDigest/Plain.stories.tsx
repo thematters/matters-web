@@ -1,23 +1,28 @@
-import { MockedProvider } from '@apollo/react-testing'
-import { ComponentMeta, ComponentStory } from '@storybook/react'
+import { MockedProvider } from '@apollo/client/testing'
+import type { Meta, StoryObj } from '@storybook/nextjs'
 import React from 'react'
 
 import { CircleDigest } from '~/components'
 
 import { MOCK_CIRCLE } from '../../mocks'
 
-export default {
+const meta = {
   title: 'Components/CircleDigest',
   component: CircleDigest.Plain,
-} as ComponentMeta<typeof CircleDigest.Plain>
+  decorators: [
+    (Story) => (
+      <MockedProvider>
+        <Story />
+      </MockedProvider>
+    ),
+  ],
+} satisfies Meta<typeof CircleDigest.Plain>
 
-const Template: ComponentStory<typeof CircleDigest.Plain> = (args) => (
-  <MockedProvider>
-    <CircleDigest.Plain {...args} />
-  </MockedProvider>
-)
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Plain = Template.bind({})
-Plain.args = {
-  circle: MOCK_CIRCLE,
+export const Plain: Story = {
+  args: {
+    circle: MOCK_CIRCLE,
+  },
 }

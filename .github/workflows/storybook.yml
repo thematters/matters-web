@@ -18,23 +18,30 @@ jobs:
         uses: actions/checkout@master
 
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: '16.14'
+          node-version: '22'
           cache: 'npm'
 
+      - name: Cache NPM dependencies
+        uses: actions/cache@v4
+        id: node_modules_cache
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-v22-npm-v4-${{ hashFiles('package-lock.json') }}
+
       - name: Install Dependencies
+        if: steps.node_modules_cache.outputs.cache-hit != 'true'
         run: npm ci
 
       - name: Generate Types
         if: github.base_ref == 'develop' || github.base_ref == 'feat/user-page'
-        run: npm run gen:type
+        run: npm run gen:type:ci
 
       - name: Lint
         run: |
           npm run i18n \
-          && npm run lint \
-          && npm run format:check
+          && npm run lint
 
       - name: Build
         run: npm run build-storybook

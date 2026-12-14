@@ -2,22 +2,24 @@ import gql from 'graphql-tag'
 
 import { UserDigest } from '~/components/UserDigest'
 
-import Content from '../Content'
-import DonatorLabel from '../DonatorLabel'
+import { CommentContent } from '../Content'
 import DropdownActions from '../DropdownActions'
 import FooterActions from '../FooterActions'
 import PinnedLabel from '../PinnedLabel'
 import ReplyTo from '../ReplyTo'
+import RoleLabel from '../RoleLabel'
 
 export const fragments = {
   comment: {
     public: gql`
-      fragment FeedCommentPublic on Comment {
+      fragment CommentFeedCommentPublic on Comment {
         id
+        type
         author {
           id
           ...UserDigestMiniUser
         }
+        createdAt
         replyTo {
           id
           author {
@@ -25,47 +27,47 @@ export const fragments = {
             ...ReplyToUser
           }
         }
-        ...DonatorLabelComment
+        ...RoleLabelComment
         ...PinnedLabelComment
-        ...FooterActionsCommentPublic
-        ...DropdownActionsCommentPublic
-        ...ContentCommentPublic
+        ...CommentFooterActionsCommentPublic
+        ...CommentDropdownActionsCommentPublic
+        ...CommentContentCommentPublic
       }
       ${UserDigest.Mini.fragments.user}
       ${ReplyTo.fragments.user}
-      ${DonatorLabel.fragments.comment}
+      ${RoleLabel.fragments.comment}
       ${PinnedLabel.fragments.comment}
       ${FooterActions.fragments.comment.public}
       ${DropdownActions.fragments.comment.public}
-      ${Content.fragments.comment.public}
+      ${CommentContent.fragments.comment.public}
     `,
     private: gql`
-      fragment FeedCommentPrivate on Comment {
+      fragment CommentFeedCommentPrivate on Comment {
         id
-        ...FooterActionsCommentPrivate
-        ...DropdownActionsCommentPrivate
-        ...ContentCommentPrivate
+        ...CommentFooterActionsCommentPrivate
+        ...CommentDropdownActionsCommentPrivate
+        ...CommentContentCommentPrivate
       }
       ${FooterActions.fragments.comment.private}
       ${DropdownActions.fragments.comment.private}
-      ${Content.fragments.comment.private}
+      ${CommentContent.fragments.comment.private}
     `,
   },
 }
 
-export const REFETCH_COMMENT = gql`
-  query RefetchComment($id: ID!) {
+export const REFETCH_ARTICLE_COMMENT = gql`
+  query RefetchArticleComment($id: ID!) {
     node(input: { id: $id }) {
       ... on Comment {
         id
-        ...FeedCommentPublic
-        ...FeedCommentPrivate
+        ...CommentFeedCommentPublic
+        ...CommentFeedCommentPrivate
         comments(input: { sort: oldest, first: null }) {
           edges {
             cursor
             node {
-              ...FeedCommentPublic
-              ...FeedCommentPrivate
+              ...CommentFeedCommentPublic
+              ...CommentFeedCommentPrivate
             }
           }
         }

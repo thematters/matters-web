@@ -1,27 +1,36 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
+import { waitForTransactionReceipt } from '@wagmi/core'
 import gql from 'graphql-tag'
 import _get from 'lodash/get'
-import { useContext, useEffect } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 import { parseUnits } from 'viem'
-import { useAccount, useContractWrite, useNetwork } from 'wagmi'
-import { waitForTransaction } from 'wagmi/actions'
+import { useAccount, useWriteContract } from 'wagmi'
 
+import IconCircleTimes from '@/public/static/icons/24px/circle-times.svg'
 import {
   CHAIN,
+  contract,
   PAYMENT_CURRENCY as CURRENCY,
-  SUPPORT_SUCCESS_ANIMATION,
+  SUPPORT_SUCCESS_USDT_VISITOR,
 } from '~/common/enums'
-import { CurationABI } from '~/common/utils'
+import {
+  CurationABI,
+  CurationVaultABI,
+  fromGlobalId,
+  toCurationVaultUID,
+  wagmiConfig,
+} from '~/common/utils'
 import {
   Dialog,
-  Spinner,
-  Translate,
-  useBalanceUSDT,
+  Icon,
+  Spacer,
+  SpinnerBlock,
   useMutation,
+  useRoute,
   ViewerContext,
 } from '~/components'
-import { updateDonation } from '~/components/GQL'
+import { updateArticlePublic } from '~/components/GQL'
 import PAY_TO from '~/components/GQL/mutations/payTo'
 import {
   ArticleDetailPublicQuery,
@@ -31,7 +40,6 @@ import {
 } from '~/gql/graphql'
 
 import PaymentInfo from '../PaymentInfo'
-import PayToFallback from './PayToFallback'
 import styles from './styles.module.css'
 
 interface Props {
@@ -41,6 +49,7 @@ interface Props {
   article: NonNullable<ArticleDetailPublicQuery['article']>
   targetId: string
   txId: string
+  prevStep: () => void
   nextStep: () => void
   closeDialog: () => void
   windowRef?: Window
@@ -74,8 +83,8 @@ const OthersProcessingForm: React.FC<Props> = ({
   currency,
   recipient,
   txId,
+  prevStep,
   nextStep,
-  closeDialog,
   windowRef,
 }) => {
   const { data, error, startPolling, stopPolling } =
@@ -89,13 +98,6 @@ const OthersProcessingForm: React.FC<Props> = ({
 
   const succeededFn = () => {
     nextStep()
-    window.dispatchEvent(
-      new CustomEvent(SUPPORT_SUCCESS_ANIMATION, {
-        detail: {
-          currency,
-        },
-      })
-    )
 
     if (windowRef) {
       windowRef.close()
@@ -125,53 +127,76 @@ const OthersProcessingForm: React.FC<Props> = ({
   }, [txState])
 
   return (
-    <>
-      {error ? (
-        <PayToFallback closeDialog={closeDialog} />
-      ) : (
-        <>
-          <Dialog.Header title="donation" />
-          <Dialog.Content>
-            <section>
-              <PaymentInfo
-                amount={amount}
-                currency={currency}
-                recipient={recipient}
-                showLikerID={currency === CURRENCY.LIKE}
+    <section className={styles.container}>
+      <PaymentInfo
+        amount={amount}
+        currency={currency}
+        recipient={recipient}
+        showLikerID={currency === CURRENCY.LIKE}
+      >
+        {error && (
+          <>
+            <Icon icon={IconCircleTimes} size={40} color="red" />
+            <p className={styles.hint}>
+              <FormattedMessage
+                defaultMessage="Sending failed. Please retry later."
+                id="fK6ptv"
               />
-              {currency === CURRENCY.HKD && (
-                <p className={styles.hint}>
-                  <Translate
-                    zh_hant="交易進行中，請稍候..."
-                    zh_hans="交易进行中，请稍候..."
-                    en="Transaction in progress, please wait..."
+              <br />
+              <FormattedMessage
+                defaultMessage="Check the wallet status and confirm your network."
+                id="k6pcz/"
+              />
+            </p>
+          </>
+        )}
+
+        {!error && (
+          <>
+            <SpinnerBlock />
+            {currency === CURRENCY.HKD && (
+              <p className={styles.hint}>
+                <FormattedMessage
+                  defaultMessage="Transaction in progress, please wait"
+                  id="SebPdz"
+                />
+              </p>
+            )}
+            {currency === CURRENCY.LIKE && (
+              <p className={styles.hint}>
+                <p>
+                  <FormattedMessage
+                    defaultMessage="Please continue in Liker Land."
+                    id="3yVvk4"
                   />
                 </p>
-              )}
-              {currency === CURRENCY.LIKE && (
-                <p className={styles.hint}>
-                  <p>
-                    <Translate
-                      zh_hant="請在 Liker Pay 頁面繼續操作"
-                      zh_hans="请在 Liker Pay 页面继续操作"
-                      en="Please continue on the Liker Pay page"
-                    />
-                  </p>
-                  <p>
-                    <Translate
-                      zh_hant="完成前請勿關閉此畫面"
-                      zh_hans="完成前请勿关闭此画面"
-                      en="Do not close this screen until done"
-                    />
-                  </p>
+                <p>
+                  <FormattedMessage
+                    defaultMessage="The result is mainly based on the records on the chain and will be synchronized to Matters later."
+                    id="h9CB9m"
+                  />
                 </p>
-              )}
-              <Spinner />
-            </section>
-          </Dialog.Content>
+              </p>
+            )}
+          </>
+        )}
+      </PaymentInfo>
+
+      {error && (
+        <>
+          <Spacer size="sp24" />
+          <Dialog.RoundedButton
+            color="black"
+            onClick={prevStep}
+            borderColor="greyLight"
+            borderWidth="sm"
+            textWeight="normal"
+            borderActiveColor="grey"
+            text={<FormattedMessage defaultMessage="Retry" id="62nsdy" />}
+          />
         </>
       )}
-    </>
+    </section>
   )
 }
 
@@ -182,77 +207,121 @@ const USDTProcessingForm: React.FC<Props> = ({
   targetId,
   article,
   nextStep,
-  closeDialog,
   switchToConfirm,
-  switchToCurrencyChoice,
 }) => {
   const [payTo] = useMutation<PayToMutation>(PAY_TO)
   const viewer = useContext(ViewerContext)
+  const { routerLang } = useRoute()
+
   const { address } = useAccount()
-  const { data: balanceUSDTData } = useBalanceUSDT({})
-  const { chain } = useNetwork()
-  const isUnsupportedNetwork = !!chain?.unsupported
   const isConnectedAddress =
     viewer.info.ethAddress?.toLowerCase() === address?.toLowerCase()
+  const [isInSufficientError, setIsInSufficientError] = useState(false)
 
-  useEffect(() => {
-    if (!address || isUnsupportedNetwork || !isConnectedAddress) {
-      switchToCurrencyChoice()
-    }
-  }, [address, chain])
+  const [draftTxId, setDraftTxId] = useState<string>()
+
+  const useCurationVault = !recipient.info.ethAddress
+  const normalizedAmount = parseUnits(
+    amount.toString() as `${number}`,
+    contract.Optimism.tokenDecimals
+  )
+  const uri = article.dataHash
+    ? `ipfs://${article.dataHash}`
+    : window.location.href
 
   const {
-    data,
-    error,
-    isError,
-    write: curate,
-  } = useContractWrite({
-    address: process.env.NEXT_PUBLIC_CURATION_CONTRACT_ADDRESS as `0x${string}`,
-    abi: CurationABI,
-    functionName: 'curate',
-    args: [
-      recipient.info.ethAddress as `0x${string}`,
-      process.env.NEXT_PUBLIC_USDT_CONTRACT_ADDRESS as `0x${string}`,
-      parseUnits(amount.toString() as `${number}`, balanceUSDTData?.decimals!),
-      `ipfs://${article?.dataHash}`,
-    ],
-  })
+    writeContract: curateVault,
+    data: txHashVault,
+    error: vaultError,
+    isError: isVaultError,
+  } = useWriteContract()
+  const {
+    writeContract: curateDirect,
+    data: txHashDirect,
+    error: curationError,
+    isError: isCurationError,
+  } = useWriteContract()
+
+  const error = useCurationVault ? vaultError : curationError
+  const isError = useCurationVault ? isVaultError : isCurationError
+  const curate = useCurationVault
+    ? () =>
+        curateVault({
+          address: contract.Optimism.curationVaultAddress,
+          abi: CurationVaultABI,
+          functionName: 'curate',
+          args: [
+            toCurationVaultUID(fromGlobalId(recipient.id).id),
+            contract.Optimism.tokenAddress,
+            normalizedAmount,
+            uri,
+          ],
+        })
+    : () =>
+        curateDirect({
+          address: contract.Optimism.curationAddress,
+          abi: CurationABI,
+          functionName: 'curate',
+          args: [
+            recipient.info.ethAddress as `0x${string}`,
+            contract.Optimism.tokenAddress,
+            normalizedAmount,
+            uri,
+          ],
+        })
+  const txHash = useCurationVault ? txHashVault : txHashDirect
+
+  const payToData = {
+    amount,
+    currency,
+    purpose: 'donation',
+    recipientId: recipient.id,
+    targetId,
+    chain: CHAIN.OPTIMISM,
+  }
+
+  const sendOnChainTransaction = async () => {
+    // make draft transaction
+    const tx = await payTo({ variables: { ...payToData } })
+
+    const txId = tx.data?.payTo.transaction.id
+    if (txId) {
+      setDraftTxId(txId)
+    }
+
+    // send on-chain transaction
+    curate()
+  }
 
   const sendPayTo = async () => {
-    if (!data) {
+    if (!txHash) {
       return
     }
 
+    // settle draft transaction
     await payTo({
       variables: {
-        amount,
-        currency,
-        purpose: 'donation',
-        recipientId: recipient.id,
-        targetId,
-        chain: CHAIN.POLYGON,
-        txHash: data.hash,
+        ...payToData,
+        txHash,
+        id: draftTxId,
       },
-      update: (cache) => {
-        updateDonation({
+      update: (cache, result) => {
+        updateArticlePublic({
           cache,
-          id: article.id,
-          viewer,
+          shortHash: article.shortHash,
+          viewer: isConnectedAddress ? viewer : undefined,
+          routerLang,
+          txId: result.data?.payTo.transaction.id,
+          type: 'updateDonation',
         })
       },
     })
 
-    await waitForTransaction({ hash: data.hash })
+    await waitForTransactionReceipt(wagmiConfig, { hash: txHash })
 
     window.dispatchEvent(
-      new CustomEvent(SUPPORT_SUCCESS_ANIMATION, {
-        detail: {
-          transactionResult: data,
-          amount,
-          currency,
-          recipientId: recipient.id,
-          targetId,
-        },
+      new CustomEvent(SUPPORT_SUCCESS_USDT_VISITOR, {
+        detail: { chain: CHAIN.OPTIMISM, txHash },
       })
     )
 
@@ -261,63 +330,104 @@ const USDTProcessingForm: React.FC<Props> = ({
 
   // trigger transaction
   useEffect(() => {
-    if (curate) {
-      curate()
-    }
+    if (!curate) return
+
+    sendOnChainTransaction()
   }, [])
 
   // trigger payTo mutation
   useEffect(() => {
     sendPayTo()
-  }, [data])
+  }, [txHash])
 
   // error handling
   useEffect(() => {
-    const code = _get(error, 'code')
-    if (error && code === 'ACTION_REJECTED') {
+    const reason = error?.message
+
+    if (reason?.includes('User rejected the request')) {
       switchToConfirm()
+      return
+    }
+
+    if (reason === 'ERC20: transfer amount exceeds balance') {
+      setIsInSufficientError(true)
     }
   }, [error])
 
-  if (isError) {
-    return <PayToFallback closeDialog={closeDialog} />
-  }
-
   return (
     <>
-      <Dialog.Header
-        closeDialog={closeDialog}
-        closeText={<FormattedMessage defaultMessage="Close" id="rbrahO" />}
-        title="donation"
-      />
-
-      <Dialog.Content>
-        <section>
-          <PaymentInfo
-            amount={amount}
-            currency={currency}
-            recipient={recipient}
-            showEthAddress={true}
-          />
-          <section className={styles.hint}>
-            <p>
-              <Translate
-                zh_hant="請在加密錢包內繼續操作，"
-                zh_hans="请在加密钱包内继续操作，"
-                en="Continue in the wallet."
-              />
-            </p>
-            <p>
-              <Translate
-                zh_hant="結果以鏈上紀錄為主，稍後同步至 Matters"
-                zh_hans="结果以链上记录为主，稍后同步至 Matters"
-                en="Transaction will be updated to Matters shortly."
-              />
-            </p>
-          </section>
-          <Spinner />
-        </section>
-      </Dialog.Content>
+      <section className={styles.container}>
+        <PaymentInfo
+          amount={amount}
+          currency={currency}
+          recipient={recipient}
+          showEthAddress={!!recipient.info.ethAddress}
+        >
+          {!isError && (
+            <>
+              <SpinnerBlock noSpacing />
+              <section className={styles.hint}>
+                <p>
+                  <FormattedMessage
+                    defaultMessage="Please continue within your crypto wallet."
+                    description="src/components/Forms/PaymentForm/Processing/index.tsx"
+                    id="EmZFry"
+                  />
+                </p>
+                <p>
+                  <FormattedMessage
+                    defaultMessage="The results are mainly based on the records on the chain and will be synchronized to Matters later."
+                    description="src/components/Forms/PaymentForm/Processing/index.tsx"
+                    id="sfj+KG"
+                  />
+                </p>
+              </section>
+            </>
+          )}
+          {isError && (
+            <>
+              <Icon icon={IconCircleTimes} size={40} color="red" />
+              <p className={styles.hint}>
+                {!isInSufficientError && (
+                  <>
+                    <FormattedMessage
+                      defaultMessage="Sending failed. Please retry later."
+                      id="fK6ptv"
+                    />
+                    <br />
+                    <FormattedMessage
+                      defaultMessage="Check the wallet status and confirm your network."
+                      id="k6pcz/"
+                    />
+                  </>
+                )}
+                {isInSufficientError && (
+                  <>
+                    <FormattedMessage
+                      defaultMessage="Insufficient balance, please make sure you have enough balance and retry"
+                      id="zOXvqB"
+                    />
+                  </>
+                )}
+              </p>
+            </>
+          )}
+        </PaymentInfo>
+        {isError && (
+          <>
+            <Spacer size="sp24" />
+            <Dialog.RoundedButton
+              color="black"
+              onClick={switchToConfirm}
+              borderColor="greyLight"
+              borderWidth="sm"
+              textWeight="normal"
+              borderActiveColor="grey"
+              text={<FormattedMessage defaultMessage="Retry" id="62nsdy" />}
+            />
+          </>
+        )}
+      </section>
     </>
   )
 }
@@ -329,6 +439,7 @@ const PaymentProcessingForm: React.FC<Props> = ({
   article,
   targetId,
   txId,
+  prevStep,
   nextStep,
   closeDialog,
   windowRef,
@@ -345,6 +456,7 @@ const PaymentProcessingForm: React.FC<Props> = ({
           article={article}
           txId={txId}
           targetId={targetId}
+          prevStep={prevStep}
           nextStep={nextStep}
           closeDialog={closeDialog}
           windowRef={windowRef}
@@ -360,6 +472,7 @@ const PaymentProcessingForm: React.FC<Props> = ({
           article={article}
           txId={txId}
           targetId={targetId}
+          prevStep={prevStep}
           nextStep={nextStep}
           closeDialog={closeDialog}
           windowRef={windowRef}

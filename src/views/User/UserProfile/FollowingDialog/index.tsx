@@ -1,7 +1,7 @@
 import dynamic from 'next/dynamic'
 import { FormattedMessage } from 'react-intl'
 
-import { Dialog, Spinner, Translate, useDialogSwitch } from '~/components'
+import { Dialog, SpinnerBlock, Translate, useDialogSwitch } from '~/components'
 import { UserProfileUserPublicQuery } from '~/gql/graphql'
 
 interface FollowingDialogProps {
@@ -9,9 +9,11 @@ interface FollowingDialogProps {
   children: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
 }
 
-const DynamicContent = dynamic(() => import('./Content'), { loading: Spinner })
+const DynamicContent = dynamic(() => import('./Content'), {
+  loading: () => <SpinnerBlock />,
+})
 
-const BaseFollowingDialog = ({ user, children }: FollowingDialogProps) => {
+const BaseFollowingDialog = ({ children }: FollowingDialogProps) => {
   const { show, openDialog, closeDialog } = useDialogSwitch(true)
 
   return (
@@ -21,7 +23,7 @@ const BaseFollowingDialog = ({ user, children }: FollowingDialogProps) => {
       <Dialog isOpen={show} onDismiss={closeDialog}>
         <Dialog.Header
           title={
-            <Translate zh_hant="追蹤內容" zh_hans="追踪内容" en={`Following`} />
+            <Translate zh_hant="追蹤內容" zh_hans="关注内容" en={`Following`} />
           }
           closeDialog={closeDialog}
           closeText={<FormattedMessage defaultMessage="Close" id="rbrahO" />}

@@ -1,67 +1,26 @@
-import { useQuery } from '@apollo/react-hooks'
 import _chunk from 'lodash/chunk'
-import _random from 'lodash/random'
-import { useContext, useEffect } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { useEffect } from 'react'
 
-import { PATHS } from '~/common/enums'
 import { analytics } from '~/common/utils'
 import {
   Media,
   QueryError,
   ShuffleButton,
-  Slides,
-  Spinner,
-  usePublicQuery,
+  SpinnerBlock,
   UserDigest,
-  ViewerContext,
-  ViewMoreCard,
 } from '~/components'
-import FETCH_RECORD from '~/components/GQL/queries/lastFetchRandom'
-import { FeedAuthorsQuery, LastFetchRandomQuery } from '~/gql/graphql'
 
+import { useAuthorsRecommendation } from '../../common'
 import SectionHeader from '../../SectionHeader'
-import { FEED_AUTHORS } from './gql'
 import styles from './styles.module.css'
 
 const Authors = () => {
-  const viewer = useContext(ViewerContext)
-
-  const { data: lastFetchRandom, client } = useQuery<LastFetchRandomQuery>(
-    FETCH_RECORD,
-    { variables: { id: 'local' } }
-  )
-  const lastRandom = lastFetchRandom?.lastFetchRandom.feedAuthors
-
-  /**
-   * Data Fetching
-   */
-  const perPage = 9
-  const randomMaxSize = 50
-  const { data, loading, error, refetch } = usePublicQuery<FeedAuthorsQuery>(
-    FEED_AUTHORS,
-    {
-      notifyOnNetworkStatusChange: true,
-      variables: { random: lastRandom || 0, first: perPage },
-    },
-    { publicQuery: !viewer.isAuthed }
-  )
-
-  const edges = data?.viewer?.recommendation.authors.edges
-
-  const shuffle = () => {
-    const size = Math.round(
-      (data?.viewer?.recommendation.authors.totalCount || randomMaxSize) /
-        perPage
-    )
-    const random = Math.floor(Math.min(randomMaxSize, size) * Math.random()) // in range [0..50) not including 50
-    refetch({ random })
-
-    client.writeData({
-      id: 'LastFetchRandom:local',
-      data: { feedAuthors: random },
+  const perColumn = 2
+  const { loading, error, edges, shuffle, viewer, lastRandom } =
+    useAuthorsRecommendation({
+      cacheField: 'feedAuthors',
+      publicQuery: true,
     })
-  }
 
   useEffect(() => {
     if (viewer.isAuthed && lastRandom === null) {
@@ -69,9 +28,6 @@ const Authors = () => {
     }
   }, [viewer.isAuthed])
 
-  /**
-   * Render
-   */
   if (error) {
     return <QueryError error={error} />
   }
@@ -82,7 +38,10 @@ const Authors = () => {
 
   const SlidesHeader = (
     <>
-      <Media lessThan="md">
+      <Media lessThan="sm">
+        <SectionHeader type="authors" rightButton={<></>} viewAll={false} />
+      </Media>
+      <Media between={['sm', 'md']}>
         <SectionHeader
           type="authors"
           rightButton={<ShuffleButton onClick={shuffle} />}
@@ -101,56 +60,34 @@ const Authors = () => {
 
   return (
     <section className={styles.authors}>
-      <Slides header={SlidesHeader}>
-        {loading && (
-          <Slides.Item size="md">
-            <Spinner />
-          </Slides.Item>
-        )}
+      {SlidesHeader}
+      {loading && <SpinnerBlock />}
 
-        {!loading &&
-          _chunk(edges, 3).map((chunks, edgeIndex) => (
-            <Slides.Item size="md" key={edgeIndex}>
-              <section>
-                {chunks.map(({ node, cursor }, nodeIndex) => (
-                  <UserDigest.Rich
-                    key={cursor}
-                    user={node}
-                    spacing={['tight', 0]}
-                    bgColor="none"
-                    hasFollow={false}
-                    hasState={false}
-                    onClick={() =>
-                      analytics.trackEvent('click_feed', {
-                        type: 'authors',
-                        contentType: 'user',
-                        location: (edgeIndex + 1) * (nodeIndex + 1) - 1,
-                        id: node.id,
-                      })
-                    }
-                  />
-                ))}
-              </section>
-            </Slides.Item>
-          ))}
-      </Slides>
-
-      <Media lessThan="md">
-        <section className={styles.backToAll}>
-          <ViewMoreCard
-            spacing={['tight', 'tight']}
-            href={PATHS.AUTHORS}
-            textIconProps={{
-              size: 'md',
-              weight: 'semibold',
-              spacing: 'xxtight',
-            }}
-            textAlign="center"
-          >
-            <FormattedMessage defaultMessage="View All" id="wbcwKd" />
-          </ViewMoreCard>
-        </section>
-      </Media>
+      {!loading &&
+        _chunk(edges, perColumn).map((chunks, edgeIndex) => (
+          <section key={edgeIndex}>
+            {chunks.map(({ node }, nodeIndex) => (
+              <UserDigest.Rich
+                is="link"
+                key={node.id}
+                user={node}
+                spacing={[12, 0]}
+                bgColor="none"
+                hasFollow={false}
+                hasState={false}
+                onClick={() =>
+                  analytics.trackEvent('click_feed', {
+                    type: 'authors',
+                    contentType: 'user',
+                    location: (edgeIndex + 1) * (nodeIndex + 1) - 1,
+                    id: node.id,
+                  })
+                }
+                showLogbook={false}
+              />
+            ))}
+          </section>
+        ))}
     </section>
   )
 }

@@ -1,24 +1,24 @@
 import gql from 'graphql-tag'
 import { useContext } from 'react'
 
-import { IconSize, ViewerContext } from '~/components'
+import { ButtonProps, IconSize, ViewerContext } from '~/components'
 import { BookmarkArticlePrivateFragment } from '~/gql/graphql'
 
-import Subscribe from './Subscribe'
-import Unsubscribe from './Unsubscribe'
+import Bookmark from './Bookmark'
+import Unbookmark from './Unbookmark'
 
-interface BookmarkButtonProps {
+export type BookmarkButtonProps = {
   article: Partial<BookmarkArticlePrivateFragment>
-  size?: Extract<IconSize, 'mdS' | 'md'>
+  iconSize?: Extract<IconSize, 20 | 24>
   inCard?: boolean
-}
+} & ButtonProps
 
 const fragments = {
   article: {
     private: gql`
       fragment BookmarkArticlePrivate on Article {
         id
-        subscribed
+        bookmarked
       }
     `,
   },
@@ -26,27 +26,34 @@ const fragments = {
 
 export const BookmarkButton = ({
   article,
-  size,
+  iconSize,
   inCard,
+  ...buttonProps
 }: BookmarkButtonProps) => {
   const viewer = useContext(ViewerContext)
 
-  if (article.subscribed) {
+  if (!article.id) {
+    return null
+  }
+
+  if (article.bookmarked) {
     return (
-      <Unsubscribe
+      <Unbookmark
         articleId={article.id}
-        size={size}
+        iconSize={iconSize}
         disabled={viewer.isArchived}
         inCard={inCard}
+        {...buttonProps}
       />
     )
   } else {
     return (
-      <Subscribe
+      <Bookmark
         articleId={article.id}
-        size={size}
+        iconSize={iconSize}
         disabled={viewer.isArchived}
         inCard={inCard}
+        {...buttonProps}
       />
     )
   }

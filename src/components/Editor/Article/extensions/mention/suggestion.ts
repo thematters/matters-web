@@ -1,43 +1,41 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { ApolloClient } from '@apollo/client'
 import { ReactRenderer } from '@tiptap/react'
-import ApolloClient from 'apollo-client'
+import type { SuggestionProps } from '@tiptap/suggestion'
+import type { GetReferenceClientRect, Instance } from 'tippy.js'
 import tippy from 'tippy.js'
 
-import { KEYVALUE } from '~/common/enums'
+import { BYPASS_FOCUS_LOCK, ENBABLE_FOCUS_LOCK, KEYVALUE } from '~/common/enums'
 import SEARCH_USERS from '~/components/GQL/queries/searchUsers'
 import { SearchUsersQuery, UserDigestMiniUserFragment } from '~/gql/graphql'
 
 import { MentionList } from './MentionList'
 
 type MakeMentionSuggestionProps = {
-  client: ApolloClient<{}>
+  client: ApolloClient<object>
 }
-
-type SearchUsersSearchEdgesNodeUser = NonNullable<
-  NonNullable<SearchUsersQuery['search']['edges']>[0]['node'] & {
-    __typename: 'User'
-  }
->
 
 export const makeMentionSuggestion = ({
   client,
 }: MakeMentionSuggestionProps) => ({
   items: async ({ query }: { query: string }) => {
-    const { data } = await client.query({
+    const { data } = await client.query<SearchUsersQuery>({
       query: SEARCH_USERS,
-      variables: { search: query, exclude: 'blocked' },
+      variables: { search: `@${query}` },
     })
-    const mentionUsers = (data?.search.edges || []).map(
-      ({ node }: any) => node
-    ) as SearchUsersSearchEdgesNodeUser[]
+    const mentionUsers = (data?.search.edges || []).map(({ node }: any) => node)
 
     return mentionUsers
   },
 
   render: () => {
     let component: ReactRenderer
-    let popup: any
+    let popup: Instance[]
 
     const destroy = () => {
+      // FIXME: to re-enable focus lock on dialog
+      window.dispatchEvent(new CustomEvent(ENBABLE_FOCUS_LOCK))
+
       if (popup) {
         popup[0].destroy()
       }
@@ -48,17 +46,23 @@ export const makeMentionSuggestion = ({
     }
 
     return {
-      onStart: (props: any) => {
+      onStart: (props: SuggestionProps) => {
         component = new ReactRenderer(MentionList, {
           props: {
             ...props,
             users: props.items,
-            onClick: (user: UserDigestMiniUserFragment) =>
+            onClick: (user: UserDigestMiniUserFragment) => {
               props.command({
                 id: user.id,
                 userName: user.userName,
                 displayName: user.displayName,
-              }),
+              })
+              props.editor.commands.focus()
+            },
+            onHide: () => {
+              popup[0]?.hide()
+              props.editor.commands.focus()
+            },
           },
           editor: props.editor,
         })
@@ -68,8 +72,8 @@ export const makeMentionSuggestion = ({
         }
 
         popup = tippy('body', {
-          getReferenceClientRect: props.clientRect,
-          appendTo: () => document.querySelector('#editor') || document.body,
+          getReferenceClientRect: props.clientRect as GetReferenceClientRect,
+          appendTo: () => document.body,
           content: component.element,
           showOnCreate: true,
           interactive: true,
@@ -81,6 +85,9 @@ export const makeMentionSuggestion = ({
             destroy()
           },
         })
+
+        // FIXME: to disable focus lock on dialog
+        window.dispatchEvent(new CustomEvent(BYPASS_FOCUS_LOCK))
       },
 
       onUpdate(props: any) {
@@ -98,13 +105,15 @@ export const makeMentionSuggestion = ({
       },
 
       onKeyDown(props: any) {
-        if (popup && props.event.key.toLowerCase() === KEYVALUE.escape) {
+        const key = props.event.key.toLowerCase()
+
+        if (popup && key === KEYVALUE.escape) {
           popup[0].hide()
           return true
         }
 
-        // @ts-ignore
-        return component?.ref?.onKeyDown(props)
+        // @ts-expect-error - The type definition for onKeyDown is incorrect
+        return component?.ref?.onKeyDown?.(props)
       },
 
       onExit() {

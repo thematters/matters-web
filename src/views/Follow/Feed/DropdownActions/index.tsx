@@ -1,15 +1,9 @@
 import _isEmpty from 'lodash/isEmpty'
 import _pickBy from 'lodash/pickBy'
-import { useContext } from 'react'
+import { useIntl } from 'react-intl'
 
-import { translate } from '~/common/utils'
-import {
-  Button,
-  Dropdown,
-  IconUnfollow24,
-  LanguageContext,
-  Menu,
-} from '~/components'
+import IconUnfollow from '@/public/static/icons/24px/unfollow.svg'
+import { Button, Dropdown, Icon, Menu } from '~/components'
 
 export interface DropdownActionsControls {
   actions?: React.ReactNode
@@ -20,22 +14,29 @@ type DropdownActionsProps = DropdownActionsControls
 type BaseDropdownActionsProps = DropdownActionsProps
 
 const BaseDropdownActions = ({ actions }: BaseDropdownActionsProps) => {
-  const { lang } = useContext(LanguageContext)
-
   const Content = () => <Menu>{actions}</Menu>
+
+  const intl = useIntl()
+  const moreActionText = intl.formatMessage({
+    defaultMessage: 'More Actions',
+    id: 'A7ugfn',
+  })
 
   return (
     <Dropdown content={<Content />}>
       {({ openDropdown, ref }) => (
         <Button
           onClick={openDropdown}
-          spacing={['xtight', 'xtight']}
+          spacing={[8, 8]}
           bgActiveColor="greyLighterActive"
-          aria-label={translate({ id: 'moreActions', lang })}
+          aria-label={moreActionText}
           aria-haspopup="listbox"
           ref={ref}
         >
-          <IconUnfollow24 style={{ width: '1.125rem', height: '1.125rem' }} />
+          <Icon
+            icon={IconUnfollow}
+            style={{ width: '1.125rem', height: '1.125rem' }}
+          />
         </Button>
       )}
     </Dropdown>

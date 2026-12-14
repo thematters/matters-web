@@ -19,7 +19,6 @@ export class UserProfilePage {
   userName: Locator
   bio: Locator
   // followButton: Locator
-  // rssButton: Locator
   // ethAddress: Locator
 
   // feeds
@@ -72,13 +71,15 @@ export class UserProfilePage {
     await pageGoto(this.page, '/')
 
     // click "My Page" button
-    await this.page.getByTestId(TEST_ID.SIDE_NAV_MY_PAGE).click()
+    await this.page.getByTestId(TEST_ID.GLOBAL_NAV_MY_PAGE).click()
 
     // click "Profile" link
     await this.page.getByRole('link', { name: 'Profile' }).click()
 
     // confirm User Profile Page
-    await expect(this.page.getByTestId(TEST_ID.USER_PROFILE)).toBeVisible()
+    await expect(
+      this.page.getByTestId(TEST_ID.ASIDE_USER_PROFILE)
+    ).toBeVisible()
     await expect(this.feedArticles.first()).toBeVisible()
   }
 
@@ -87,7 +88,7 @@ export class UserProfilePage {
     await pageGoto(this.page, '/')
 
     // click "My Page" button
-    await this.page.getByTestId(TEST_ID.SIDE_NAV_MY_PAGE).click()
+    await this.page.getByTestId(TEST_ID.GLOBAL_NAV_MY_PAGE).click()
 
     // click "Settings" link
     await this.page.getByRole('link', { name: 'Settings' }).click()

@@ -8,24 +8,22 @@ import {
   useMutation,
   useStep,
 } from '~/components'
-import { updateUserArticles, updateUserProfile } from '~/components/GQL'
 import {
   ArchiveArticleArticleFragment,
   ArchiveArticleMutation,
+  ArticleState,
 } from '~/gql/graphql'
-import { USER_PINNED_WORKS } from '~/views/User/Articles/PinBoard/gql'
 
 const ARCHIVE_ARTICLE = gql`
   mutation ArchiveArticle($id: ID!) {
     editArticle(input: { id: $id, state: archived }) {
       id
       articleState: state
-      sticky
     }
   }
 `
 
-interface ArchiveArticleDialogProps {
+export interface ArchiveArticleDialogProps {
   article: ArchiveArticleArticleFragment
   children: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
 }
@@ -49,37 +47,34 @@ const ArchiveArticleDialog = ({
       optimisticResponse: {
         editArticle: {
           id: article.id,
-          articleState: 'archived' as any,
-          sticky: false,
+          articleState: ArticleState.Archived,
           __typename: 'Article',
         },
       },
       update: (cache) => {
-        updateUserArticles({
-          cache,
-          targetId: article.id,
-          userName: article.author.userName!,
-          type: 'archive',
+        cache.evict({
+          id: cache.identify(article.author),
+          fieldName: 'pinnedWorks',
         })
-        updateUserProfile({
-          cache,
-          userName: article.author.userName!,
-          type: 'decreaseArticle',
+        cache.evict({
+          id: cache.identify(article.author),
+          fieldName: 'articles',
+        })
+        cache.evict({
+          id: cache.identify(article.author),
+          fieldName: 'status',
         })
       },
-      refetchQueries: [
-        {
-          query: USER_PINNED_WORKS,
-          variables: { userName: article.author.userName! },
-        },
-      ],
+      onQueryUpdated(observableQuery) {
+        return observableQuery.refetch()
+      },
     }
   )
 
   const onArchive = async () => {
     await archiveArticle()
 
-    toast.success({
+    toast.info({
       message: (
         <FormattedMessage
           defaultMessage="Archived"
@@ -110,31 +105,35 @@ const ArchiveArticleDialog = ({
           }
         />
 
-        <Dialog.Message>
-          {isPreConfirm ? (
-            <p>
-              <FormattedMessage
-                defaultMessage="Are you sure you want to archive ‘{article}’?"
-                id="mWcca9"
-                values={{
-                  article: <span className="u-highlight">{article.title}</span>,
-                }}
-              />
-              <br />
-              <FormattedMessage
-                defaultMessage="Archived articles can only be seen by you, and this operation cannot be undone. If this article has been added to collections, it will be removed. (IPFS version will not be effected)"
-                id="A3g33H"
-              />
-            </p>
-          ) : (
-            <p>
-              <FormattedMessage
-                defaultMessage="This operation cannot be undone, confirm archiving?"
-                id="yBUiiy"
-              />
-            </p>
-          )}
-        </Dialog.Message>
+        <Dialog.Content>
+          <Dialog.Content.Message>
+            {isPreConfirm ? (
+              <p>
+                <FormattedMessage
+                  defaultMessage="Are you sure you want to archive ‘{article}’?"
+                  id="mWcca9"
+                  values={{
+                    article: (
+                      <span className="u-highlight">{article.title}</span>
+                    ),
+                  }}
+                />
+                <br />
+                <FormattedMessage
+                  defaultMessage="Archived articles can only be seen by you, and this operation cannot be undone. If this article has been added to collections, it will be removed. (IPFS version will not be effected)"
+                  id="A3g33H"
+                />
+              </p>
+            ) : (
+              <p>
+                <FormattedMessage
+                  defaultMessage="This operation cannot be undone, confirm archiving?"
+                  id="yBUiiy"
+                />
+              </p>
+            )}
+          </Dialog.Content.Message>
+        </Dialog.Content>
 
         <Dialog.Footer
           closeDialog={closeDialog}

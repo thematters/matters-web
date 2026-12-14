@@ -1,6 +1,6 @@
 import classNames from 'classnames'
 import useEmblaCarousel from 'embla-carousel-react'
-import { useEffect, useState } from 'react'
+import { type MouseEvent, useEffect, useState } from 'react'
 
 import { capitalizeFirstLetter } from '~/common/utils'
 
@@ -12,8 +12,8 @@ interface SlidesProps {
 }
 
 interface SlideItemProps {
-  size?: 'sm' | 'md'
-  onClick?: () => any
+  size?: 'xxs' | 'xs' | 'sm' | 'md'
+  onClick?: () => void
 }
 
 const SlideItem: React.FC<React.PropsWithChildren<SlideItemProps>> = ({
@@ -40,7 +40,6 @@ export const Slides: React.FC<React.PropsWithChildren<SlidesProps>> & {
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
     dragFree: true,
-    draggable: true,
     loop: false,
     containScroll: 'trimSnaps',
   })
@@ -50,7 +49,7 @@ export const Slides: React.FC<React.PropsWithChildren<SlidesProps>> & {
     [styles[`bg-${bgColor}`]]: !!bgColor,
   })
 
-  const onCaptureClick = (event: any) => {
+  const onCaptureClick = (event: MouseEvent) => {
     if (scrolling) {
       event.preventDefault()
       event.stopPropagation()
@@ -59,14 +58,14 @@ export const Slides: React.FC<React.PropsWithChildren<SlidesProps>> & {
 
   useEffect(() => {
     if (emblaApi) {
-      emblaApi.on('scroll', (event) => {
+      emblaApi.on('scroll', () => {
         if (!scrolling && settled) {
           setScrolling(true)
           setSettled(false)
         }
       })
 
-      emblaApi.on('settle', (event) => {
+      emblaApi.on('settle', () => {
         setScrolling(false)
         setSettled(true)
       })

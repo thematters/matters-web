@@ -1,4 +1,4 @@
-import IMG_PLACEHOLDER from '@/public/static/images/placeholder.svg'
+import IMAGE_PLACEHOLDER from '@/public/static/images/placeholder.svg?url'
 import { Card } from '~/components'
 
 import styles from '../styles.module.css'
@@ -6,7 +6,7 @@ import placeholderStyles from './styles.module.css'
 
 const Placeholder = () => {
   return (
-    <Card spacing={['baseLoose', 0]} bgActiveColor="none">
+    <Card spacing={[20, 0]} bgActiveColor="none">
       <section className={styles.container} aria-busy="true" aria-live="polite">
         <section className={styles.content}>
           <div className={placeholderStyles.text} />
@@ -15,7 +15,7 @@ const Placeholder = () => {
         </section>
 
         <div className={styles.cover}>
-          <img src={IMG_PLACEHOLDER} alt="" />
+          <img src={IMAGE_PLACEHOLDER.src} alt="" />
         </div>
       </section>
     </Card>

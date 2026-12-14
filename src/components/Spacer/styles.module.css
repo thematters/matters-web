@@ -1,27 +1,39 @@
-.xtight {
-  padding-bottom: var(--spacing-x-tight);
+.sp4 {
+  padding-bottom: var(--sp4);
 }
 
-.base {
-  padding-bottom: var(--spacing-base);
+.sp8 {
+  padding-bottom: var(--sp8);
 }
 
-.baseLoose {
-  padding-bottom: var(--spacing-base-loose);
+.sp16 {
+  padding-bottom: var(--sp16);
 }
 
-.loose {
-  padding-bottom: var(--spacing-loose);
+.sp20 {
+  padding-bottom: var(--sp20);
 }
 
-.xloose {
-  padding-bottom: var(--spacing-x-loose);
+.sp24 {
+  padding-bottom: var(--sp24);
 }
 
-.xxloose {
-  padding-bottom: var(--spacing-xx-loose);
+.sp32 {
+  padding-bottom: var(--sp32);
 }
 
-.xxxloose {
-  padding-bottom: var(--spacing-xxx-loose);
+.sp40 {
+  padding-bottom: var(--sp40);
+}
+
+.sp44 {
+  padding-bottom: var(--sp44);
+}
+
+.sp64 {
+  padding-bottom: var(--sp64);
+}
+
+.sp78 {
+  padding-bottom: var(--sp78);
 }

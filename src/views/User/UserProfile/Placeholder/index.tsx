@@ -1,4 +1,6 @@
-import IMG_PLACEHOLDER from '@/public/static/images/placeholder.svg'
+import classNames from 'classnames'
+
+import IMAGE_PLACEHOLDER from '@/public/static/images/placeholder.svg?url'
 import { Avatar, Cover, Media, useRoute } from '~/components'
 
 import styles from '../styles.module.css'
@@ -8,17 +10,22 @@ const Placeholder = () => {
   const { getQuery } = useRoute()
   const userName = getQuery('name')
 
+  const rightClasses = classNames({
+    [styles.right]: true,
+    [styles.spaceTop]: true,
+  })
+
   return (
     <section className={styles.userProfile} aria-busy="true" aria-live="polite">
-      <Cover fallbackCover={IMG_PLACEHOLDER} />
+      <Cover fallbackCover={IMAGE_PLACEHOLDER.src} />
 
-      <Media at="sm">
+      <Media lessThan="md">
         <header className={styles.header}>
           <section className={styles.avatar}>
-            <Avatar size="xxxlm" src={IMG_PLACEHOLDER} />
+            <Avatar size={76} src={IMAGE_PLACEHOLDER.src} />
           </section>
 
-          <section className={styles.right}>
+          <section className={rightClasses}>
             <div className={placeholderStyles.followButton} />
             <div className={placeholderStyles.moreButton} />
           </section>

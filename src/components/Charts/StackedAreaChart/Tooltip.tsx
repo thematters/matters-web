@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { bisector as d3Bisector, sum as d3Sum } from 'd3-array'
 import { select as d3Select } from 'd3-selection'
 import { useEffect, useRef, useState } from 'react'
@@ -56,11 +58,10 @@ const Tooltip: React.FC<TooltipProps> = ({
       interactive: false,
       allowHTML: true,
     })
-    // @ts-ignore
-    setTooltip(tippyInstance)
+    setTooltip(tippyInstance as any)
   }, [])
 
-  const showTooltip = (event: any) => {
+  const showTooltip = (event: MouseEvent | TouchEvent) => {
     const line = d3Select(lineRef.current)
     const circle = d3Select(circleRef.current)
 
@@ -69,7 +70,7 @@ const Tooltip: React.FC<TooltipProps> = ({
 
     // calculate the offset
     let offsetX = 0
-    if (['touchmove', 'touchstart'].indexOf(event.type) >= 0) {
+    if (event instanceof TouchEvent) {
       const svgRect = svgRef.current.getBoundingClientRect()
       offsetX = event.touches[0].clientX - svgRect.left
     } else {

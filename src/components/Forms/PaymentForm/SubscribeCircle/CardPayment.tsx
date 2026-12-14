@@ -1,17 +1,18 @@
+import { ApolloError } from '@apollo/client'
 import {
   CardElement,
   Elements,
   useElements,
   useStripe,
 } from '@stripe/react-stripe-js'
-import { loadStripe, StripeCardElementChangeEvent } from '@stripe/stripe-js'
+import type { StripeCardElementChangeEvent } from '@stripe/stripe-js'
+import { loadStripe } from '@stripe/stripe-js'
 import _get from 'lodash/get'
-import _pickBy from 'lodash/pickBy'
 import { useContext, useState } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import { STRIPE_ERROR_MESSAGES } from '~/common/enums'
-import { analytics, parseFormSubmitErrors, translate } from '~/common/utils'
+import { analytics, parseFormSubmitErrors } from '~/common/utils'
 import {
   Dialog,
   LanguageContext,
@@ -28,7 +29,7 @@ import {
 
 import StripeCheckout from '../StripeCheckout'
 import { SUBSCRIBE_CIRCLE } from './gql'
-import Head from './Head'
+import ContentHead from './Head'
 import Hint from './Hint'
 import Processing from './Processing'
 
@@ -81,7 +82,9 @@ const BaseCardPayment: React.FC<CardPaymentProps> = ({
 
       setCheckoutError(msg || event.error.message)
     } else if (event.empty) {
-      setCheckoutError(translate({ lang, id: 'required' }))
+      setCheckoutError(
+        intl.formatMessage({ defaultMessage: 'Required', id: 'Seanpx' })
+      )
     } else {
       setCheckoutError('')
     }
@@ -91,7 +94,7 @@ const BaseCardPayment: React.FC<CardPaymentProps> = ({
     setSubmitting(true)
     analytics.trackEvent('click_button', { type: 'subscribe_confirm' })
 
-    let data: SubscribeCircleMutation | undefined
+    let data: SubscribeCircleMutation | null | undefined
 
     try {
       const subscribeResult = await subscribeCircle({
@@ -99,7 +102,7 @@ const BaseCardPayment: React.FC<CardPaymentProps> = ({
       })
       data = subscribeResult.data
     } catch (error) {
-      const [messages, codes] = parseFormSubmitErrors(error as any)
+      const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
       codes.forEach((code) => {
         setCheckoutError(intl.formatMessage(messages[code]))
       })
@@ -136,10 +139,6 @@ const BaseCardPayment: React.FC<CardPaymentProps> = ({
         success: false,
         message: JSON.stringify(result.error),
       })
-
-      import('@sentry/browser').then((Sentry) => {
-        Sentry.captureException(result.error)
-      })
     } else {
       if (result.setupIntent?.status === 'succeeded') {
         analytics.trackEvent('subscribe', { id: circle.id, success: true })
@@ -157,10 +156,15 @@ const BaseCardPayment: React.FC<CardPaymentProps> = ({
 
   return (
     <>
-      <Dialog.Header closeDialog={closeDialog} title="subscribeCircle" />
+      <Dialog.Header
+        closeDialog={closeDialog}
+        title={
+          <FormattedMessage defaultMessage="Subscribe Circle" id="hG2cBH" />
+        }
+      />
 
       <Dialog.Content fixedHeight>
-        <Head circle={circle} />
+        <ContentHead circle={circle} />
 
         <StripeCheckout error={checkoutError} onChange={onCheckoutChange} />
 

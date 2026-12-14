@@ -1,10 +1,9 @@
 .clap {
   &:hover {
-    & .iconLike,
-    & .iconSuperlike {
-      will-change: transform;
-      transition: transform 0.15s ease-in;
+    & .iconLike {
       transform: scale(1) !important;
+      transition: transform 0.15s ease-in;
+      will-change: transform;
     }
 
     & .clapExplode svg {
@@ -13,8 +12,7 @@
   }
 
   &.clapHandZoomIn {
-    & .iconLike,
-    & .iconSuperlike {
+    & .iconLike {
       transform: scale(1.15) !important;
     }
   }

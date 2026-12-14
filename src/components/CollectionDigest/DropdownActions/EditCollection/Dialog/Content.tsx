@@ -11,6 +11,7 @@ import {
   MAX_COLLECTION_DESCRIPTION_LENGTH,
   MAX_COLLECTION_TITLE_LENGTH,
 } from '~/common/enums'
+import { formStorage } from '~/common/utils'
 import {
   CoverUploader,
   Dialog,
@@ -22,7 +23,6 @@ import {
   EditCollectionCollectionFragment,
   PutCollectionMutation,
 } from '~/gql/graphql'
-import { USER_COLLECTIONS } from '~/views/User/Collections/gql'
 
 interface FormProps {
   collection: EditCollectionCollectionFragment
@@ -33,6 +33,10 @@ interface FormValues {
   cover: string | null
   title: string
   description: string
+}
+
+type FormDraft = FormValues & {
+  coverPath?: string | null
 }
 
 const PUT_COLLECTION = gql`
@@ -56,17 +60,30 @@ const EditCollectionDialogContent: React.FC<FormProps> = ({
   collection,
   closeDialog,
 }) => {
+  const intl = useIntl()
   const viewer = useContext(ViewerContext)
+
+  const formId = 'edit-collection-form'
+  const formStorageKey = formStorage.genKey({ authorId: viewer.id, formId })
+  const formDraft = formStorage.get<FormDraft>(formStorageKey, 'session')
 
   const [update] = useMutation<PutCollectionMutation>(
     PUT_COLLECTION,
-    undefined,
+    {
+      update: (cache) => {
+        cache.evict({
+          id: cache.identify(viewer),
+          fieldName: 'collections',
+        })
+        cache.gc()
+      },
+      onQueryUpdated(observableQuery) {
+        return observableQuery.refetch()
+      },
+    },
     { showToast: false }
   )
 
-  const formId = 'edit-collection-form'
-
-  const intl = useIntl()
   const validateTitle = (value: string) => {
     if (!value) {
       return intl.formatMessage({
@@ -87,9 +104,9 @@ const EditCollectionDialogContent: React.FC<FormProps> = ({
     setFieldValue,
   } = useFormik<FormValues>({
     initialValues: {
-      cover: UNCHANGED_FIELD,
-      title: collection.title || '',
-      description: collection.description || '',
+      cover: formDraft?.cover || UNCHANGED_FIELD,
+      title: formDraft?.title || collection.title || '',
+      description: formDraft?.description || collection.description || '',
     },
     validateOnBlur: false,
     validateOnChange: false,
@@ -97,10 +114,7 @@ const EditCollectionDialogContent: React.FC<FormProps> = ({
       _pickBy({
         displayName: validateTitle(title),
       }),
-    onSubmit: async (
-      { cover, title, description },
-      { setSubmitting, setFieldError }
-    ) => {
+    onSubmit: async ({ cover, title, description }, { setSubmitting }) => {
       try {
         await update({
           variables: {
@@ -111,16 +125,14 @@ const EditCollectionDialogContent: React.FC<FormProps> = ({
               description,
             },
           },
-          refetchQueries: [
-            {
-              query: USER_COLLECTIONS,
-              variables: { userName: viewer.userName },
-            },
-          ],
         })
+
+        // clear draft
+        formStorage.remove(formStorageKey, 'session')
+
         setSubmitting(false)
         closeDialog()
-      } catch (error) {
+      } catch {
         setSubmitting(false)
       }
     },
@@ -132,16 +144,30 @@ const EditCollectionDialogContent: React.FC<FormProps> = ({
       <CoverUploader
         assetType={ASSET_TYPE.collectionCover}
         entityId={collection.id}
-        cover={collection.cover}
+        cover={formDraft?.coverPath || collection.cover}
         fallbackCover={IMAGE_COVER.src}
         entityType={ENTITY_TYPE.collection}
         inEditor
-        onUploaded={(assetId) => setFieldValue('cover', assetId)}
+        onUploaded={(assetId, path) => {
+          setFieldValue('cover', assetId)
+          formStorage.set<FormDraft>(
+            formStorageKey,
+            { ...values, cover: assetId, coverPath: path },
+            'session'
+          )
+        }}
         onUploadStart={() => setCoverLoading(true)}
         onUploadEnd={() => setCoverLoading(false)}
+        onReset={() => {
+          setFieldValue('cover', null)
+          formStorage.set<FormDraft>(
+            formStorageKey,
+            { ...values, cover: null, coverPath: null },
+            'session'
+          )
+        }}
         type="collection"
         bookTitle={values.title}
-        bookArticleCount={collection.articles.totalCount}
       />
 
       <Form.Input
@@ -157,7 +183,14 @@ const EditCollectionDialogContent: React.FC<FormProps> = ({
         error={touched.title && errors.title}
         hintAlign={touched.title && errors.title ? 'left' : 'right'}
         onBlur={handleBlur}
-        onChange={handleChange}
+        onChange={(e) => {
+          handleChange(e)
+          formStorage.set<FormDraft>(
+            formStorageKey,
+            { ...values, title: e.target.value },
+            'session'
+          )
+        }}
         maxLength={MAX_COLLECTION_TITLE_LENGTH}
         spacingTop="loose"
         spacingBottom="base"
@@ -175,7 +208,14 @@ const EditCollectionDialogContent: React.FC<FormProps> = ({
         error={touched.description && errors.description}
         hintAlign={touched.description && errors.description ? 'left' : 'right'}
         onBlur={handleBlur}
-        onChange={handleChange}
+        onChange={(e) => {
+          handleChange(e)
+          formStorage.set<FormDraft>(
+            formStorageKey,
+            { ...values, description: e.target.value },
+            'session'
+          )
+        }}
       />
     </Form>
   )

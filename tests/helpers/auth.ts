@@ -3,6 +3,7 @@ import { Page } from '@playwright/test'
 import { TEST_ID } from '~/common/enums'
 
 import { waitForAPIResponse } from './api'
+import { sleep } from './utils'
 
 export type User = {
   email: string
@@ -39,9 +40,7 @@ export const login = async ({
   waitForNavigation?: boolean
 }) => {
   if (!fillMode) {
-    target = encodeURIComponent(
-      `${process.env.PLAYWRIGHT_TEST_BASE_URL}${target}`
-    )
+    target = encodeURIComponent(`${target}`)
     await page.goto(`/login?target=${target}`, { waitUntil: 'networkidle' })
   }
 
@@ -65,14 +64,15 @@ export const login = async ({
 
 export const logout = async ({ page }: { page: Page }) => {
   // Click "My Page" button
-  await page.getByTestId(TEST_ID.SIDE_NAV_MY_PAGE).click()
+  await page.getByTestId(TEST_ID.GLOBAL_NAV_MY_PAGE).click()
 
   // Click "Log Out" button
-  // Promise.all prevents a race condition between clicking and waiting.
-  await Promise.all([
-    // Still need to wait for navigation if navigation happens to the same url
-    // https://github.com/microsoft/playwright/issues/20853
-    page.waitForNavigation(),
-    page.getByRole('menuitem', { name: 'Log Out' }).click(),
+  await page.getByRole('menuitem', { name: 'Log Out' }).click()
+
+  await Promise.race([
+    page.getByRole('link', { name: 'Enter' }).isVisible(),
+    page.getByRole('button', { name: 'Enter' }).isVisible(),
   ])
+
+  await sleep(3000)
 }

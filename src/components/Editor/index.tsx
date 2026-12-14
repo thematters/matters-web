@@ -1,23 +1,40 @@
+import type { FetchResult } from '@apollo/client'
+
 import {
   ArticleDigestDropdownArticleFragment,
+  CollectionDigestCollectionPublicFragment,
   DigestTagFragment,
+  SetDraftCollectionsMutation,
+  SetDraftConnectionsMutation,
+  SetDraftTagsMutation,
 } from '~/gql/graphql'
 
+export * from './MoreSettings'
 export * from './SetCover'
-export * from './ToggleAccess'
 export * from './ToggleResponse'
 
-export type SetCollectionProps = {
-  collection: ArticleDigestDropdownArticleFragment[]
-  editCollection: (
+export type SetConnectionsProps = {
+  connections: ArticleDigestDropdownArticleFragment[]
+  editConnections: (
     articles: ArticleDigestDropdownArticleFragment[]
-  ) => Promise<any>
-  collectionSaving?: boolean
+  ) => Promise<FetchResult<SetDraftConnectionsMutation> | void | unknown>
+  connectionsSaving?: boolean
+  nodeExclude?: string
+}
+
+export type SetCollectionsProps = {
+  collections: CollectionDigestCollectionPublicFragment[]
+  editCollections: (
+    collections: string[]
+  ) => Promise<FetchResult<SetDraftCollectionsMutation> | void | unknown>
+  collectionsSaving?: boolean
 }
 
 export type SetTagsProps = {
   tags: DigestTagFragment[]
-  editTags: (tag: DigestTagFragment[]) => Promise<any>
+  editTags: (
+    tag: DigestTagFragment[]
+  ) => Promise<FetchResult<SetDraftTagsMutation> | void | unknown>
   tagsSaving: boolean
 }
 
@@ -30,4 +47,9 @@ export type SetPublishISCNProps = {
 export type SetResponseProps = {
   canComment: boolean | null
   toggleComment: (canComment: boolean) => void
+}
+
+export type SetVersionDescriptionProps = {
+  versionDescription: string
+  editVersionDescription: (description: string) => void
 }

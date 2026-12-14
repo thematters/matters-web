@@ -15,7 +15,7 @@ const REMOVE_ARTICLE_COLLECTION = gql`
   }
 `
 
-interface RemoveArticleCollectionDialogProps {
+export interface RemoveArticleCollectionDialogProps {
   collectionId: string
   articleId: string
   articleTitle: string
@@ -34,15 +34,6 @@ const BaseRemoveArticleCollectionDialog = ({
     REMOVE_ARTICLE_COLLECTION,
     {
       variables: { collection: collectionId, article: articleId },
-    }
-  )
-
-  if (!collectionId || !articleId || !articleTitle) {
-    return <></>
-  }
-
-  const onRemove = async () => {
-    await remove({
       update(cache) {
         updateUserCollectionDetail({
           cache,
@@ -51,9 +42,17 @@ const BaseRemoveArticleCollectionDialog = ({
           type: 'delete',
         })
       },
-    })
+    }
+  )
 
-    toast.success({
+  if (!collectionId || !articleId || !articleTitle) {
+    return <></>
+  }
+
+  const onRemove = async () => {
+    await remove()
+
+    toast.info({
       message: (
         <FormattedMessage
           defaultMessage="Successfully removed"
@@ -79,18 +78,20 @@ const BaseRemoveArticleCollectionDialog = ({
           }
         />
 
-        <Dialog.Message>
-          <p>
-            <FormattedMessage
-              defaultMessage="Are you sure you want to remove ‘{article}’ from this collection?"
-              id="+cS08C"
-              values={{
-                article: <span className="u-highlight">{articleTitle}</span>,
-              }}
-              description="src/components/Dialogs/RemoveArticleCollectionDialog/index.tsx"
-            />
-          </p>
-        </Dialog.Message>
+        <Dialog.Content>
+          <Dialog.Content.Message>
+            <p>
+              <FormattedMessage
+                defaultMessage="Are you sure you want to remove ‘{article}’ from this collection?"
+                id="+cS08C"
+                values={{
+                  article: <span className="u-highlight">{articleTitle}</span>,
+                }}
+                description="src/components/Dialogs/RemoveArticleCollectionDialog/index.tsx"
+              />
+            </p>
+          </Dialog.Content.Message>
+        </Dialog.Content>
 
         <Dialog.Footer
           closeDialog={closeDialog}

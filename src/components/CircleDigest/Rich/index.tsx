@@ -1,14 +1,10 @@
 import classNames from 'classnames'
+import Link from 'next/link'
 import React from 'react'
 
-import { capitalizeFirstLetter, toPath } from '~/common/utils'
-import {
-  Card,
-  CardProps,
-  CircleAvatar,
-  CircleAvatarSize,
-  LinkWrapper,
-} from '~/components'
+import { TEST_ID } from '~/common/enums'
+import { toPath } from '~/common/utils'
+import { Card, CardProps, CircleAvatar, CircleAvatarSize } from '~/components'
 import { UserDigest } from '~/components/UserDigest'
 import {
   DigestRichCirclePrivateFragment,
@@ -31,15 +27,15 @@ export type CircleDigestRichProps = {
   circle: DigestRichCirclePublicFragment &
     Partial<DigestRichCirclePrivateFragment>
   avatarSize?: CircleAvatarSize
-  textSize?: 'mdS' | 'xm'
+  textSize?: 15 | 18
 } & CircleDigestRichControls &
   CardProps
 
 const Rich = ({
   circle,
 
-  avatarSize = 'xxl',
-  textSize = 'xm',
+  avatarSize = 56,
+  textSize = 18,
 
   hasOwner = true,
   hasFooter,
@@ -62,14 +58,16 @@ const Rich = ({
   })
   const titleClasses = classNames({
     [styles.title]: true,
-    [styles[`textSize${capitalizeFirstLetter(textSize)}`]]: !!textSize,
+    [styles[`text${textSize}`]]: !!textSize,
   })
 
   return (
     <Card
       href={disabled ? undefined : path.href}
-      spacing={['base', 'base']}
+      spacing={[16, 16]}
       {...cardProps}
+      onClick={disabled ? undefined : cardProps.onClick}
+      testId={TEST_ID.DIGEST_CIRCLE_RICH}
     >
       <section className={containerClasses}>
         <section className={styles.content}>
@@ -77,20 +75,24 @@ const Rich = ({
 
           <header className={styles.header}>
             <h3 className={titleClasses}>
-              <LinkWrapper
-                {...path}
-                textActiveColor="green"
-                disabled={disabled}
-              >
-                {displayName}
-              </LinkWrapper>
+              {disabled ? (
+                displayName
+              ) : (
+                <Link
+                  {...path}
+                  className={!disabled ? 'u-link-active-green' : undefined}
+                  data-test-id={TEST_ID.DIGEST_CIRCLE_DISPLAY_NAME}
+                >
+                  {displayName}
+                </Link>
+              )}
             </h3>
 
             {hasOwner && (
               <UserDigest.Mini
                 user={owner}
-                avatarSize="sm"
-                textSize="sm"
+                avatarSize={20}
+                textSize={14}
                 nameColor="greyDarker"
                 hasAvatar
                 hasDisplayName

@@ -1,40 +1,42 @@
-import { VisuallyHidden } from '@reach/visually-hidden'
 import classNames from 'classnames'
 import _omit from 'lodash/omit'
-import { useContext, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { useVisuallyHidden } from 'react-aria'
+import { FormattedMessage, useIntl } from 'react-intl'
 
+import IconCamera from '@/public/static/icons/24px/camera.svg'
 import {
   ACCEPTED_UPLOAD_IMAGE_TYPES,
   ASSET_TYPE,
   ENTITY_TYPE,
 } from '~/common/enums'
-import { translate, validateImage } from '~/common/utils'
+import { validateImage } from '~/common/utils'
 import {
   Avatar,
   AvatarProps,
   CircleAvatar,
   CircleAvatarProps,
-  IconCamera24,
-  LanguageContext,
-  Spinner,
+  Icon,
+  SpinnerBlock,
   toast,
-  Translate,
   useDirectImageUpload,
   useMutation,
 } from '~/components'
 import {
   DIRECT_IMAGE_UPLOAD,
   DIRECT_IMAGE_UPLOAD_DONE,
+  SINGLE_FILE_UPLOAD,
 } from '~/components/GQL/mutations/uploadFile'
 import {
   DirectImageUploadDoneMutation,
   DirectImageUploadMutation,
+  SingleFileUploadMutation,
 } from '~/gql/graphql'
 
 import styles from './styles.module.css'
 
 export type AvatarUploaderProps = {
-  onUploaded: (assetId: string) => void
+  onUploaded: (assetId: string, path: string) => void
   onUploadStart: () => void
   onUploadEnd: () => void
   hasBorder?: boolean
@@ -54,7 +56,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
 
   ...avatarProps
 }) => {
-  const { lang } = useContext(LanguageContext)
+  const intl = useIntl()
 
   const [upload, { loading }] = useMutation<DirectImageUploadMutation>(
     DIRECT_IMAGE_UPLOAD,
@@ -66,14 +68,30 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
     undefined,
     { showToast: false }
   )
+  const [singleFileUpload, { loading: singleUploading }] =
+    useMutation<SingleFileUploadMutation>(SINGLE_FILE_UPLOAD, undefined, {
+      showToast: false,
+    })
   const { upload: uploadImage, uploading } = useDirectImageUpload()
 
   const [avatar, setAvatar] = useState<string | undefined | null>(
     avatarProps.src
   )
 
+  const [localSrc, setLocalSrc] = useState<string | undefined>(undefined)
+
   const acceptTypes = ACCEPTED_UPLOAD_IMAGE_TYPES.join(',')
-  const fieldId = 'avatar-upload-form'
+  const fieldId = useId()
+
+  const { visuallyHiddenProps } = useVisuallyHidden()
+
+  useEffect(() => {
+    return () => {
+      if (localSrc) {
+        URL.revokeObjectURL(localSrc)
+      }
+    }
+  }, [])
 
   const handleChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     event.stopPropagation()
@@ -85,8 +103,8 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
     const file = event.target.files[0]
     event.target.value = ''
 
-    const isValidImage = await validateImage(file)
-    if (!isValidImage) {
+    const mime = await validateImage(file, true)
+    if (!mime) {
       return
     }
 
@@ -95,36 +113,77 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
         onUploadStart()
       }
 
+      if (localSrc) {
+        URL.revokeObjectURL(localSrc)
+      }
+
+      setLocalSrc(URL.createObjectURL(file))
+
       const variables = {
         input: {
           file,
           type: isCircle ? ASSET_TYPE.circleAvatar : ASSET_TYPE.avatar,
           entityType: isCircle ? ENTITY_TYPE.circle : ENTITY_TYPE.user,
           entityId,
+          mime,
         },
       }
-      const { data } = await upload({ variables })
-      const { id: assetId, path, uploadURL } = data?.directImageUpload || {}
+      const tryDirectUpload = async () => {
+        const { data } = await upload({
+          variables: _omit(variables, ['input.file']),
+        })
+        const { id: assetId, path, uploadURL } = data?.directImageUpload || {}
 
-      if (assetId && path && uploadURL) {
-        await uploadImage({ uploadURL, file })
+        if (assetId && path && uploadURL) {
+          await uploadImage({ uploadURL, file })
 
-        // (async) mark asset draft as false
-        directImageUploadDone({
-          variables: {
-            ..._omit(variables.input, ['file']),
-            draft: false,
-            url: path,
-          },
-        }).catch(console.error)
+          // (async) mark asset draft as false
+          directImageUploadDone({
+            variables: {
+              ..._omit(variables.input, ['file']),
+              draft: false,
+              url: path,
+            },
+          }).catch(console.error)
 
-        setAvatar(path)
-        onUploaded(assetId)
-      } else {
-        throw new Error()
+          setAvatar(path)
+          onUploaded(assetId, path)
+        } else {
+          throw new Error('directImageUpload failed')
+        }
       }
-    } catch (e) {
-      toast.error({ message: <Translate id="failureUploadImage" /> })
+
+      const trySingleUpload = async () => {
+        const result = await singleFileUpload({
+          variables: { input: _omit(variables.input, ['mime']) },
+        })
+        const { id: assetId, path } = result?.data?.singleFileUpload || {}
+
+        if (assetId && path) {
+          setAvatar(path)
+          onUploaded(assetId, path)
+        } else {
+          throw new Error('singleFileUpload failed')
+        }
+      }
+
+      try {
+        await tryDirectUpload()
+      } catch (directUploadError) {
+        console.error(directUploadError)
+
+        // fall back to server-side upload when direct upload fails
+        await trySingleUpload()
+      }
+    } catch {
+      toast.error({
+        message: (
+          <FormattedMessage
+            defaultMessage="Failed to upload, please try again."
+            id="qfi4cg"
+          />
+        ),
+      })
     }
 
     if (onUploadEnd) {
@@ -141,33 +200,34 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
 
   return (
     <label className={labelClasses} htmlFor={fieldId}>
-      {!isCircle && <Avatar size="xxxl" {...avatarProps} src={avatar} />}
-      {isCircle && <CircleAvatar size="xxxl" {...avatarProps} src={avatar} />}
+      {!isCircle && (
+        <Avatar size={72} {...avatarProps} src={localSrc || avatar} />
+      )}
+      {isCircle && (
+        <CircleAvatar size={72} {...avatarProps} src={localSrc || avatar} />
+      )}
 
       <div className={styles.mask}>
-        {loading || uploading ? (
-          <Spinner />
+        {loading || uploading || singleUploading ? (
+          <SpinnerBlock />
         ) : (
-          <IconCamera24 color="white" size="lg" />
+          <Icon icon={IconCamera} color="white" size={32} />
         )}
       </div>
 
-      <VisuallyHidden>
-        <input
-          id={fieldId}
-          type="file"
-          name="file"
-          aria-label={translate({
-            zh_hant: '上傳頭像',
-            zh_hans: '上传头像',
-            en: 'Upload avatar',
-            lang,
-          })}
-          accept={acceptTypes}
-          multiple={false}
-          onChange={handleChange}
-        />
-      </VisuallyHidden>
+      <input
+        id={fieldId}
+        type="file"
+        name="file"
+        aria-label={intl.formatMessage({
+          defaultMessage: 'Upload avatar',
+          id: 'mqa6CF',
+        })}
+        accept={acceptTypes}
+        multiple={false}
+        onChange={handleChange}
+        {...visuallyHiddenProps}
+      />
     </label>
   )
 }

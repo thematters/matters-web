@@ -1,4 +1,4 @@
-import { forwardRef } from 'react'
+import { forwardRef, useId } from 'react'
 
 import Field, { FieldProps } from '../Field'
 import styles from './styles.module.css'
@@ -27,7 +27,7 @@ type AmountInputProps = {
     HTMLInputElement
   >
 
-const AmountInput = forwardRef(
+const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(
   (
     {
       name,
@@ -45,11 +45,11 @@ const AmountInput = forwardRef(
       spacingBottom,
 
       ...inputProps
-    }: AmountInputProps,
-    ref: any
+    },
+    ref
   ) => {
-    const fieldId = `field-${name}`
-    const fieldMsgId = `field-msg-${name}`
+    const fieldId = useId()
+    const fieldMsgId = `${fieldId}-msg`
 
     return (
       <Field spacingTop={spacingTop} spacingBottom={spacingBottom}>

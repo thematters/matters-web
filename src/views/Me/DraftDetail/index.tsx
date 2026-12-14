@@ -1,97 +1,110 @@
-import { useQuery } from '@apollo/react-hooks'
+import { ApolloError } from '@apollo/client'
 import _omit from 'lodash/omit'
 import dynamic from 'next/dynamic'
-import { useState } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { useIntl } from 'react-intl'
 
 import {
   ASSET_TYPE,
+  BREAKPOINTS,
   ENTITY_TYPE,
+  ERROR_CODES,
   MAX_ARTICLE_CONTENT_LENGTH,
+  PATHS,
+  STORAGE_KEY_EDITOR_OPTION_DRAWER,
 } from '~/common/enums'
-import { stripHtml } from '~/common/utils'
 import {
-  EmptyLayout,
+  containsFigureTag,
+  parseFormSubmitErrors,
+  storage,
+  stripHtml,
+} from '~/common/utils'
+import {
+  DraftDetailStateContext,
+  DraftDetailStateProvider,
+  DrawerProvider,
   Head,
   Layout,
   Media,
-  Spinner,
-  Throw404,
-  toast,
-  useCreateDraft,
+  SpinnerBlock,
   useDirectImageUpload,
+  useMediaQuery,
   useRoute,
   useUnloadConfirm,
 } from '~/components'
-import { QueryError, useMutation } from '~/components/GQL'
+import { useMutation } from '~/components/GQL'
 import {
   DIRECT_IMAGE_UPLOAD,
   DIRECT_IMAGE_UPLOAD_DONE,
   SINGLE_FILE_UPLOAD,
 } from '~/components/GQL/mutations/uploadFile'
 import {
-  ArticleAccessType,
-  ArticleLicenseType,
   DirectImageUploadDoneMutation,
   DirectImageUploadMutation,
-  DraftDetailCirclesQueryQuery,
-  DraftDetailQueryQuery,
-  PublishState as PublishStateType,
   SetDraftContentMutation,
   SingleFileUploadMutation,
 } from '~/gql/graphql'
 
-import BottomBar from './BottomBar'
-import { DRAFT_DETAIL, DRAFT_DETAIL_CIRCLES, SET_CONTENT } from './gql'
+import { DraftLoadingStates } from './DraftLoadingStates'
+import { SET_CONTENT } from './gql'
+import { useDraftDetail } from './hooks'
+import { OptionButton } from './OptionButton'
+import PublishButton from './PublishButton'
 import PublishState from './PublishState'
 import SaveStatus from './SaveStatus'
-import SettingsButton from './SettingsButton'
-import Sidebar from './Sidebar'
+import styles from './styles.module.css'
 
 const Editor = dynamic(
   () => import('~/components/Editor/Article').then((mod) => mod.ArticleEditor),
   {
     ssr: false,
-    loading: Spinner,
+    loading: () => <SpinnerBlock />,
   }
 )
 
-const EMPTY_DRAFT: DraftDetailQueryQuery['node'] = {
-  id: '',
-  title: '',
-  publishState: PublishStateType.Unpublished,
-  content: '',
-  summary: '',
-  summaryCustomized: false,
-  __typename: 'Draft',
-  article: null,
-  cover: null,
-  assets: [],
-  tags: null,
-  collection: {
-    edges: null,
-    __typename: 'ArticleConnection',
-  },
-  access: {
-    type: ArticleAccessType.Public,
-    circle: null,
-    __typename: 'DraftAccess',
-  },
-  license: ArticleLicenseType.Cc_0,
-  requestForDonation: null,
-  replyToDonator: null,
-  sensitiveByAuthor: false,
-  iscnPublish: null,
-  canComment: true,
-}
+const DynamicOptionDrawer = dynamic(
+  () => import('./OptionDrawer').then((mod) => mod.OptionDrawer),
+  {
+    ssr: false,
+  }
+)
 
-const DraftDetail = () => {
-  const { getQuery } = useRoute()
-  const id = getQuery('draftId')
-  const isInNew = id === 'new'
+const BaseDraftDetail = () => {
+  const intl = useIntl()
+  const { router, getQuery } = useRoute()
 
-  const [initNew] = useState(isInNew)
-  const { createDraft } = useCreateDraft()
+  const { addRequest, createDraft, isNewDraft, getDraftUpdatedAt } = useContext(
+    DraftDetailStateContext
+  )
+
+  // Add draftId ref to avoid closure issues
+  const initialDraftId = (() => {
+    const urlDraftId = getQuery('draftId')
+    return urlDraftId === 'new' ? undefined : urlDraftId
+  })()
+  const currentDraftIdRef = useRef<string | undefined>(initialDraftId)
+
+  useEffect(() => {
+    const urlDraftId = getQuery('draftId')
+    const draftId = urlDraftId === 'new' ? undefined : urlDraftId
+
+    // Only update if URL actually changed
+    if (draftId !== currentDraftIdRef.current) {
+      currentDraftIdRef.current = draftId
+    }
+  }, [getQuery('draftId')])
+
+  const {
+    draft,
+    viewerData,
+    ownCircles,
+    ownCollections,
+    appliedCampaigns,
+    loading,
+    error,
+    loadMoreCollections,
+  } = useDraftDetail()
+
   const [setContent] = useMutation<SetDraftContentMutation>(SET_CONTENT)
   const [singleFileUpload] =
     useMutation<SingleFileUploadMutation>(SINGLE_FILE_UPLOAD)
@@ -107,88 +120,110 @@ const DraftDetail = () => {
   const [saveStatus, setSaveStatus] = useState<
     'saved' | 'saving' | 'saveFailed'
   >()
-  const [hasValidSummary, setHasValidSummary] = useState<boolean>(true)
 
-  const { data, loading, error } = useQuery<DraftDetailQueryQuery>(
-    DRAFT_DETAIL,
-    {
-      variables: { id },
-      fetchPolicy: 'network-only',
-      skip: isInNew,
-    }
+  const [contentLength, setContentLength] = useState(0)
+  const isOverLength = contentLength > MAX_ARTICLE_CONTENT_LENGTH
+
+  // Init state of option drawer
+  const isSmUp = useMediaQuery(`(min-width: ${BREAKPOINTS.MD}px)`)
+  const optionDrawerStorage = storage.get(STORAGE_KEY_EDITOR_OPTION_DRAWER) as
+    | boolean
+    | null
+  const optionDrawerInitState =
+    isSmUp &&
+    (typeof optionDrawerStorage !== 'boolean' ? true : optionDrawerStorage)
+  const [isOpenOptionDrawer, setIsOpenOptionDrawer] = useState(
+    optionDrawerInitState
   )
-  const { data: circleData, loading: circleLoading } =
-    useQuery<DraftDetailCirclesQueryQuery>(DRAFT_DETAIL_CIRCLES, {
-      fetchPolicy: 'network-only',
+  const toggleOptionDrawer = () => {
+    setIsOpenOptionDrawer((prevState) => {
+      storage.set(STORAGE_KEY_EDITOR_OPTION_DRAWER, !prevState)
+      return !prevState
     })
-
-  const draft = (data?.node?.__typename === 'Draft' && data.node) || EMPTY_DRAFT
-  const ownCircles = circleData?.viewer?.ownCircles || undefined
-
-  useUnloadConfirm({ block: saveStatus === 'saving' && !isInNew })
-
-  if ((loading && !initNew) || circleLoading) {
-    return (
-      <EmptyLayout>
-        <Spinner />
-      </EmptyLayout>
-    )
   }
 
-  if (error) {
-    return (
-      <EmptyLayout>
-        <QueryError error={error} />
-      </EmptyLayout>
-    )
-  }
-
-  if (!draft && !isInNew) {
-    return (
-      <EmptyLayout>
-        <Throw404 />
-      </EmptyLayout>
-    )
-  }
+  useUnloadConfirm({ block: saveStatus === 'saving' && !isNewDraft() })
 
   const hasContent =
-    draft?.content && stripHtml(draft.content).trim().length > 0
+    draft?.content &&
+    (stripHtml(draft.content).length > 0 || containsFigureTag(draft.content))
   const hasTitle = draft?.title && draft.title.length > 0
   const isUnpublished = draft?.publishState === 'unpublished'
   const publishable = !!(
-    id &&
+    currentDraftIdRef.current &&
     isUnpublished &&
     hasContent &&
     hasTitle &&
-    hasValidSummary
+    !isOverLength &&
+    (!saveStatus || saveStatus === 'saved')
   )
 
   const upload = async (input: {
-    [key: string]: any
+    [key: string]: string | File
   }): Promise<{ id: string; path: string }> => {
     const isImage = input.type !== ASSET_TYPE.embedaudio
+
+    let draftId = currentDraftIdRef.current
+
+    // if ref is empty, try to get the latest draftId from URL
+    if (!draftId) {
+      const urlDraftId = getQuery('draftId')
+      draftId = urlDraftId === 'new' ? undefined : urlDraftId
+
+      if (draftId) {
+        currentDraftIdRef.current = draftId
+      }
+    }
+
+    // create draft first if not exist
+    if (!draftId) {
+      draftId = await createDraft({
+        onCreate: (newDraftId) => {
+          currentDraftIdRef.current = newDraftId
+        },
+      })
+      if (!draftId) {
+        throw new Error('Failed to create draft')
+      }
+    }
+
+    setSaveStatus('saving')
+
     const variables = {
       input: {
         type: ASSET_TYPE.embed,
         entityType: ENTITY_TYPE.draft,
-        entityId: draft && draft.id,
+        entityId: draftId,
         ...input,
       },
     }
 
-    // feature flag
-    const isForceSingleFileUpload = !!getQuery('single-file-upload')
+    const trySingleUpload = async () => {
+      const result = await singleFileUpload({
+        variables: _omit(variables, ['input.mime']),
+      })
+      const { id: assetId, path } = result?.data?.singleFileUpload || {}
 
-    // upload via directImageUpload
-    if (isImage && !isForceSingleFileUpload) {
-      const result = await directImageUpload({ variables })
+      if (assetId && path) {
+        setSaveStatus('saved')
+        return { id: assetId, path }
+      } else {
+        setSaveStatus('saveFailed')
+        throw new Error('upload not successful')
+      }
+    }
+
+    const tryDirectUpload = async () => {
+      const result = await directImageUpload({
+        variables: _omit(variables, ['input.file']),
+      })
       const {
         id: assetId,
         path,
         uploadURL,
       } = result?.data?.directImageUpload || {}
 
-      if (assetId && path && uploadURL) {
+      if (assetId && path && uploadURL && input.file instanceof File) {
         try {
           await uploadImage({ uploadURL, file: input.file })
         } catch (error) {
@@ -205,128 +240,189 @@ const DraftDetail = () => {
           },
         }).catch(console.error)
 
+        setSaveStatus('saved')
         return { id: assetId, path }
       } else {
+        setSaveStatus('saveFailed')
         throw new Error('upload not successful')
+      }
+    }
+
+    // upload via directImageUpload
+    if (isImage) {
+      try {
+        return await tryDirectUpload()
+      } catch {
+        return await trySingleUpload()
       }
     }
     // upload via singleFileUpload
     else {
-      const result = await singleFileUpload({ variables })
-      const { id: assetId, path } = result?.data?.singleFileUpload || {}
-
-      if (assetId && path) {
-        return { id: assetId, path }
-      } else {
-        throw new Error('upload not successful')
-      }
+      return await trySingleUpload()
     }
   }
 
-  const update = async (newDraft: {
-    title?: string | null
-    content?: string | null
-    cover?: string | null
-    summary?: string | null
-  }) => {
+  const update = async (
+    newDraft: {
+      title?: string | null
+      content?: string | null
+      cover?: string | null
+      summary?: string | null
+    },
+    forceUpdate?: boolean
+  ) => {
     const isEmpty = Object.values(newDraft).every((x) => x === '')
-    if (isInNew && isEmpty) {
+    if (isNewDraft() && isEmpty) {
+      return
+    }
+
+    if (draft?.publishState === 'published') {
+      return
+    }
+
+    // check content length
+    const len = stripHtml(newDraft.content || '').length
+    setContentLength(len)
+    if (len > MAX_ARTICLE_CONTENT_LENGTH) {
       return
     }
 
     try {
-      if (draft?.publishState === 'published') {
-        return
-      }
-
-      // check content length
-      const contentCount = newDraft.content?.length || 0
-      if (contentCount > MAX_ARTICLE_CONTENT_LENGTH) {
-        toast.error({
-          message: (
-            <FormattedMessage
-              defaultMessage={`Content length exceeds limit ({length}/{limit})`}
-              id="VefaFQ"
-              values={{
-                length: contentCount,
-                limit: MAX_ARTICLE_CONTENT_LENGTH,
-              }}
-            />
-          ),
-        })
-        return
-      }
-
       setSaveStatus('saving')
 
-      if (draft?.id) {
-        await setContent({ variables: { id: draft.id, ...newDraft } })
-      } else {
-        await createDraft({
-          onCreate: async (draftId: string) => {
-            await setContent({ variables: { id: draftId, ...newDraft } })
+      let draftId = currentDraftIdRef.current
+      if (!draftId) {
+        draftId = await createDraft({
+          onCreate: (newDraftId) => {
+            currentDraftIdRef.current = newDraftId
           },
         })
+        if (!draftId) {
+          throw new Error('Failed to create draft')
+        }
       }
+
+      await setContent({
+        variables: {
+          id: draftId,
+          ...newDraft,
+          lastUpdatedAt: forceUpdate ? undefined : getDraftUpdatedAt(),
+        },
+      })
 
       setSaveStatus('saved')
-
-      if (newDraft.summary && !hasValidSummary) {
-        setHasValidSummary(true)
-      }
     } catch (error) {
       setSaveStatus('saveFailed')
 
-      if (newDraft.summary && hasValidSummary) {
-        setHasValidSummary(false)
-      }
+      setTimeout(() => {
+        const [, codes] = parseFormSubmitErrors(error as ApolloError)
+        codes.forEach((code) => {
+          if (code.includes(ERROR_CODES.DRAFT_VERSION_CONFLICT)) {
+            const confirmResult = window.confirm(
+              intl.formatMessage({
+                defaultMessage:
+                  'The draft has been updated on another device or tab. Click OK to continue editing and overwrite this version.',
+                id: 'kEfk9g',
+              })
+            )
+
+            if (confirmResult) {
+              update(newDraft, true)
+            } else {
+              router.push(PATHS.ME_DRAFTS)
+            }
+          }
+        })
+      })
     }
   }
 
   return (
-    <Layout.Main
-      aside={
-        <Media greaterThanOrEqual="lg">
-          <Sidebar draft={draft} ownCircles={ownCircles} />
-        </Media>
-      }
-      inEditor
+    <DraftLoadingStates
+      loading={loading}
+      error={error}
+      draft={draft}
+      isNewDraft={isNewDraft}
     >
-      <Layout.Header
-        mode="compact"
-        right={
+      <Layout
+        header={
           <>
-            <SaveStatus status={saveStatus} />
-            {draft && (
-              <SettingsButton
-                draft={draft}
-                ownCircles={ownCircles}
-                publishable={!!publishable}
-              />
-            )}
+            <section className={styles.header}>
+              <SaveStatus status={saveStatus} />
+
+              <section className={styles.headerRight}>
+                {isOverLength && (
+                  <span className={styles.count}>
+                    {contentLength} / {MAX_ARTICLE_CONTENT_LENGTH}
+                  </span>
+                )}
+
+                <OptionButton onClick={toggleOptionDrawer} />
+
+                {draft && (
+                  <PublishButton
+                    draft={draft}
+                    campaigns={appliedCampaigns}
+                    ownCircles={ownCircles}
+                    publishable={!!publishable}
+                  />
+                )}
+              </section>
+            </section>
           </>
         }
-      />
+      >
+        <Head
+          noSuffix
+          title={
+            draft?.title
+              ? intl.formatMessage(
+                  {
+                    defaultMessage: 'Draft - {title}',
+                    id: 'gvTltk',
+                  },
+                  { title: draft?.title }
+                )
+              : intl.formatMessage({
+                  defaultMessage: 'Draft - Untitled',
+                  id: 'qcAuPU',
+                })
+          }
+        />
+        <PublishState draft={draft} />
+        <Layout.Main>
+          <section className={styles.editor}>
+            <Editor
+              draft={draft}
+              update={async (props) => addRequest(() => update(props))}
+              upload={async (props) => addRequest(() => upload(props))}
+            />
+          </section>
 
-      <Head
-        title={{
-          zh_hant: `[草稿] ${draft.title}`,
-          zh_hans: `[草稿] ${draft.title}`,
-          en: `[Draft] ${draft.title}`,
-        }}
-      />
-
-      <PublishState draft={draft} />
-
-      <Layout.Main.Spacing>
-        <Editor draft={draft} update={update} upload={upload} />
-      </Layout.Main.Spacing>
-
-      <Media lessThan="lg">
-        <BottomBar draft={draft} ownCircles={ownCircles} />
-      </Media>
-    </Layout.Main>
+          <Media greaterThan="sm">
+            <DynamicOptionDrawer
+              isOpen={isOpenOptionDrawer}
+              toggleDrawer={toggleOptionDrawer}
+              draft={draft}
+              draftViewer={viewerData}
+              campaigns={appliedCampaigns}
+              ownCircles={ownCircles}
+              ownCollections={ownCollections}
+              loadMoreCollections={loadMoreCollections}
+            />
+          </Media>
+        </Layout.Main>
+      </Layout>
+    </DraftLoadingStates>
   )
 }
+
+const DraftDetail = () => (
+  <DrawerProvider>
+    <DraftDetailStateProvider>
+      <BaseDraftDetail />
+    </DraftDetailStateProvider>
+  </DrawerProvider>
+)
 
 export default DraftDetail

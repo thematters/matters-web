@@ -1,103 +1,153 @@
-import { useLazyQuery } from '@apollo/react-hooks'
+import classNames from 'classnames'
+import Link from 'next/link'
 import React from 'react'
 
-import { TEST_ID } from '~/common/enums'
-import { AvatarSize, CommentFormType, Media, UserDigest } from '~/components'
 import {
-  FeedCommentPrivateFragment,
-  FeedCommentPublicFragment,
-  RefetchCommentQuery,
+  COMMENT_FEED_ID_PREFIX,
+  NEW_POST_COMMENT_MUTATION_RESULT,
+  TEST_ID,
+} from '~/common/enums'
+import { sessionStorage, toPath } from '~/common/utils'
+import { Avatar, CommentThreadCommentType, DateTime } from '~/components'
+import {
+  CommentFeedCommentPrivateFragment,
+  CommentFeedCommentPublicFragment,
 } from '~/gql/graphql'
 
-import Content from '../Content'
-import DonatorLabel from '../DonatorLabel'
+import { CommentContent } from '../Content'
 import DropdownActions, { DropdownActionsControls } from '../DropdownActions'
 import FooterActions, { FooterActionsControls } from '../FooterActions'
 import PinnedLabel from '../PinnedLabel'
-import ReplyTo from '../ReplyTo'
-import { fragments, REFETCH_COMMENT } from './gql'
+import RoleLabel from '../RoleLabel'
+import { fragments } from './gql'
+import Placeholder from './Placeholder'
 import styles from './styles.module.css'
 
 export type CommentControls = {
-  avatarSize?: Extract<AvatarSize, 'md' | 'lg'>
-  hasUserName?: boolean
+  spacingLeft?: boolean
 } & FooterActionsControls &
   DropdownActionsControls
 
 export type CommentProps = {
-  comment: FeedCommentPublicFragment & Partial<FeedCommentPrivateFragment>
-  type: CommentFormType
+  comment: CommentFeedCommentPublicFragment &
+    Partial<CommentFeedCommentPrivateFragment>
+  pinnedComment?: CommentThreadCommentType
 } & CommentControls
 
-export const BaseCommentFeed = ({
+const BaseCommentFeed = ({
   comment,
-  type,
-  avatarSize = 'lg',
-  hasUserName,
+  pinnedComment,
+  spacingLeft,
   replySubmitCallback,
   ...actionControls
 }: CommentProps) => {
-  const [refetchComment] = useLazyQuery<RefetchCommentQuery>(REFETCH_COMMENT, {
-    fetchPolicy: 'network-only',
-  })
+  const { id, author, parentComment } = comment
+  const node =
+    comment.node.__typename === 'Article' ||
+    comment.node.__typename === 'Moment'
+      ? comment.node
+      : undefined
 
-  const { id, replyTo, author, parentComment } = comment
+  const isMoment = comment.node.__typename === 'Moment'
   const nodeId = parentComment ? `${parentComment.id}-${id}` : id
 
   const submitCallback = () => {
     if (replySubmitCallback) {
       replySubmitCallback()
     }
-
-    refetchComment({ variables: { id: parentComment?.id || id } })
   }
+
+  const contentClasses = classNames({
+    [styles.contentContainer]: true,
+    [styles.spacingLeft]: !!spacingLeft,
+    [styles.descendant]: !!parentComment,
+  })
+
+  const userProfilePath = toPath({
+    page: 'userProfile',
+    userName: author.userName || '',
+  })
+
+  const commentDetailPath = toPath({
+    page: 'commentDetail',
+    comment,
+    article: node,
+    moment: node,
+  })
+
+  const newPostCommentMutationResult = sessionStorage.get(
+    NEW_POST_COMMENT_MUTATION_RESULT
+  )
+
+  const isNewPostComment = newPostCommentMutationResult === id
+
+  const commentClasses = classNames({
+    [styles.comment]: true,
+    [styles.playSlideDownFade]: isNewPostComment,
+    [styles.momentComment]: isMoment,
+  })
 
   return (
     <article
-      className={styles.comment}
-      id={actionControls.hasLink ? nodeId : ''}
+      className={commentClasses}
+      id={`${COMMENT_FEED_ID_PREFIX}${nodeId}`}
       data-test-id={TEST_ID.ARTICLE_COMMENT_FEED}
+      onAnimationEnd={() => {
+        if (isNewPostComment) {
+          sessionStorage.remove(NEW_POST_COMMENT_MUTATION_RESULT)
+        }
+      }}
     >
       <header className={styles.header}>
-        <UserDigest.Mini
-          user={author}
-          avatarSize={avatarSize}
-          textSize="mdS"
-          textWeight="md"
-          hasAvatar
-          hasDisplayName
-          hasUserName={hasUserName}
-        />
-
+        <section className={styles.left}>
+          <section
+            className={styles.author}
+            data-test-id={TEST_ID.ARTICLE_COMMENT_FEED_AUTHOR}
+          >
+            <Link {...userProfilePath}>
+              <Avatar user={author} />
+            </Link>
+            <section className={styles.info}>
+              <section className={styles.top}>
+                <Link {...userProfilePath}>
+                  <section
+                    className={styles.displayName}
+                    data-test-id={
+                      TEST_ID.ARTICLE_COMMENT_FEED_AUTHOR_DISPLAY_NAME
+                    }
+                  >
+                    {author.displayName}
+                  </section>
+                </Link>
+                <RoleLabel comment={comment} />
+              </section>
+              <Link {...commentDetailPath}>
+                <DateTime date={comment.createdAt} color="grey" />
+              </Link>
+            </section>
+          </section>
+        </section>
         <section className={styles.right}>
-          <DonatorLabel comment={comment} />
           <PinnedLabel comment={comment} />
           <DropdownActions
             comment={comment}
-            type={type}
+            pinnedComment={pinnedComment}
             hasPin={actionControls.hasPin}
             inCard={actionControls.inCard}
           />
         </section>
       </header>
 
-      {replyTo && (!parentComment || replyTo.id !== parentComment.id) && (
-        <section className={styles.replyToContainer}>
-          <ReplyTo user={replyTo.author} />
-        </section>
-      )}
-
-      <section className={styles.contentContainer}>
-        <Media at="sm">
-          <Content comment={comment} type={type} size="mdS" limit={17} />
-        </Media>
-        <Media greaterThan="sm">
-          <Content comment={comment} type={type} size="mdS" limit={13} />
-        </Media>
+      <section className={contentClasses}>
+        <CommentContent
+          comment={comment}
+          size={15}
+          limit={5}
+          expandable={!isMoment}
+        />
 
         <FooterActions
           comment={comment}
-          type={type}
           replySubmitCallback={submitCallback}
           {...actionControls}
         />
@@ -111,11 +161,19 @@ export const BaseCommentFeed = ({
  */
 type MemoizedCommentFeed = React.MemoExoticComponent<React.FC<CommentProps>> & {
   fragments: typeof fragments
+  Placeholder: typeof Placeholder
 }
 
-const CommentFeed = React.memo(
+export const CommentFeed = React.memo(
   BaseCommentFeed,
-  ({ comment: prevComment, disabled: prevDisabled }, { comment, disabled }) => {
+  (
+    {
+      comment: prevComment,
+      pinnedComment: prevPinnedComment,
+      disabled: prevDisabled,
+    },
+    { comment, pinnedComment, disabled }
+  ) => {
     return (
       prevComment.content === comment.content &&
       prevComment.upvotes === comment.upvotes &&
@@ -123,11 +181,14 @@ const CommentFeed = React.memo(
       prevComment.state === comment.state &&
       prevComment.pinned === comment.pinned &&
       prevComment.author.isBlocked === comment.author.isBlocked &&
-      prevDisabled === disabled
+      prevDisabled === disabled &&
+      prevPinnedComment?.id === pinnedComment?.id &&
+      prevComment.fromDonator === comment.fromDonator &&
+      prevComment.dropdownComments.totalCount ===
+        comment.dropdownComments.totalCount
     )
   }
 ) as MemoizedCommentFeed
 
 CommentFeed.fragments = fragments
-
-export default CommentFeed
+CommentFeed.Placeholder = Placeholder

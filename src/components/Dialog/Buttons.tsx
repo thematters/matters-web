@@ -1,24 +1,19 @@
 import { forwardRef } from 'react'
 
-import { TextId } from '~/common/enums'
-import {
-  Button,
-  ButtonProps,
-  IconSpinner16,
-  TextIcon,
-  Translate,
-} from '~/components'
+import { Button, ButtonProps, Spinner, TextIcon } from '~/components'
 
 export type DialogTextButtonProps = {
-  text: TextId | React.ReactNode
-  color?: 'greyDarker' | 'green' | 'red'
+  text: React.ReactNode
+  color?: 'greyDarker' | 'green' | 'red' | 'black'
   loading?: boolean
+  icon?: React.ReactNode
 } & ButtonProps
 
 export const TextButton: React.FC<DialogTextButtonProps> = ({
   text,
   color = 'green',
   loading,
+  icon,
   ...restProps
 }) => {
   let buttonProps: ButtonProps = restProps
@@ -50,33 +45,43 @@ export const TextButton: React.FC<DialogTextButtonProps> = ({
   return (
     <Button {...buttonProps}>
       <TextIcon
-        size="md"
-        weight="md"
-        icon={loading && <IconSpinner16 size="sm" />}
+        size={16}
+        weight="medium"
+        icon={icon || (loading && <Spinner />)}
       >
-        {!loading ? (
-          typeof text === 'string' ? (
-            <Translate id={text as TextId} />
-          ) : (
-            text
-          )
-        ) : null}
+        {!loading ? text : null}
       </TextIcon>
     </Button>
   )
 }
 
 export type DialogRoundedButtonProps = {
-  text: TextId | React.ReactNode
-  color?: 'greyDarker' | 'green' | 'red'
+  text: React.ReactNode
+  textSize?: 14 | 16 | 18
+  textWeight?: 'medium' | 'normal'
+
+  color?: 'greyDarker' | 'green' | 'red' | 'white' | 'black'
   icon?: React.ReactNode
   loading?: boolean
 } & ButtonProps
 
-export const RoundedButton: React.FC<
+export const RoundedButton = forwardRef<
+  HTMLButtonElement | HTMLSpanElement | HTMLAnchorElement,
   React.PropsWithChildren<DialogRoundedButtonProps>
-> = forwardRef(
-  ({ text, color = 'green', loading, icon, disabled, ...restProps }, ref) => {
+>(
+  (
+    {
+      text,
+      textSize = 18,
+      textWeight = 'medium',
+      color = 'green',
+      loading,
+      icon,
+      disabled,
+      ...restProps
+    },
+    ref
+  ) => {
     let buttonProps: ButtonProps = restProps
 
     switch (color) {
@@ -97,28 +102,36 @@ export const RoundedButton: React.FC<
       case 'red':
         buttonProps = { ...buttonProps, borderColor: 'red', textColor: 'red' }
         break
+      case 'white':
+        buttonProps = {
+          ...buttonProps,
+          textColor: 'white',
+        }
+        break
+      case 'black':
+        buttonProps = {
+          ...buttonProps,
+          borderColor: 'greyLight',
+          textColor: 'black',
+        }
+        break
     }
 
     return (
       <Button
         size={['100%', '3rem']}
+        borderWidth="sm"
         disabled={disabled || loading}
         ref={ref}
         {...buttonProps}
       >
         <TextIcon
-          icon={icon || (loading && <IconSpinner16 size="md" />)}
-          size="xm"
-          weight="md"
-          textPlacement="left"
+          icon={icon || (loading && <Spinner size={24} />)}
+          size={textSize}
+          weight={textWeight}
+          placement="left"
         >
-          {!loading ? (
-            typeof text === 'string' ? (
-              <Translate id={text as TextId} />
-            ) : (
-              text
-            )
-          ) : null}
+          {!loading ? text : null}
         </TextIcon>
       </Button>
     )

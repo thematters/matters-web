@@ -1,10 +1,10 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
 import { useState } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 
-import { ReactComponent as AnalyticsNoSupporter } from '@/public/static/images/analytics-no-supporter.svg'
-import { Head, Layout, List, QueryError, Spinner } from '~/components'
+import IconAnalyticsNoSupporter from '@/public/static/images/analytics-no-supporter.svg'
+import { Head, Layout, List, QueryError, SpinnerBlock } from '~/components'
 import { UserDigest } from '~/components/UserDigest'
 import { MeAnalyticsQuery } from '~/gql/graphql'
 
@@ -30,7 +30,13 @@ const ME_ANALYTICS = gql`
           edges {
             cursor
             node {
-              ...UserDigestMiniUser
+              ... on User {
+                ...UserDigestMiniUser
+              }
+              ... on CryptoWallet {
+                id
+                address
+              }
             }
             donationCount
           }
@@ -41,6 +47,7 @@ const ME_ANALYTICS = gql`
   ${UserDigest.Mini.fragments.user}
 `
 const MyAnalytics = () => {
+  const intl = useIntl()
   const [period, setPeriod] = useState<number>(7)
 
   const [now] = useState(Date.now())
@@ -64,7 +71,7 @@ const MyAnalytics = () => {
     <>
       <Layout.Header
         left={
-          <Layout.Header.Title id="myAnalytics">
+          <Layout.Header.Title>
             <FormattedMessage defaultMessage="Top Supporters" id="/IMR+8" />
           </Layout.Header.Title>
         }
@@ -76,7 +83,12 @@ const MyAnalytics = () => {
         }
       />
 
-      <Head title={{ id: 'myAnalytics' }} />
+      <Head
+        title={intl.formatMessage({
+          defaultMessage: 'Analytics',
+          id: 'GZJpDf',
+        })}
+      />
     </>
   )
 
@@ -85,7 +97,7 @@ const MyAnalytics = () => {
       <Layout.Main>
         <Header />
 
-        <Spinner />
+        <SpinnerBlock />
       </Layout.Main>
     )
   }
@@ -123,7 +135,7 @@ const MyAnalytics = () => {
         {edges?.length === 0 && (
           <section className={styles.noSupporter}>
             <section className={styles.noSupporterImg}>
-              <AnalyticsNoSupporter />
+              <IconAnalyticsNoSupporter />
             </section>
             <p>
               <FormattedMessage defaultMessage="No data yet." id="eTpiYa" />
@@ -132,8 +144,8 @@ const MyAnalytics = () => {
         )}
 
         <List>
-          {edges?.map(({ node, cursor, donationCount }, i) => (
-            <List.Item key={cursor}>
+          {edges?.map(({ node, donationCount }, i) => (
+            <List.Item key={'address' in node ? node.address : node.id}>
               <SupporterDigestFeed
                 user={node}
                 index={i}

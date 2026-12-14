@@ -1,16 +1,19 @@
 import dynamic from 'next/dynamic'
 
-import { Dialog, Spinner, useDialogSwitch } from '~/components'
+import { Dialog, SpinnerBlock, useDialogSwitch } from '~/components'
 import { SearchSelectFormProps } from '~/components/Forms/SearchSelectForm'
 import { SelectNode } from '~/components/SearchSelect/SearchingArea'
 
-type SearchSelectDialogProps = Omit<SearchSelectFormProps, 'closeDialog'> & {
+export type SearchSelectDialogProps = Omit<
+  SearchSelectFormProps,
+  'closeDialog'
+> & {
   children: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
 }
 
 const DynamicSearchSelectForm = dynamic(
   () => import('~/components/Forms/SearchSelectForm'),
-  { loading: Spinner }
+  { loading: () => <SpinnerBlock /> }
 )
 
 const BaseSearchSelectDialog = ({

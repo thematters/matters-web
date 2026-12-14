@@ -1,9 +1,15 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
-import { FormattedMessage } from 'react-intl'
+import { useIntl } from 'react-intl'
 
 import { mergeConnections } from '~/common/utils'
-import { Empty, InfiniteScroll, List, QueryError, Spinner } from '~/components'
+import {
+  Empty,
+  InfiniteScroll,
+  List,
+  QueryError,
+  SpinnerBlock,
+} from '~/components'
 import { UserDigest } from '~/components/UserDigest'
 import { ViewerBlockListQuery } from '~/gql/graphql'
 
@@ -43,8 +49,10 @@ const SettingsBlocked = () => {
     }
   )
 
+  const intl = useIntl()
+
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -58,13 +66,11 @@ const SettingsBlocked = () => {
     return (
       <Empty
         spacingY="xxloose"
-        description={
-          <FormattedMessage
-            defaultMessage="No blocked users yet"
-            id="dAvP6d"
-            description="src/views/Me/Settings/Blocked/SettingsBlocked.tsx"
-          />
-        }
+        description={intl.formatMessage({
+          defaultMessage: 'No blocked users yet',
+          id: 'dAvP6d',
+          description: 'src/views/Me/Settings/Blocked/SettingsBlocked.tsx',
+        })}
       />
     )
   }
@@ -84,11 +90,11 @@ const SettingsBlocked = () => {
   return (
     <InfiniteScroll hasNextPage={pageInfo.hasNextPage} loadMore={loadMore} eof>
       <List hasBorder>
-        {edges.map(({ node, cursor }) => (
-          <List.Item key={cursor}>
+        {edges.map(({ node }) => (
+          <List.Item key={node.id}>
             <UserDigest.Rich
               user={node}
-              spacing={['base', 0]}
+              spacing={[16, 0]}
               subtitle={`@${node.userName}`}
               hasFollow={false}
               extraButton={<ToggleBlockUserButton user={node} />}

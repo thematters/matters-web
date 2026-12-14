@@ -1,60 +1,93 @@
-import classNames from 'classnames'
-import React, { useContext } from 'react'
+import autosize from 'autosize'
+import { useEffect, useRef, useState } from 'react'
+import { useIntl } from 'react-intl'
+import { useDebouncedCallback } from 'use-debounce'
 
-import { MAX_ARTICE_TITLE_LENGTH } from '~/common/enums'
-import { translate } from '~/common/utils'
-import { LanguageContext } from '~/components'
-
-import styles from './styles.module.css'
+import {
+  FOCUS_EDITOR_SUMMARY,
+  FOCUS_EDITOR_TITLE,
+  INPUT_DEBOUNCE,
+  KEYVALUE,
+  MAX_ARTICE_TITLE_LENGTH,
+} from '~/common/enums'
+import { useEventListener } from '~/components'
 
 interface Props {
   defaultValue?: string
-  readOnly?: boolean
-  update: (params: { title: any }) => void
+  update: (params: { title: string }) => void
 }
 
-const EditorTitle: React.FC<Props> = ({
-  defaultValue = '',
-  readOnly,
-  update,
-}) => {
-  const { lang } = useContext(LanguageContext)
-  const classes = classNames(
-    [styles.editorTitle],
-    readOnly ? 'u-area-disable' : ''
-  )
-
-  const [value, setValue] = React.useState(defaultValue)
-
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) =>
-    setValue(event.target.value)
-
-  const handleBlur = (event: React.FocusEvent<HTMLInputElement>) =>
+const EditorTitle: React.FC<Props> = ({ defaultValue = '', update }) => {
+  const intl = useIntl()
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const [value, setValue] = useState(defaultValue)
+  const debouncedUpdate = useDebouncedCallback(() => {
     update({ title: value })
+  }, INPUT_DEBOUNCE)
 
-  React.useEffect(() => setValue(defaultValue), [defaultValue])
+  const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const title = event.target.value
+      .replace(/\r\n|\r|\n/g, '')
+      .slice(0, MAX_ARTICE_TITLE_LENGTH)
+    setValue(title)
+    debouncedUpdate()
+  }
 
-  const title = value.slice(0, MAX_ARTICE_TITLE_LENGTH)
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const target = event.target as HTMLTextAreaElement
+
+    if (
+      event.key.toLowerCase() === KEYVALUE.enter &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.preventDefault()
+
+      if (target.selectionStart === target.value.length) {
+        window.dispatchEvent(new CustomEvent(FOCUS_EDITOR_SUMMARY))
+      }
+    }
+  }
+
+  const handlePaste = () => {
+    // FIXME: triggers the height adjustment on paste
+    setTimeout(() => {
+      autosize.update(inputRef.current!)
+    })
+  }
+
+  useEffect(() => {
+    if (inputRef.current) {
+      autosize(inputRef.current)
+    }
+  }, [])
+
+  useEventListener(FOCUS_EDITOR_TITLE, () => {
+    if (!inputRef.current) return
+
+    inputRef.current.focus()
+
+    // Set cursor to the end of the text
+    const pos = inputRef.current.value.length
+    inputRef.current.setSelectionRange(pos, pos)
+  })
 
   return (
-    <header className={classes}>
-      <input
-        type="text"
-        aria-label={translate({
-          en: 'Enter title ...',
-          zh_hans: '请输入标题…',
-          zh_hant: '請輸入標題…',
-          lang,
+    <header className="editor-title">
+      <textarea
+        ref={inputRef}
+        rows={1}
+        aria-label={intl.formatMessage({
+          defaultMessage: 'Enter a clear and concise title',
+          id: 'b6x6lm',
         })}
-        placeholder={translate({
-          en: 'Enter title ...',
-          zh_hans: '请输入标题…',
-          zh_hant: '請輸入標題…',
-          lang,
+        placeholder={intl.formatMessage({
+          defaultMessage: 'Enter a clear and concise title',
+          id: 'b6x6lm',
         })}
+        value={value}
+        onPaste={handlePaste}
         onChange={handleChange}
-        onBlur={handleBlur}
-        value={title}
+        onKeyDown={handleKeyDown}
       />
     </header>
   )

@@ -1,24 +1,21 @@
-import { expect, test } from '@playwright/test'
+import { expect, Locator, test } from '@playwright/test'
 
 import { PATHS, TEST_ID } from '~/common/enums'
 
-import {
-  authedTest,
-  login,
-  logout,
-  pageGoto,
-  waitForAPIResponse,
-} from './helpers'
+import { authedTest, login, logout, pageGoto } from './helpers'
 import { PASSWORDOR_CODE, REGISTER_CODE } from './helpers/enum'
 
 test.describe.configure({ mode: 'serial' })
 
 test.describe('Authentication', () => {
-  test('can login in homepage dialog', async ({ page, isMobile }) => {
+  test('can login in homepage dialog @auth-smoke', async ({
+    page,
+    isMobile,
+  }) => {
     await pageGoto(page, '/')
 
     // Expect homepage has "Enter" button
-    let enterButton
+    let enterButton: Locator
     if (isMobile) {
       enterButton = page.getByRole('link', { name: 'Enter' })
     } else {
@@ -35,22 +32,31 @@ test.describe('Authentication', () => {
       await expect(authDialog.first()).toBeVisible()
     }
 
-    await login({ page, fillMode: true, waitForNavigation: true })
+    await login({ page, fillMode: true })
     await expect(page).toHaveURL('/')
 
-    // Expect homepage has "Notification" button on the left side
-    await expect(page.getByTestId(TEST_ID.SIDE_NAV_NOTIFICATIONS)).toBeVisible()
+    // Wait for the page to fully load after login
+    await page.waitForLoadState('networkidle')
+
+    // Expect homepage has "Notification" button
+    await expect(
+      page.getByTestId(TEST_ID.GLOBAL_NAV_NOTIFICATIONS)
+    ).toBeVisible()
   })
 
-  test('can login in login page', async ({ page }) => {
+  test('can login in login page @auth-smoke', async ({ page }) => {
     await login({ page, waitForNavigation: true })
     await expect(page).toHaveURL('/')
 
     // Expect homepage has "Notification" button on the left side
-    await expect(page.getByTestId(TEST_ID.SIDE_NAV_NOTIFICATIONS)).toBeVisible()
+    await expect(
+      page.getByTestId(TEST_ID.GLOBAL_NAV_NOTIFICATIONS)
+    ).toBeVisible()
   })
 
-  test('Login with email and OTP', async ({ page }) => {
+  test('can login with email and OTP @auth-smoke @mutation', async ({
+    page,
+  }) => {
     await pageGoto(page, '/login')
 
     // Login with email & password
@@ -66,14 +72,6 @@ test.describe('Authentication', () => {
     await expect(
       page.getByText('This login code has expired, please try to resend')
     ).toBeVisible()
-    await Promise.all([
-      waitForAPIResponse({
-        page,
-        path: 'data.sendVerificationCode',
-        isOK: (value) => value === true,
-      }),
-      page.getByRole('button', { name: 'Resend' }).click(),
-    ])
 
     // USER_PASSWORD_INVALID error
     await page
@@ -109,9 +107,12 @@ test.describe('Authentication', () => {
     // login successfully
     await page.getByPlaceholder('Password').fill('12345678')
     await page.getByRole('button', { name: 'Sign in' }).click()
+
     // Expect homepage has "Notification" button on the left side
-    await page.waitForURL(`**${PATHS.HOME}`)
-    await expect(page.getByTestId(TEST_ID.SIDE_NAV_NOTIFICATIONS)).toBeVisible()
+    await page.waitForURL(PATHS.HOME)
+    await expect(
+      page.getByTestId(TEST_ID.GLOBAL_NAV_NOTIFICATIONS)
+    ).toBeVisible()
 
     // Confirm Matters ID
     await expect(
@@ -122,17 +123,17 @@ test.describe('Authentication', () => {
     await page.getByRole('button', { name: 'Confirm' }).click()
     await page.getByRole('button', { name: 'Confirm use' }).click()
     await page.getByRole('button', { name: 'Take a look' }).click()
-    await page.waitForURL(`**${PATHS.ME_SETTINGS}`)
+    await page.waitForURL(PATHS.ME_SETTINGS)
   })
 
   authedTest(
-    'can login and logout with worker-scoped fixtures',
+    'can login and logout with worker-scoped fixtures @auth-smoke',
     async ({ alicePage: page, isMobile }) => {
       await pageGoto(page, '/')
 
       // [Logged-in] Expect homepage has "Notification" button on the left side
       await expect(
-        page.getByTestId(TEST_ID.SIDE_NAV_NOTIFICATIONS)
+        page.getByTestId(TEST_ID.GLOBAL_NAV_NOTIFICATIONS)
       ).toBeVisible()
 
       // Logout

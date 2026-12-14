@@ -1,12 +1,14 @@
 import dynamic from 'next/dynamic'
+import { FormattedMessage } from 'react-intl'
 
-import { Dialog, Spinner, useDialogSwitch, useStep } from '~/components'
+import { Dialog, SpinnerBlock, useDialogSwitch, useStep } from '~/components'
 import {
-  SetCollectionProps,
+  MoreSettingsProps,
+  SetConnectionsProps,
   SetCoverProps,
   SetPublishISCNProps,
   SetTagsProps,
-  ToggleAccessProps,
+  SetVersionDescriptionProps,
   ToggleResponseProps,
 } from '~/components/Editor'
 import { SearchSelectNode } from '~/components/Forms/SearchSelectForm'
@@ -17,6 +19,7 @@ import {
 } from '~/gql/graphql'
 
 import ArticleCustomStagingArea from '../ArticleCustomStagingArea'
+import { SelectCampaignProps } from '../SelectCampaign'
 import TagCustomStagingArea from '../TagCustomStagingArea'
 import SettingsList, { SettingsListDialogButtons } from './List'
 
@@ -26,40 +29,41 @@ export type Step =
   | 'tag'
   | 'collection'
   | 'circle'
-  | 'confirm'
   | 'support'
-
-export type ConfirmStepContentProps = {
-  onBack: () => void
-  closeDialog: () => void
-}
+  | 'versionDescription'
 
 export type EditorSettingsDialogProps = {
   saving: boolean
   disabled: boolean
-  ConfirmStepContent: React.FC<ConfirmStepContentProps>
 
   children: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
 } & SetCoverProps &
-  SetCollectionProps &
+  SetConnectionsProps &
   SetTagsProps &
-  ToggleAccessProps &
+  MoreSettingsProps &
   ToggleResponseProps &
   SetPublishISCNProps &
-  SettingsListDialogButtons
+  SettingsListDialogButtons &
+  Partial<SetVersionDescriptionProps> &
+  Partial<SelectCampaignProps>
 
 const DynamicEditorSearchSelectForm = dynamic(
   () => import('~/components/Forms/EditorSearchSelectForm'),
-  { loading: Spinner }
+  { loading: () => <SpinnerBlock /> }
 )
 
 const DynamicSetCover = dynamic(() => import('../SetCover'), {
-  loading: Spinner,
+  loading: () => <SpinnerBlock />,
 })
 
 const DynamicSetSupportFeedback = dynamic(
-  () => import('~/components/Editor/ToggleAccess/SupportSettingDialog/Content'),
-  { loading: Spinner }
+  () => import('~/components/Editor/MoreSettings/SupportSettingDialog/Content'),
+  { loading: () => <SpinnerBlock /> }
+)
+
+const DynamicSetVersionDescription = dynamic(
+  () => import('~/components/Editor/SetVersionDescription/Content'),
+  { loading: () => <SpinnerBlock /> }
 )
 
 const BaseEditorSettingsDialog = ({
@@ -71,9 +75,9 @@ const BaseEditorSettingsDialog = ({
   entityType,
   coverSaving,
 
-  collection,
-  editCollection,
-  collectionSaving,
+  connections,
+  editConnections,
+  connectionsSaving,
 
   tags,
   editTags,
@@ -91,6 +95,9 @@ const BaseEditorSettingsDialog = ({
   editSupportSetting,
   supportSettingSaving,
 
+  versionDescription,
+  editVersionDescription,
+
   contentSensitive,
   toggleContentSensitive,
   contentSensitiveSaving,
@@ -99,6 +106,11 @@ const BaseEditorSettingsDialog = ({
   togglePublishISCN,
   iscnPublishSaving,
 
+  campaigns,
+  selectedCampaign,
+  selectedStage,
+  editCampaign,
+
   canComment,
   toggleComment,
 
@@ -106,7 +118,6 @@ const BaseEditorSettingsDialog = ({
   disabled,
   confirmButtonText,
   cancelButtonText,
-  ConfirmStepContent,
   onConfirm,
 
   children,
@@ -130,8 +141,8 @@ const BaseEditorSettingsDialog = ({
   const isTag = currStep === 'tag'
   const isCollection = currStep === 'collection'
   // const isCircle = currStep === 'circle'
-  const isConfirm = currStep === 'confirm'
   const isSupportSetting = currStep === 'support'
+  const isVersionDescription = currStep === 'versionDescription'
   const coverProps: SetCoverProps = {
     cover,
     editCover,
@@ -141,7 +152,7 @@ const BaseEditorSettingsDialog = ({
     entityType,
     coverSaving,
   }
-  const accessProps: ToggleAccessProps = {
+  const accessProps: MoreSettingsProps = {
     circle,
     editAccess,
     accessSaving,
@@ -163,6 +174,13 @@ const BaseEditorSettingsDialog = ({
     },
   }
 
+  const campaignProps: Partial<SelectCampaignProps> = {
+    campaigns,
+    selectedCampaign,
+    selectedStage,
+    editCampaign,
+  }
+
   const responseProps: ToggleResponseProps = {
     canComment,
     toggleComment,
@@ -173,7 +191,12 @@ const BaseEditorSettingsDialog = ({
     <>
       {children({ openDialog })}
 
-      <Dialog isOpen={show} onDismiss={closeDialog} hidePaddingBottom>
+      <Dialog
+        isOpen={show}
+        onDismiss={closeDialog}
+        dismissOnClickOutside={false}
+        dismissOnESC={false}
+      >
         {isList && (
           <SettingsList
             saving={saving}
@@ -183,10 +206,13 @@ const BaseEditorSettingsDialog = ({
             confirmButtonText={confirmButtonText}
             cancelButtonText={cancelButtonText}
             onConfirm={onConfirm}
+            versionDescription={versionDescription}
+            hasSetVersionDescription={!!editVersionDescription}
             cover={cover}
-            collectionCount={collection.length}
+            connectionCount={connections.length}
             tagsCount={tags.length}
             {...accessProps}
+            {...campaignProps}
             {...responseProps}
           />
         )}
@@ -202,17 +228,24 @@ const BaseEditorSettingsDialog = ({
 
         {isCollection && (
           <DynamicEditorSearchSelectForm
-            title="collectArticle"
-            hint="hintEditCollection"
+            title={
+              <FormattedMessage defaultMessage="Collect Article" id="vX2bDy" />
+            }
+            hint={
+              <FormattedMessage
+                defaultMessage="Adding articles to a collection helps readers find your articles."
+                id="XTyKFR"
+              />
+            }
             searchType="Article"
             searchExclude={SearchExclude.Blocked}
             onSave={async (nodes: SearchSelectNode[]) => {
-              await editCollection(
+              await editConnections(
                 nodes as ArticleDigestDropdownArticleFragment[]
               )
             }}
-            nodes={collection}
-            saving={collectionSaving}
+            nodes={connections}
+            saving={connectionsSaving}
             back={() => forward('list')}
             closeDialog={closeDialog}
             submitCallback={() => forward('list')}
@@ -222,8 +255,13 @@ const BaseEditorSettingsDialog = ({
 
         {isTag && (
           <DynamicEditorSearchSelectForm
-            title="addTag"
-            hint="hintAddTag"
+            title={<FormattedMessage defaultMessage="Add Tag" id="GUW//c" />}
+            hint={
+              <FormattedMessage
+                defaultMessage="Adding tags helps readers find your articles. Add or create new tags."
+                id="NmhF45"
+              />
+            }
             searchType="Tag"
             onSave={async (nodes: SearchSelectNode[]) => {
               await editTags(nodes as DigestTagFragment[])
@@ -251,9 +289,12 @@ const BaseEditorSettingsDialog = ({
           />
         )}
 
-        {isConfirm && (
-          <ConfirmStepContent
-            onBack={() => forward('list')}
+        {isVersionDescription && editVersionDescription && (
+          <DynamicSetVersionDescription
+            description={versionDescription!}
+            editDescription={editVersionDescription}
+            back={() => forward('list')}
+            submitCallback={() => forward('list')}
             closeDialog={closeDialog}
           />
         )}

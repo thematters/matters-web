@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 
+import IconPlus from '@/public/static/icons/24px/plus.svg'
 import {
   MAX_ARTICLE_COLLECT_LENGTH,
   MAX_ARTICLE_TAG_LENGTH,
   TEST_ID,
-  TextId,
 } from '~/common/enums'
-import { Dialog, IconAdd16, TextIcon, Translate } from '~/components'
+import { Dialog, Icon, TextIcon, Translate } from '~/components'
 import SearchingArea, {
   SearchType,
   SelectNode,
@@ -40,8 +40,8 @@ type Area = 'staging' | 'searching'
 export type SearchSelectNode = SelectNode
 
 export type EditorSearchSelectFormProps = {
-  title: TextId | React.ReactNode
-  hint: TextId
+  title: React.ReactNode
+  hint: React.ReactNode
   headerRightButtonText?: string | React.ReactNode
 
   back?: () => void
@@ -49,12 +49,13 @@ export type EditorSearchSelectFormProps = {
   submitCallback?: () => void
 
   nodes?: SelectNode[]
-  onSave: (nodes: SelectNode[]) => Promise<any>
+  onSave: (nodes: SelectNode[]) => Promise<unknown>
   saving?: boolean
 
   searchType: SearchType
   searchFilter?: SearchFilter
   searchExclude?: SearchExclude
+  nodeExclude?: string
 
   draggable?: boolean
 
@@ -80,6 +81,7 @@ const EditorSearchSelectForm = ({
   searchType,
   searchFilter,
   searchExclude,
+  nodeExclude,
 
   draggable,
 
@@ -137,7 +139,11 @@ const EditorSearchSelectForm = ({
     <Dialog.TextButton
       onClick={submitCallback || closeDialog}
       // disabled={stagingNodes.length <= 0}
-      text={headerRightButtonText || 'done'}
+      text={
+        headerRightButtonText || (
+          <FormattedMessage defaultMessage="Done" id="JXdbo8" />
+        )
+      }
       loading={saving}
     />
   )
@@ -159,10 +165,10 @@ const EditorSearchSelectForm = ({
             data-test-id={TEST_ID.EDITOR_SEARCH_SELECT_FORM_DIALOG_ADD_BUTTON}
           >
             <TextIcon
-              icon={<IconAdd16 size="mdS" />}
+              icon={<Icon icon={IconPlus} size={20} />}
               color={enableAdd ? 'green' : 'grey'}
-              size="mdS"
-              spacing="xtight"
+              size={15}
+              spacing={8}
             >
               {searchType === 'Tag' && (
                 <Translate en="Add tag" zh_hans="添加标签" zh_hant="添加標籤" />
@@ -183,6 +189,7 @@ const EditorSearchSelectForm = ({
             searchType={searchType}
             searchFilter={searchFilter}
             searchExclude={searchExclude}
+            nodeExclude={nodeExclude}
             stagingNodes={stagingNodes}
             toStagingArea={toStagingArea}
             toSearchingArea={toSearchingArea}
@@ -219,7 +226,7 @@ const EditorSearchSelectForm = ({
             <Dialog.TextButton
               text={
                 back ? (
-                  'back'
+                  <FormattedMessage defaultMessage="Back" id="cyR7Kh" />
                 ) : (
                   <FormattedMessage defaultMessage="Cancel" id="47FYwb" />
                 )

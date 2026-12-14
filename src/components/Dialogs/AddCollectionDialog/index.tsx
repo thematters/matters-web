@@ -1,13 +1,15 @@
 import dynamic from 'next/dynamic'
 
-import { Dialog, Spinner, useDialogSwitch } from '~/components'
+import { Dialog, SpinnerBlock, useDialogSwitch } from '~/components'
 
 interface AddCollectionDialogProps {
   children: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
   gotoDetailPage?: boolean
 }
 
-const DynamicContent = dynamic(() => import('./Content'), { loading: Spinner })
+const DynamicContent = dynamic(() => import('./Content'), {
+  loading: () => <SpinnerBlock />,
+})
 
 const BaseAddCollectionDialog = ({
   children,
@@ -19,7 +21,12 @@ const BaseAddCollectionDialog = ({
     <>
       {children({ openDialog })}
 
-      <Dialog isOpen={show} onDismiss={closeDialog}>
+      <Dialog
+        isOpen={show}
+        onDismiss={closeDialog}
+        dismissOnClickOutside={false}
+        dismissOnESC={false}
+      >
         <DynamicContent
           closeDialog={closeDialog}
           gotoDetailPage={gotoDetailPage}

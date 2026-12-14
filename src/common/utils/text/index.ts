@@ -2,15 +2,6 @@ export * from './article'
 export * from './tag'
 export * from './user'
 
-// for Twitter and others which do not support non-English in URL
-export const stripNonEnglishUrl = (url: string) => {
-  // const frag = url.split('#', 2)?.[1] // anything after '#'
-  const hash = url.match(/(#[\x21-\x7e]+)$/)?.[1] ?? ''
-  // get the beginning portion of all printable ascii, and must ends with ASCII '\w'
-  const turl = url.match(/^[\x21-\x7e]+[A-Za-z0-9]/)?.[0]
-  return turl ? `${turl}${hash}` : url // fallback to full url
-}
-
 export const stripSpaces = (content: string | undefined | null) =>
   content?.replaceAll(/\s+/g, ' ').trim()
 
@@ -30,10 +21,10 @@ export const capitalizeFirstLetter = (str: string) => {
 // full-width char -> 2
 // half-width char -> 1
 export const countStrWidth = (str: string) => {
-  var l = str.length
-  var c = 0
-  var length = 0
-  for (var i = 0; i < l; i++) {
+  const l = str.length
+  let c = 0
+  let length = 0
+  for (let i = 0; i < l; i++) {
     c = str.charCodeAt(i)
     if (0x0000 <= c && c <= 0x0019) {
       length += 0
@@ -48,4 +39,30 @@ export const countStrWidth = (str: string) => {
     }
   }
   return length
+}
+
+export const truncate = (
+  str: string,
+  prefixLen: number = 8,
+  suffixLen: number = 6
+) => {
+  return `${str.substring(0, prefixLen)}...${str.substring(
+    str.length - suffixLen
+  )}`
+}
+
+export function sanitizeContent(content: string) {
+  // clear empty p tag
+  let sanitizedContent = content.replace(/^(<p>\s*<\/p>)+|(<p>\s*<\/p>)+$/g, '')
+  // clear empty line and space at the beginning
+  sanitizedContent = sanitizedContent.replace(
+    /^(<p>(<br class="smart">|\s)+)/g,
+    '<p>'
+  )
+  // clear empty line and space at the end
+  sanitizedContent = sanitizedContent.replace(
+    /((<br class="smart">|\s)+<\/p>)+$/g,
+    '</p>'
+  )
+  return sanitizedContent
 }

@@ -1,39 +1,48 @@
+import { ApolloError } from '@apollo/client'
 import { useFormik } from 'formik'
 import _pickBy from 'lodash/pickBy'
-import { useContext, useRef, useState } from 'react'
+import { useContext, useId, useRef, useState } from 'react'
+import baseToast from 'react-hot-toast'
 import { FormattedMessage, useIntl } from 'react-intl'
 
+import IconLeft from '@/public/static/icons/24px/left.svg'
 import {
   COOKIE_LANGUAGE,
   COOKIE_TOKEN_NAME,
   COOKIE_USER_GROUP,
   ERROR_CODES,
+  PATHS,
+  REFERRAL_QUERY_REFERRAL_KEY,
+  REFERRAL_STORAGE_REFERRAL_CODE,
   SEND_CODE_COUNTDOWN,
 } from '~/common/enums'
 import {
-  analytics,
+  getTarget,
   parseFormSubmitErrors,
-  redirectToTarget,
   setCookies,
   signinCallbackUrl,
+  storage,
   validateEmail,
-  // validatePassword,
+  WalletType,
 } from '~/common/utils'
 import {
   AuthFeedType,
   AuthNormalFeed,
   AuthTabs,
   AuthWalletFeed,
-  DialogBeta,
+  Dialog,
   Form,
-  IconLeft20,
+  Icon,
   LanguageContext,
   LanguageSwitch,
   Media,
+  // ReCaptcha,
+  ResendCodeButton,
   TextIcon,
   useCountdown,
   // toast,
   useMutation,
+  useRoute,
 } from '~/components'
 import { EMAIL_LOGIN } from '~/components/GQL/mutations/emailLogin'
 import SEND_CODE from '~/components/GQL/mutations/sendCode'
@@ -43,18 +52,18 @@ import Field from '../../Form/Field'
 import OtherOptions from './OtherOptions'
 import styles from './styles.module.css'
 
-const isProd = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'production'
+const isLocal = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'local'
 
 interface FormProps {
   purpose: 'dialog' | 'page'
   submitCallback?: () => void
   gotoEmailSignup: () => void
-  gotoWalletConnect: () => void
+  gotoWalletConnect: (type: WalletType) => void
 
   authFeedType: AuthFeedType
   setAuthFeedType: (type: AuthFeedType) => void
 
-  closeDialog: () => void
+  closeDialog?: () => void
   back?: () => void
 }
 
@@ -71,18 +80,40 @@ export const EmailLoginForm: React.FC<FormProps> = ({
   closeDialog,
   authFeedType,
   setAuthFeedType,
-  back,
 }) => {
-  const [login] = useMutation<EmailLoginMutation>(EMAIL_LOGIN, undefined, {
-    showToast: false,
-  })
+  const [login, { client }] = useMutation<EmailLoginMutation>(
+    EMAIL_LOGIN,
+    {
+      onCompleted: () => {
+        client?.resetStore()
+
+        baseToast.dismiss()
+      },
+    },
+    { showToast: false }
+  )
   const { lang } = useContext(LanguageContext)
 
+  const { getQuery, isInPath, router } = useRoute()
+  const referralCode =
+    getQuery(REFERRAL_QUERY_REFERRAL_KEY) ||
+    storage.get<{ referralCode: string }>(REFERRAL_STORAGE_REFERRAL_CODE)
+      ?.referralCode ||
+    undefined
+
+  const isInHome =
+    isInPath('HOME') ||
+    isInPath('FEATURED') ||
+    isInPath('HOTTEST') ||
+    isInPath('NEWEST') ||
+    isInPath('CHANNEL') ||
+    isInPath('FOLLOW')
   const isInPage = purpose === 'page'
-  const formId = 'email-login-form'
+  const formId = useId()
 
   const isNormal = authFeedType === 'normal'
   const isWallet = authFeedType === 'wallet'
+  // const [turnstileToken, setTurnstileToken] = useState<string>()
 
   const [isSelectMethod, setIsSelectMethod] = useState(false)
   const [errorCode, setErrorCode] = useState<ERROR_CODES | null>(null)
@@ -115,44 +146,53 @@ export const EmailLoginForm: React.FC<FormProps> = ({
     },
     validateOnBlur: false,
     validateOnChange: false,
-    validate: ({ email, password }) =>
+    validate: ({ email }) =>
       _pickBy({
-        email: validateEmail(email, lang, { allowPlusSign: true }),
-        // password: validatePassword(password, lang),
+        email: validateEmail(email, intl, { allowPlusSign: true }),
       }),
     onSubmit: async ({ email, password }, { setFieldError }) => {
       try {
         setIsSubmitting(true)
         const { data } = await login({
           variables: {
-            input: { email, passwordOrCode: password, language: lang },
+            input: {
+              email,
+              passwordOrCode: password,
+              language: lang,
+              // referralCode,
+              ...(referralCode ? { referralCode } : null),
+            },
           },
         })
 
-        const token = data?.emailLogin.token || ''
-        const language = data?.emailLogin.user?.settings.language || ''
-        const group = data?.emailLogin.user?.info.group || ''
-        setCookies({
-          [COOKIE_LANGUAGE]: language,
-          [COOKIE_USER_GROUP]: group,
-          ...(isProd ? {} : { [COOKIE_TOKEN_NAME]: token }),
-        })
+        if (isLocal || process.env.NEXT_PUBLIC_VERCEL) {
+          const token = data?.emailLogin.token || ''
+          const language = data?.emailLogin.user?.settings.language || ''
+          const group = data?.emailLogin.user?.info.group || ''
+          setCookies({
+            [COOKIE_LANGUAGE]: language,
+            [COOKIE_USER_GROUP]: group,
+            [COOKIE_TOKEN_NAME]: token,
+          })
+        }
 
         if (submitCallback) {
           submitCallback()
         }
 
-        // toast.success({
-        //   message: <FormattedMessage defaultMessage="Logged in successfully" />,
-        // })
+        closeDialog?.()
 
-        analytics.identifyUser()
+        // redirect to homepage if the user is in page and not `?target`
+        if (isInPage && !getTarget()) {
+          router.push(PATHS.HOME)
+        }
 
-        redirectToTarget({
-          fallback: !!isInPage ? 'homepage' : 'current',
-        })
+        // redirect to /follow if in homepage
+        if (isInHome && !getTarget()) {
+          router.push(PATHS.FOLLOW)
+        }
       } catch (error) {
-        const [messages, codes] = parseFormSubmitErrors(error as any)
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
         setErrorCode(codes[0])
         setFieldError('email', '')
 
@@ -200,7 +240,7 @@ export const EmailLoginForm: React.FC<FormProps> = ({
   })
 
   const sendLoginCode = async () => {
-    const error = validateEmail(values.email, lang, { allowPlusSign: true })
+    const error = validateEmail(values.email, intl, { allowPlusSign: true })
     if (error) {
       setFieldError('email', error)
       return
@@ -214,6 +254,7 @@ export const EmailLoginForm: React.FC<FormProps> = ({
           input: {
             email: values.email,
             type: 'email_otp',
+            // token: turnstileToken,
             redirectUrl,
             language: lang,
           },
@@ -231,7 +272,7 @@ export const EmailLoginForm: React.FC<FormProps> = ({
         passwordRef.current.focus()
       }
     } catch (error) {
-      const [, codes] = parseFormSubmitErrors(error as any)
+      const [, codes] = parseFormSubmitErrors(error as ApolloError)
       codes.forEach((code) => {
         if (code.includes(ERROR_CODES.FORBIDDEN_BY_STATE)) {
           setFieldError(
@@ -290,33 +331,17 @@ export const EmailLoginForm: React.FC<FormProps> = ({
           hasFooter={false}
           rightButton={
             <>
-              {hasSendCode && countdown > 0 && (
-                <span className={styles.resendButton}>
-                  {countdown}&nbsp;
-                  <FormattedMessage
-                    defaultMessage="Resend"
-                    id="dzF4ci"
-                    description="src/components/Forms/EmailLoginForm/index.tsx"
-                  />
-                </span>
-              )}
-              {(hasSendCode || errorCode === ERROR_CODES.CODE_EXPIRED) &&
-                countdown === 0 && (
-                  <button
-                    className={styles.resendButton}
-                    onClick={(e) => {
-                      e.preventDefault()
-                      sendLoginCode()
-                    }}
-                    disabled={sendingCode}
-                  >
-                    <FormattedMessage
-                      defaultMessage="Resend"
-                      id="dzF4ci"
-                      description="src/components/Forms/EmailLoginForm/index.tsx"
-                    />
-                  </button>
-                )}
+              {
+                <ResendCodeButton
+                  showCountDown={hasSendCode}
+                  showResendButton={
+                    hasSendCode || errorCode === ERROR_CODES.CODE_EXPIRED
+                  }
+                  countdown={countdown}
+                  sendCode={sendLoginCode}
+                  disabled={sendingCode}
+                />
+              }
             </>
           }
         />
@@ -341,12 +366,14 @@ export const EmailLoginForm: React.FC<FormProps> = ({
               disabled={sendingCode}
             />
           )}
+
+        {/* <ReCaptcha action="email_login" setToken={setTurnstileToken} /> */}
       </Form>
     </>
   )
 
   const SubmitButton = (
-    <DialogBeta.TextButton
+    <Dialog.TextButton
       type="submit"
       form={formId}
       disabled={!values.email || !values.password || isSubmitting}
@@ -367,11 +394,11 @@ export const EmailLoginForm: React.FC<FormProps> = ({
   return (
     <>
       {!isSelectMethod && (
-        <DialogBeta.Header
+        <Dialog.Header
           title={<FormattedMessage defaultMessage="Sign In" id="Ub+AGc" />}
           hasSmUpTitle={false}
           leftBtn={
-            <DialogBeta.TextButton
+            <Dialog.TextButton
               text={<FormattedMessage defaultMessage="Back" id="cyR7Kh" />}
               color="greyDarker"
               onClick={() => {
@@ -384,8 +411,8 @@ export const EmailLoginForm: React.FC<FormProps> = ({
         />
       )}
 
-      <DialogBeta.Content noMaxHeight={isInPage}>
-        <Media at="sm">
+      <Dialog.Content noMaxHeight={isInPage}>
+        <Media lessThan="md">
           {isSelectMethod && (
             <AuthTabs
               type={authFeedType}
@@ -394,7 +421,7 @@ export const EmailLoginForm: React.FC<FormProps> = ({
             />
           )}
         </Media>
-        <Media greaterThan="sm">
+        <Media greaterThanOrEqual="md">
           <AuthTabs
             type={authFeedType}
             setType={setAuthFeedType}
@@ -409,15 +436,18 @@ export const EmailLoginForm: React.FC<FormProps> = ({
           />
         )}
         {isWallet && <AuthWalletFeed submitCallback={gotoWalletConnect} />}
-      </DialogBeta.Content>
+      </Dialog.Content>
 
       {isNormal && !isSelectMethod && (
-        <DialogBeta.Footer
+        <Dialog.Footer
           smUpBtns={
             <section className={styles.footerBtns}>
-              <DialogBeta.TextButton
+              <Dialog.TextButton
                 text={
-                  <TextIcon icon={<IconLeft20 size="mdS" />} spacing="xxxtight">
+                  <TextIcon
+                    icon={<Icon icon={IconLeft} size={20} />}
+                    spacing={2}
+                  >
                     <FormattedMessage defaultMessage="Back" id="cyR7Kh" />
                   </TextIcon>
                 }
@@ -432,9 +462,9 @@ export const EmailLoginForm: React.FC<FormProps> = ({
         />
       )}
       {((isNormal && isSelectMethod) || isWallet) && !isInPage && (
-        <DialogBeta.Footer
+        <Dialog.Footer
           smUpBtns={
-            <DialogBeta.TextButton
+            <Dialog.TextButton
               color="greyDarker"
               text={<FormattedMessage defaultMessage="Close" id="rbrahO" />}
               onClick={closeDialog}
@@ -444,7 +474,7 @@ export const EmailLoginForm: React.FC<FormProps> = ({
       )}
       {isSelectMethod && isInPage && (
         <section className={styles.footer}>
-          <LanguageSwitch />
+          <LanguageSwitch iconColor="black" />
         </section>
       )}
     </>

@@ -1,15 +1,10 @@
-import classNames from 'classnames'
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import React from 'react'
 
-import { TEST_ID } from '~/common/enums'
-import { stripHtml, toPath, UtmParams } from '~/common/utils'
-import {
-  DateTime,
-  IconDotDivider,
-  LinkWrapper,
-  Media,
-  ResponsiveImage,
-} from '~/components'
+import IconDot from '@/public/static/icons/dot.svg'
+import { MAX_FEED_SUMMARY_LENGTH, TEST_ID } from '~/common/enums'
+import { makeSummary, toPath } from '~/common/utils'
+import { DateTime, Icon, Media, ResponsiveImage } from '~/components'
 import { UserDigest } from '~/components/UserDigest'
 import {
   ArticleDigestFeedArticlePrivateFragment,
@@ -23,84 +18,63 @@ import Placeholder from './Placeholder'
 import styles from './styles.module.css'
 
 export type ArticleDigestFeedControls = {
-  onClick?: () => any
+  onClick?: () => void
   onClickAuthor?: () => void
   hasHeader?: boolean
-  hasFollow?: boolean
   hasCircle?: boolean
   hasAuthor?: boolean
+  isFirstFold?: boolean
+  disabledArchived?: boolean
 }
 
 export type ArticleDigestFeedProps = {
   article: ArticleDigestFeedArticlePublicFragment &
     Partial<ArticleDigestFeedArticlePrivateFragment>
-  header?: React.ReactNode
+  collectionId?: string
+  excludesTimeStamp?: boolean // this is only for timestamp next to the profile
 } & ArticleDigestFeedControls &
-  FooterActionsProps &
-  UtmParams
+  FooterActionsProps
 
 const BaseArticleDigestFeed = ({
   article,
-  header,
-  date,
-
-  hasFollow,
+  collectionId,
   hasHeader = true,
   hasCircle = true,
   hasAuthor = true,
   onClick,
   onClickAuthor,
 
-  utm_source,
-  utm_medium,
+  isFirstFold = false,
+  disabledArchived = false,
 
   hasReadTime,
   hasDonationCount,
+  includesMetaData,
+  excludesTimeStamp,
   ...controls
 }: ArticleDigestFeedProps) => {
-  const titleRef: React.RefObject<any> = useRef(null)
-
-  const [height, setHeight] = useState(0)
-  const [titleLine, setTitleLine] = useState(2)
-
-  useLayoutEffect(() => {
-    if (titleRef && titleRef.current) {
-      setHeight(titleRef.current.clientHeight)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (height === 24) {
-      setTitleLine(1)
-    }
-  }, [height])
-
   const { author, summary } = article
   const isBanned = article.articleState === 'banned'
-  const cover = !isBanned ? article.cover : null
-  const cleanedSummary = isBanned ? '' : stripHtml(summary)
-
-  const summaryClasses = classNames({
-    [styles.description]: true,
-    [styles.lineClamp2]: titleLine === 1,
-    [styles.hasCover]: !!cover,
-  })
+  const isArchived = article.articleState === 'archived'
+  const cover = !isBanned && !isArchived ? article.displayCover : null
+  const cleanedSummary =
+    isBanned && !isArchived ? '' : makeSummary(summary, MAX_FEED_SUMMARY_LENGTH)
 
   const path = toPath({
     page: 'articleDetail',
     article,
-    utm_source,
-    utm_medium,
+    collectionId,
   })
 
   const footerActions = (
     <FooterActions
       article={article}
+      collectionId={collectionId}
       hasReadTime={hasReadTime}
       hasDonationCount={hasDonationCount}
       hasCircle={hasCircle}
       inCard
-      date={date}
+      includesMetaData={includesMetaData}
       {...controls}
     />
   )
@@ -113,57 +87,75 @@ const BaseArticleDigestFeed = ({
       {hasHeader && (
         <header className={styles.header}>
           {hasAuthor && (
-            <>
-              <section className={styles.author}>
-                <UserDigest.Mini
-                  user={author}
-                  avatarSize="sm"
-                  textSize="xs"
-                  hasAvatar
-                  hasDisplayName
-                  onClick={onClickAuthor}
-                />
-                <IconDotDivider color="greyLight" size="mdS" />
-              </section>
-            </>
+            <section className={styles.author}>
+              <UserDigest.Mini
+                user={author}
+                avatarSize={20}
+                textSize={12}
+                nameColor={
+                  author.status?.state === 'archived' ? 'grey' : undefined
+                }
+                spacing={6}
+                hasAvatar
+                hasDisplayName
+                onClick={onClickAuthor}
+              />
+              {!excludesTimeStamp && (
+                <Icon icon={IconDot} color="greyLight" size={20} />
+              )}
+            </section>
           )}
-          <DateTime date={article.createdAt} color="grey" />
+          {!excludesTimeStamp && (
+            <Link {...path}>
+              <DateTime date={article.createdAt} color="grey" minimal />
+            </Link>
+          )}
         </header>
       )}
       <section className={styles.container}>
         <section className={styles.content}>
           <section className={styles.head}>
-            <section className={styles.title} ref={titleRef}>
+            <section className={styles.title}>
               <ArticleDigestTitle
                 article={article}
-                textSize="md"
+                collectionId={collectionId}
+                textSize={16}
                 lineClamp={2}
                 onClick={onClick}
+                disabledArchived={disabledArchived}
               />
             </section>
           </section>
 
-          <LinkWrapper {...path} onClick={onClick}>
-            <p className={summaryClasses}>{cleanedSummary}</p>
-          </LinkWrapper>
+          {!(isArchived && disabledArchived) && (
+            <Link {...path} onClick={onClick}>
+              <p className={styles.description}>{cleanedSummary}</p>
+            </Link>
+          )}
 
-          <Media greaterThan="sm">{footerActions}</Media>
+          <Media greaterThanOrEqual="md">{footerActions}</Media>
         </section>
+
         {cover && (
-          <LinkWrapper {...path} onClick={onClick}>
-            <div className={styles.cover}>
+          <Link {...path} onClick={onClick}>
+            <div
+              className={styles.cover}
+              data-test-id={TEST_ID.DIGEST_ARTICLE_FEED_COVER}
+            >
               <ResponsiveImage
                 url={cover}
                 width={152}
                 height={152}
                 smUpWidth={212}
                 smUpHeight={212}
+                loading={isFirstFold ? undefined : 'lazy'}
+                fetchPriority={isFirstFold ? 'high' : 'low'}
               />
             </div>
-          </LinkWrapper>
+          </Link>
         )}
       </section>
-      <Media at="sm">{footerActions}</Media>
+      <Media lessThan="md">{footerActions}</Media>
     </section>
   )
 }
@@ -180,15 +172,11 @@ type MemoizedArticleDigestFeed = React.MemoExoticComponent<
 
 export const ArticleDigestFeed = React.memo(
   BaseArticleDigestFeed,
-  ({ article: prevArticle, ...prevProps }, { article, ...props }) => {
+  ({ article: prevArticle }, { article }) => {
     return (
-      prevArticle.subscribed === article.subscribed &&
+      prevArticle.bookmarked === article.bookmarked &&
       prevArticle.articleState === article.articleState &&
-      prevArticle.pinned === article.pinned &&
-      prevArticle.author.isFollowee === article.author.isFollowee &&
-      prevProps.hasSetTagSelected === props.hasSetTagSelected &&
-      prevProps.hasSetTagUnselected === props.hasSetTagUnselected &&
-      prevProps.hasRemoveTag === props.hasRemoveTag
+      prevArticle.pinned === article.pinned
     )
   }
 ) as MemoizedArticleDigestFeed

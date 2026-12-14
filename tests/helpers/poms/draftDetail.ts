@@ -97,7 +97,7 @@ export class DraftDetailPage {
     // editing
     this.titleInput = this.page.getByPlaceholder('Enter title ...')
     this.summaryInput = this.page.getByPlaceholder('Enter summary…')
-    this.contentInput = this.page.locator('.tiptap')
+    this.contentInput = this.page.locator('.tiptap.ProseMirror')
 
     // dialog
     this.dialog = this.page.getByRole('dialog')
@@ -134,7 +134,7 @@ export class DraftDetailPage {
   async createDraft() {
     await pageGoto(this.page, PATHS.ME_DRAFT_NEW)
 
-    await this.page.waitForURL(`**${PATHS.ME_DRAFT_NEW}`)
+    await this.page.waitForURL(PATHS.ME_DRAFT_NEW)
     await expect(this.page).toHaveURL(PATHS.ME_DRAFT_NEW)
   }
 
@@ -147,6 +147,7 @@ export class DraftDetailPage {
 
   async fillTitle(title?: string) {
     const _title = title || generateTitle()
+    await this.titleInput.focus()
     await this.titleInput.fill(_title)
     return _title
   }
@@ -166,6 +167,7 @@ export class DraftDetailPage {
       await this.contentInput.press('End')
       await this.contentInput.press('KeyA')
       await this.page.waitForTimeout(1000 * 2)
+      await this.contentInput.focus()
       await this.contentInput.press('Backspace')
       await this.page.waitForTimeout(1000 * 2)
       await this.fillTitle(title)

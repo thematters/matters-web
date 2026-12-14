@@ -1,23 +1,19 @@
-import _get from 'lodash/get'
-
-import { analytics, mergeConnections, toPath } from '~/common/utils'
+import { analytics, mergeConnections } from '~/common/utils'
 import {
   EmptyTag,
-  InfiniteScroll,
   Layout,
   QueryError,
-  Spinner,
-  TagDigest,
+  SpinnerBlock,
+  TagList,
   usePublicQuery,
 } from '~/components'
-import { AllTagsHottestQuery } from '~/gql/graphql'
+import { AllTagsHottestPublicQuery } from '~/gql/graphql'
 
-import { ALL_TAGS_HOTTEST } from './gql'
-import styles from './styles.module.css'
+import { ALL_TAGS_HOTTEST_PUBLIC } from './gql'
 
 export type FeedType = 'recommended' | 'hottest'
 
-export type FeedQuery = AllTagsHottestQuery
+export type FeedQuery = AllTagsHottestPublicQuery
 
 interface Props {
   type: FeedType
@@ -26,12 +22,12 @@ interface Props {
 const Feed = ({ type }: Props) => {
   const isRecommended = type === 'recommended'
 
-  const query = ALL_TAGS_HOTTEST
-
-  const { data, loading, error, fetchMore } = usePublicQuery<FeedQuery>(query)
+  const { data, loading, error, fetchMore } = usePublicQuery<FeedQuery>(
+    ALL_TAGS_HOTTEST_PUBLIC
+  )
 
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -65,36 +61,13 @@ const Feed = ({ type }: Props) => {
 
   return (
     <Layout.Main.Spacing hasVertical={false}>
-      <InfiniteScroll
-        hasNextPage={pageInfo.hasNextPage}
+      <TagList.Infinite
+        edges={edges}
+        pageInfo={pageInfo}
         loadMore={loadMore}
-        eof
-      >
-        <ul className={styles.list}>
-          {edges.map(({ node: tag }, i) => (
-            <li key={tag.id} className={styles.listItem}>
-              <TagDigest.Feed
-                tag={tag}
-                spacing={['xtight', 0]}
-                href={
-                  toPath({
-                    page: 'tagDetail',
-                    tag, // : node,
-                  }).href
-                }
-                onClick={() =>
-                  analytics.trackEvent('click_feed', {
-                    type: trackingType,
-                    contentType: 'tag',
-                    location: i,
-                    id: tag.id,
-                  })
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      </InfiniteScroll>
+        showEOFMessage={false}
+        trackingType={isRecommended ? 'all_tags_recommended' : 'all_tags'}
+      />
     </Layout.Main.Spacing>
   )
 }

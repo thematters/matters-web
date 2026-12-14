@@ -1,12 +1,19 @@
 import classNames from 'classnames'
 import gql from 'graphql-tag'
-import throttle from 'lodash/throttle'
+import _throttle from 'lodash/throttle'
 import { useContext, useEffect, useRef, useState } from 'react'
 
 import { TEST_ID } from '~/common/enums'
 import { captureClicks, initAudioPlayers, optimizeEmbed } from '~/common/utils'
-import { useMutation, ViewerContext } from '~/components'
-import { ContentArticleFragment, ReadArticleMutation } from '~/gql/graphql'
+import {
+  Media,
+  TextSelectionPopover,
+  useMutation,
+  useRoute,
+  ViewerContext,
+} from '~/components'
+import { useReadTimer } from '~/components/Hook'
+import { QuoteImageArticleFragment, ReadArticleMutation } from '~/gql/graphql'
 
 import styles from './styles.module.css'
 
@@ -19,20 +26,34 @@ const READ_ARTICLE = gql`
 `
 
 const Content = ({
+  articleId,
   article,
   content,
-  translating,
+  indentFirstLine,
 }: {
-  article: ContentArticleFragment
+  articleId: string
+  article?: QuoteImageArticleFragment | null
   content: string
-  translating?: boolean
+  indentFirstLine: boolean
 }) => {
   const viewer = useContext(ViewerContext)
   const [read] = useMutation<ReadArticleMutation>(READ_ARTICLE, undefined, {
     showToast: false,
   })
 
-  const contentContainer = useRef(null)
+  const contentContainer = useRef<HTMLDivElement>(null)
+
+  // `contentContainer.current` is null on first render, and assigning a ref
+  // does not trigger a re-render, so the selection popover would not mount
+  // until some other state change (e.g. scroll) forced one. Gate it on a
+  // mounted flag that flips right after commit, when the ref is set.
+  const [isContentMounted, setIsContentMounted] = useState(false)
+  useEffect(() => {
+    setIsContentMounted(true)
+  }, [])
+
+  const { isInPath } = useRoute()
+  const isInArticleDetailHistory = isInPath('ARTICLE_DETAIL_HISTORY')
 
   // idle timer
   const [lastScroll, setScrollTime] = useState(0)
@@ -41,7 +62,7 @@ const Content = ({
   useEffect(() => {
     initAudioPlayers()
 
-    const handleScroll = throttle(() => setScrollTime(Date.now() / 1000), 3000)
+    const handleScroll = _throttle(() => setScrollTime(Date.now() / 1000), 3000)
     window.addEventListener('scroll', handleScroll)
 
     return () => {
@@ -88,12 +109,12 @@ const Content = ({
 
         // if user is logged in, ReadArticle mutation will be invoked multiple times
         if (viewer.isAuthed && isReading()) {
-          read({ variables: { id: article.id } })
+          read({ variables: { id: articleId } })
         }
 
         // if visitor, invoke ReadArticle mutation only once
         if (!viewer.isAuthed && !visitorReadRef.current) {
-          read({ variables: { id: article.id } })
+          read({ variables: { id: articleId } })
           visitorReadRef.current = true
         }
         return heartbeat
@@ -107,12 +128,17 @@ const Content = ({
     }
   }, [lastScroll])
 
+  // Always call the hook, but handle the null case inside
+  useReadTimer({
+    container: contentContainer as React.RefObject<HTMLDivElement>,
+  })
+
   return (
     <>
       <div
         className={classNames({
-          'u-content': true,
-          [styles.translating]: translating,
+          'u-content-article': true,
+          [styles.indented]: indentFirstLine,
         })}
         dangerouslySetInnerHTML={{
           __html: optimizeEmbed(content),
@@ -121,20 +147,31 @@ const Content = ({
         ref={contentContainer}
         data-test-id={TEST_ID.ARTICLE_CONTENT}
       />
+      <Media greaterThanOrEqual="md">
+        {!isInArticleDetailHistory &&
+          isContentMounted &&
+          contentContainer.current && (
+            <TextSelectionPopover
+              targetElement={contentContainer.current as HTMLElement}
+              article={article}
+            />
+          )}
+      </Media>
+      {/* mobile: a floating bubble would fight with the native selection
+          menu, so render a fixed bottom action bar instead */}
+      <Media lessThan="md">
+        {!isInArticleDetailHistory &&
+          isContentMounted &&
+          contentContainer.current && (
+            <TextSelectionPopover
+              targetElement={contentContainer.current as HTMLElement}
+              article={article}
+              variant="bottomBar"
+            />
+          )}
+      </Media>
     </>
   )
-}
-
-Content.fragments = {
-  article: gql`
-    fragment ContentArticle on Article {
-      id
-      contents {
-        html
-        markdown
-      }
-    }
-  `,
 }
 
 export default Content

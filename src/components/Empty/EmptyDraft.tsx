@@ -1,10 +1,21 @@
-import { Empty, IconDraft24, Translate } from '~/components'
+import { useIntl } from 'react-intl'
 
-export const EmptyDraft = () => (
-  <Empty
-    icon={<IconDraft24 size="xxl" />}
-    description={
-      <Translate zh_hant="還沒有草稿" zh_hans="还没有草稿" en="No drafts." />
-    }
-  />
-)
+import IconEmptyFile from '@/public/static/icons/empty-file.svg'
+import { Empty, Icon, StartWriting } from '~/components'
+
+export const EmptyDraft = () => {
+  const intl = useIntl()
+
+  return (
+    <Empty
+      spacingY="xxloose"
+      icon={<Icon icon={IconEmptyFile} size={88} />}
+      description={intl.formatMessage({
+        defaultMessage: 'No drafts yet',
+        id: 'PmLGMc',
+        description: 'src/components/Empty/EmptyDraft.tsx',
+      })}
+      footer={<StartWriting />}
+    />
+  )
+}

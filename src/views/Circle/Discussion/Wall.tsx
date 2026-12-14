@@ -1,9 +1,8 @@
-import { useContext } from 'react'
+import { useIntl } from 'react-intl'
 
-import CIRCLE_DISCUSSION_WALL from '@/public/static/images/circle-discussion-wall.svg'
-import CIRCLE_DISCUSSION_WALL_SM from '@/public/static/images/circle-discussion-wall-sm.svg'
-import { translate } from '~/common/utils'
-import { LanguageContext, Translate } from '~/components'
+import IMAGE_CIRCLE_DISCUSSION_WALL from '@/public/static/images/circle-discussion-wall.svg?url'
+import IMAGE_CIRCLE_DISCUSSION_WALL_SM from '@/public/static/images/circle-discussion-wall-sm.svg?url'
+import { Translate } from '~/components'
 import { DiscussionPublicQuery } from '~/gql/graphql'
 
 import styles from './styles.module.css'
@@ -13,24 +12,25 @@ type WallProps = {
 }
 
 const Wall = ({ circle }: WallProps) => {
-  const { lang } = useContext(LanguageContext)
+  const intl = useIntl()
   const discussionCount = circle.discussionCount || 0
   const discussionThreadCount = circle.discussionThreadCount || 0
 
   return (
     <section
       className={styles.wall}
-      aria-label={translate({
-        zh_hant: '成為圍爐一員，一起談天說地',
-        zh_hans: '成为围炉一员，一起谈天说地',
-        en: 'Subscribe circle and chat together!',
-        lang,
+      aria-label={intl.formatMessage({
+        defaultMessage: 'Subscribe circle and chat together!',
+        id: 'FuYW4i',
       })}
     >
       <picture>
-        <source media="(min-width: 768px)" srcSet={CIRCLE_DISCUSSION_WALL} />
+        <source
+          media="(min-width: 768px)"
+          srcSet={IMAGE_CIRCLE_DISCUSSION_WALL.src}
+        />
 
-        <img src={CIRCLE_DISCUSSION_WALL_SM} alt="illustration" />
+        <img src={IMAGE_CIRCLE_DISCUSSION_WALL_SM.src} alt="illustration" />
       </picture>
 
       <section className={styles.brief}>

@@ -1,10 +1,9 @@
 import { useContext } from 'react'
 
-import { TextId } from '~/common/enums'
 import { Layout, Media, ViewerContext } from '~/components'
 
 type HeaderProps = {
-  title: TextId
+  title: React.ReactNode
 }
 
 const AuthedHeader: React.FC<HeaderProps> = ({ title }) => {
@@ -12,21 +11,19 @@ const AuthedHeader: React.FC<HeaderProps> = ({ title }) => {
 
   if (!viewer.isAuthed) {
     return (
-      <Media at="sm">
-        <Layout.Header left={<Layout.Header.Title id={title} />} />
+      <Media lessThan="md">
+        <Layout.Header
+          left={<Layout.Header.Title>{title}</Layout.Header.Title>}
+        />
       </Media>
     )
   }
 
   return (
-    <Media at="sm">
+    <Media lessThan="md">
       <Layout.Header
         left={<Layout.Header.MeButton />}
-        right={
-          <>
-            <Layout.Header.Title id={title} />
-          </>
-        }
+        right={<Layout.Header.Title>{title}</Layout.Header.Title>}
       />
     </Media>
   )

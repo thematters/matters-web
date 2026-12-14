@@ -1,6 +1,6 @@
 import dynamic from 'next/dynamic'
 
-import { Dialog, Spinner, useDialogSwitch } from '~/components'
+import { Dialog, SpinnerBlock, useDialogSwitch } from '~/components'
 import { EditProfileDialogUserPublicFragment } from '~/gql/graphql'
 
 import { fragments } from './gql'
@@ -10,7 +10,9 @@ interface EditProfileDialogProps {
   children: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
 }
 
-const DynamicContent = dynamic(() => import('./Content'), { loading: Spinner })
+const DynamicContent = dynamic(() => import('./Content'), {
+  loading: () => <SpinnerBlock />,
+})
 
 const BaseEditProfileDialog = ({ user, children }: EditProfileDialogProps) => {
   const { show, openDialog, closeDialog } = useDialogSwitch(true)

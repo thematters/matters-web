@@ -5,7 +5,7 @@ import { OPEN_SUBSCRIBE_CIRCLE_DIALOG } from '~/common/enums'
 import { analytics } from '~/common/utils'
 import {
   Dialog,
-  Spinner,
+  SpinnerBlock,
   useDialogSwitch,
   useEventListener,
   useStep,
@@ -19,7 +19,9 @@ type SubscribeCircleDialogProps = BaseSubscribeCircleDialogProps & {
   children?: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
 }
 
-const DynamicContent = dynamic(() => import('./Content'), { loading: Spinner })
+const DynamicContent = dynamic(() => import('./Content'), {
+  loading: () => <SpinnerBlock />,
+})
 
 const BaseSubscribeCircleDialog = ({
   children,

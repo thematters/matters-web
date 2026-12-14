@@ -3,24 +3,20 @@ import React from 'react'
 import { FormattedMessage } from 'react-intl'
 
 import { Media } from '~/components'
+import { RoundedButton, TextButton } from '~/components/Dialog/Buttons'
 
-import { RoundedButton, TextButton } from '../Buttons'
 import styles from './styles.module.css'
 
 type FooterProps = {
   btns?: React.ReactNode
   smUpBtns?: React.ReactNode
-  smUpContentNoSpacingBottom?: boolean
-  smUpSpaceBetween?: boolean
   closeText?: React.ReactNode
-  closeDialog?: () => any
+  closeDialog?: () => void
 }
 
 const Footer: React.FC<FooterProps> = ({
   btns,
   smUpBtns,
-  smUpContentNoSpacingBottom = false,
-  smUpSpaceBetween = false,
   closeText,
   closeDialog,
 }) => {
@@ -40,13 +36,11 @@ const Footer: React.FC<FooterProps> = ({
 
   const smUpContentClasses = classNames({
     [styles.smUpContent]: true,
-    [styles.smUpSpaceBetween]: !!smUpSpaceBetween,
-    [styles.smUpContentNoSpacingBottom]: !!smUpContentNoSpacingBottom,
   })
 
   return (
-    <footer className={footerClasses}>
-      <Media at="sm">
+    <footer className={footerClasses} data-dialog-entity={!!hasBtns}>
+      <Media lessThan="md">
         {hasBtns && (
           <section className={styles.content}>
             {btns}
@@ -59,15 +53,9 @@ const Footer: React.FC<FooterProps> = ({
             )}
           </section>
         )}
-
-        {/* show bottom spacing for dialog if there is no buttons,
-         * otherwise, the footer will be too close to the content
-         */}
-        {/* {!hasBtns && <Spacer size="xxloose" />} */}
       </Media>
-
       {hasSmUpBtns && (
-        <Media greaterThan="sm">
+        <Media greaterThanOrEqual="md">
           <section className={smUpContentClasses}>
             {closeDialog && (
               <TextButton

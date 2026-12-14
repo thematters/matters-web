@@ -15,14 +15,10 @@ import { AnalyticsUserFragment } from '~/gql/graphql'
 
 import { fragments } from './gql'
 
-declare global {
-  interface Window {
-    gtag: any
-  }
-}
+const isLocal = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'local'
 
 export type AnalyticsListenerProps = {
-  user: AnalyticsUserFragment | {}
+  user: AnalyticsUserFragment | object
 }
 
 const FIREBASE_CONFIG = process.env.NEXT_PUBLIC_FIREBASE_CONFIG
@@ -31,8 +27,8 @@ const FIREBASE_CONFIG = process.env.NEXT_PUBLIC_FIREBASE_CONFIG
     )
   : {}
 
-const analyticsDebugger = (event: string, params: any) => {
-  if (process.env.DEBUG) {
+const analyticsDebugger = (event: string, params: unknown) => {
+  if (isLocal) {
     console.log(
       `%c[Analytics debugger]%c ${event} %cVariables`,
       'background: #800080; color: #fff',
@@ -49,8 +45,8 @@ const handleAnalytics = async ({
   analytics,
 }: {
   detail: CustomEvent['detail']
-  user: AnalyticsUserFragment | {}
-  analytics?: Analytics
+  user: AnalyticsUserFragment | object
+  analytics?: Analytics | null
 }) => {
   let id
   if (user && 'id' in user) {
@@ -66,6 +62,7 @@ const handleAnalytics = async ({
     if (type === ANALYTIC_TYPES.PAGE) {
       // const path = window.location.pathname
       const referrer = _get(args[1], 'page_referrer')
+      const mode = _get(args[1], 'mode')
 
       /* window.gtag('config', GA_TRACKING_ID, {
         page_location: path,
@@ -75,6 +72,7 @@ const handleAnalytics = async ({
       const eventData = {
         page_referrer: referrer,
         user_id: id,
+        mode: mode,
       }
       if (analytics) {
         logEvent(analytics, 'page_view', eventData)
@@ -112,7 +110,7 @@ const handleAnalytics = async ({
 }
 
 export const AnalyticsListener = ({ user }: AnalyticsListenerProps) => {
-  const analyticsRef = useRef<Analytics>()
+  const analyticsRef = useRef<Analytics | null>(null)
 
   const initAnalytics = async () => {
     const app = initializeApp(FIREBASE_CONFIG)

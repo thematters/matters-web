@@ -1,6 +1,11 @@
-.commentEditor :global(.ProseMirror),
-.commentEditor :global(.tiptap) {
-  min-height: 7rem;
+.commentEditor {
+  min-height: 4.125rem;
+
+  & p {
+    padding: 0;
+    font-size: var(--text15);
+    line-height: 1.75;
+  }
 
   /* outline */
   &:focus {
@@ -19,5 +24,11 @@
   /* disable interactive */
   & a {
     pointer-events: none;
+  }
+
+  & :global(.mention) {
+    padding-bottom: 0;
+    color: var(--color-matters-green);
+    border-bottom: 0;
   }
 }

@@ -1,12 +1,13 @@
 import gql from 'graphql-tag'
 
-import { ArticleDigestDropdown, ArticleDigestSidebar } from '~/components'
+import { ArticleDigestDropdown } from '~/components/ArticleDigest'
 
 const fragments = {
-  editorCollection: gql`
-    fragment EditorCollection on Article {
+  articleConnections: gql`
+    fragment ArticleConnections on Article {
       id
-      collection(input: { first: null }) @connection(key: "editorCollection") {
+      connections(input: { after: $after, first: $first })
+        @connection(key: "articleConnections") {
         pageInfo {
           startCursor
           endCursor
@@ -16,33 +17,14 @@ const fragments = {
         edges {
           cursor
           node {
+            id
+            title
             ...ArticleDigestDropdownArticle
           }
         }
       }
     }
     ${ArticleDigestDropdown.fragments.article}
-  `,
-  articleCollection: gql`
-    fragment ArticleCollection on Article {
-      id
-      collection(input: { after: $after, first: $first })
-        @connection(key: "articleCollection") {
-        pageInfo {
-          startCursor
-          endCursor
-          hasNextPage
-        }
-        totalCount
-        edges {
-          cursor
-          node {
-            ...ArticleDigestSidebarArticle
-          }
-        }
-      }
-    }
-    ${ArticleDigestSidebar.fragments.article}
   `,
 }
 

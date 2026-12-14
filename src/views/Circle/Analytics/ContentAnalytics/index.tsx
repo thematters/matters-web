@@ -1,14 +1,14 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import _get from 'lodash/get'
 import { useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 
-import { ReactComponent as IconAnalyticsContent24 } from '@/public/static/icons/24px/analytics-content.svg'
+import IconAnalyticsContent24 from '@/public/static/icons/24px/analytics-content.svg'
 import {
   EmptyAnalytics,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   useRoute,
 } from '~/components'
 import {
@@ -61,7 +61,7 @@ const Feed: React.FC<FeedProps> = ({ type }) => {
   ) as FeedContent[]
 
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {

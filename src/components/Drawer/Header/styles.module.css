@@ -1,0 +1,32 @@
+.header {
+  @mixin flex-center-space-between;
+
+  position: sticky;
+  top: 0;
+  z-index: var(--z-index-global-header);
+  width: 21.5rem;
+  padding-top: var(--sp40);
+  padding-bottom: var(--sp16);
+  background: var(--color-white);
+
+  @media (--md-up) {
+    width: 30rem;
+  }
+
+  & h2 {
+    font-size: var(--text20);
+    font-weight: var(--font-medium);
+    line-height: 1.5;
+  }
+
+  & .close {
+    &:hover,
+    &:focus {
+      color: var(--color-grey-darker);
+    }
+  }
+
+  &.fixedWidth {
+    width: 21.5rem;
+  }
+}

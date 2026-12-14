@@ -1,10 +1,11 @@
 import classNames from 'classnames'
+import Link from 'next/link'
+import { FormattedMessage } from 'react-intl'
 
 import { TEST_ID } from '~/common/enums'
 import { capitalizeFirstLetter, toPath } from '~/common/utils'
-import { LinkWrapper, Translate } from '~/components'
 import { Avatar, AvatarProps, AvatarSize } from '~/components/Avatar'
-import { UserDigestMiniUserFragment } from '~/gql/graphql'
+import { UserDigestMiniUserFragment, UserState } from '~/gql/graphql'
 
 import { fragments } from './gql'
 import styles from './styles.module.css'
@@ -22,14 +23,15 @@ import styles from './styles.module.css'
  */
 
 export type UserDigestMiniProps = {
-  user: UserDigestMiniUserFragment
+  user?: UserDigestMiniUserFragment
 
-  avatarSize?: Extract<AvatarSize, 'xs' | 'sm' | 'md' | 'lg'>
-  textSize?: 'xs' | 'smS' | 'sm' | 'mdS' | 'md'
-  textWeight?: 'md' | 'semibold'
-  nameColor?: 'black' | 'white' | 'greyDarker' | 'green'
+  avatarSize?: AvatarSize
+  textSize?: 12 | 13 | 14 | 15 | 16
+  textWeight?: 'medium' | 'semibold'
+  nameColor?: 'black' | 'white' | 'grey' | 'greyDarker' | 'green'
   direction?: 'row' | 'column'
-  spacing?: 'xxtight' | 'xtight'
+  nameNoWrap?: boolean
+  spacing?: 4 | 6 | 8
 
   hasAvatar?: boolean
   hasDisplayName?: boolean
@@ -47,6 +49,7 @@ export const toUserDigestMiniPlaceholder = (displayName: string) =>
     displayName,
     status: null,
     avatar: null,
+
     liker: {
       __typename: 'Liker',
       civicLiker: false,
@@ -57,41 +60,42 @@ const Mini = ({
   user,
 
   avatarSize,
-  textSize = 'sm',
+  textSize = 14,
   textWeight,
   nameColor = 'black',
   direction = 'row',
-  spacing = 'xtight',
+  spacing = 8,
+  nameNoWrap,
 
   hasAvatar,
   hasDisplayName,
   hasUserName,
   disabled,
+  showLogbook = true,
 
   onClick,
 }: UserDigestMiniProps) => {
-  const isArchived = user?.status?.state === 'archived'
-  const path = toPath({
-    page: 'userProfile',
-    userName: user.userName || '',
-  })
+  const userState = user?.status?.state
+  const isArchived = userState === UserState.Archived
+  const isFrozen = userState === UserState.Frozen
+  const isInactive = isArchived || isFrozen
   const containerClasses = classNames({
     [styles.container]: true,
-    [styles[`textSize${capitalizeFirstLetter(textSize)}`]]: !!textSize,
-    [textWeight
-      ? styles[`textWeight${capitalizeFirstLetter(textWeight)}`]
-      : '']: !!textWeight,
+    [styles[`text${textSize}`]]: !!textSize,
+    [textWeight ? styles[`font${capitalizeFirstLetter(textWeight)}`] : '']:
+      !!textWeight,
     [styles[`nameColor${capitalizeFirstLetter(nameColor)}`]]: !!nameColor,
-    [styles[`spacing${capitalizeFirstLetter(spacing)}`]]: !!spacing,
+    [styles[`spacing${capitalizeFirstLetter(spacing + '')}`]]: !!spacing,
     [styles.hasAvatar]: hasAvatar,
-    [styles.disabled]: disabled || isArchived,
+    [styles.disabled]: disabled || isInactive,
   })
   const nameClasses = classNames({
     [styles.name]: true,
     [styles[`direction${capitalizeFirstLetter(direction)}`]]: !!direction,
+    [styles.nameNoWrap]: !!nameNoWrap,
   })
 
-  if (isArchived) {
+  if (isInactive || !user) {
     return (
       <span
         className={containerClasses}
@@ -102,7 +106,21 @@ const Mini = ({
         <span className={nameClasses}>
           {hasDisplayName && (
             <span className={styles.displayname}>
-              <Translate id="accountArchived" />
+              {user ? (
+                isFrozen ? (
+                  <FormattedMessage
+                    defaultMessage="Account Frozen"
+                    id="sE2Ui3"
+                  />
+                ) : (
+                  <FormattedMessage
+                    defaultMessage="Account Archived"
+                    id="YS8YSV"
+                  />
+                )
+              ) : (
+                <FormattedMessage defaultMessage="Anonymous User" id="GclYG/" />
+              )}
             </span>
           )}
         </span>
@@ -110,36 +128,46 @@ const Mini = ({
     )
   }
 
-  return (
-    <LinkWrapper
-      {...path}
-      disabled={disabled}
-      onClick={onClick}
-      testId={TEST_ID.DIGEST_USER_MINI}
-    >
-      <section className={containerClasses}>
-        {hasAvatar && <Avatar size={avatarSize} user={user} />}
+  const path = toPath({
+    page: 'userProfile',
+    userName: user.userName || '',
+  })
 
-        <span className={nameClasses}>
-          {hasDisplayName && (
-            <span
-              className={styles.displayname}
-              data-test-id={TEST_ID.DIGEST_USER_MINI_DISPLAY_NAME}
-            >
-              {user.displayName}
-            </span>
-          )}
-          {hasUserName && user.userName && (
-            <span
-              className={styles.username}
-              data-test-id={TEST_ID.DIGEST_USER_MINI_USER_NAME}
-            >
-              @{user.userName}
-            </span>
-          )}
-        </span>
-      </section>
-    </LinkWrapper>
+  const Content = () => (
+    <section className={containerClasses}>
+      {hasAvatar && (
+        <Avatar size={avatarSize} user={user} showLogbook={showLogbook} />
+      )}
+
+      <span className={nameClasses}>
+        {hasDisplayName && (
+          <span
+            className={styles.displayname}
+            data-test-id={TEST_ID.DIGEST_USER_MINI_DISPLAY_NAME}
+          >
+            {user.displayName}
+          </span>
+        )}
+        {hasUserName && user.userName && (
+          <span
+            className={styles.username}
+            data-test-id={TEST_ID.DIGEST_USER_MINI_USER_NAME}
+          >
+            @{user.userName}
+          </span>
+        )}
+      </span>
+    </section>
+  )
+
+  if (disabled) {
+    return <Content />
+  }
+
+  return (
+    <Link {...path} onClick={onClick} data-test-id={TEST_ID.DIGEST_USER_MINI}>
+      <Content />
+    </Link>
   )
 }
 

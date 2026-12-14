@@ -1,6 +1,6 @@
 import dynamic from 'next/dynamic'
 
-import { Dialog, Spinner, useDialogSwitch, useStep } from '~/components'
+import { Dialog, SpinnerBlock, useDialogSwitch, useStep } from '~/components'
 
 import { Step } from './types'
 
@@ -9,7 +9,9 @@ interface PayoutDialogProps {
   children: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
 }
 
-const DynamicContent = dynamic(() => import('./Content'), { loading: Spinner })
+const DynamicContent = dynamic(() => import('./Content'), {
+  loading: () => <SpinnerBlock />,
+})
 
 const BasePayoutDialog = ({
   hasStripeAccount,
@@ -40,7 +42,6 @@ const BasePayoutDialog = ({
           back={back}
           currStep={currStep}
           prevStep={prevStep}
-          hasStripeAccount={hasStripeAccount}
         />
       </Dialog>
     </>

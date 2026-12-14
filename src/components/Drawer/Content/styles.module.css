@@ -1,0 +1,14 @@
+.content {
+  display: flex;
+  flex-grow: 1;
+  flex-direction: column;
+  width: 21.5rem;
+
+  @media (--md-up) {
+    width: 30rem;
+  }
+
+  &.fixedWidth {
+    width: 21.5rem;
+  }
+}

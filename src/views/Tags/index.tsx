@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import { Head, Layout, useRoute } from '~/components'
 
@@ -18,14 +19,29 @@ const BaseTags = () => {
   )
 }
 
-const Tags = () => (
-  <Layout.Main>
-    <Head title={{ id: 'allTags' }} />
+const Tags = () => {
+  const intl = useIntl()
 
-    <Layout.Header right={<Layout.Header.Title id="allTags" />} />
+  return (
+    <Layout.Main>
+      <Head
+        title={intl.formatMessage({
+          defaultMessage: 'Topics',
+          id: 'kc79d3',
+        })}
+      />
 
-    <BaseTags />
-  </Layout.Main>
-)
+      <Layout.Header
+        right={
+          <Layout.Header.Title>
+            <FormattedMessage defaultMessage="Topics" id="kc79d3" />
+          </Layout.Header.Title>
+        }
+      />
+
+      <BaseTags />
+    </Layout.Main>
+  )
+}
 
 export default Tags

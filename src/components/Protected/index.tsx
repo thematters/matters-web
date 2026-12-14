@@ -1,18 +1,34 @@
-import React, { useContext, useEffect } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 
-import { redirectToHomePage } from '~/common/utils'
-import { Layout, Spinner, ViewerContext } from '~/components'
+import { PATHS } from '~/common/enums'
+import { Layout, SpinnerBlock, useRoute, ViewerContext } from '~/components'
 
 export const Protected: React.FC<{ children?: React.ReactNode }> = ({
   children,
 }) => {
+  const { router } = useRoute()
   const viewer = useContext(ViewerContext)
+  const [hasMounted, setHasMounted] = useState(false)
 
   useEffect(() => {
-    if (!viewer.isAuthed) {
-      redirectToHomePage()
-    }
+    setHasMounted(true)
   }, [])
+
+  useEffect(() => {
+    if (hasMounted && !viewer.isAuthed) {
+      router.push(PATHS.HOME)
+    }
+  }, [hasMounted, viewer.isAuthed])
+
+  // Prevent hydration mismatch by ensuring consistent rendering
+  // between server and client during initial load
+  if (!hasMounted) {
+    return (
+      <Layout.Main>
+        <SpinnerBlock />
+      </Layout.Main>
+    )
+  }
 
   if (viewer.isAuthed) {
     return <>{children}</>
@@ -20,7 +36,7 @@ export const Protected: React.FC<{ children?: React.ReactNode }> = ({
 
   return (
     <Layout.Main>
-      <Spinner />
+      <SpinnerBlock />
     </Layout.Main>
   )
 }

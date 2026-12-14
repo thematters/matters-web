@@ -10,6 +10,7 @@
 - Install dependencies: `npm i`
 - Environment variables: `cp .env.local.example .env.local`
 - Run `npm run gen:type`
+- Run `npm run i18n`
 - Run `npm run dev`, then go to `http://localhost:3000/`
 
 ### Build and run production server
@@ -47,42 +48,13 @@
 
 ## Testing
 
-See [Playwright Testing Guide](https://www.notion.so/matterslab/Playwright-Testing-Guide-60caa248d5ce4d70938b7b2f2c7e9139).
+See [E2E Release Evaluation](docs/e2e-release-evaluation.md) for the repo-local Playwright and release-gate guide.
+
+The older Notion guide is still useful for background context: [Playwright Testing Guide](https://www.notion.so/matterslab/Playwright-Testing-Guide-60caa248d5ce4d70938b7b2f2c7e9139).
 
 ## Conventions
 
-See [Conventions](https://www.notion.so/matterslab/Conventions-acbed6763f6746319396978c19340d78).
-
-## Static Files
-
-```bash
-./public/static/
-├── apple-touch-icon.png # favicons
-├── favicon-16x16.png
-├── icon-96x96.png
-├── icons # icons in different sizes
-│   ├── 12px
-│   │   ├── ...
-│   │   └── draft-edit.svg
-│   ├── 72px
-│   │   ├── ...
-│   │   └── empty-warning.svg
-│   └── stripe.svg
-├── images # illustrations
-│   ├── ...
-│   └── publish-4.svg
-├── manifest.json # configurations
-└── opensearch.xml
-```
-
-### Icon
-
-We use [SVGR](https://react-svgr.com/) to transform SVGs into React components. For reusability and bundle optimization:
-
-- If the icon color isn't static:
-  - Replace the values of `fill` and `stroke` attributes with `currentColor`, and
-  - Add `fill="none"` to `<svg>`.
-- If the icon is resuable, create a component file under `components/Icon` and export it from `components/Icon/index.tsx`.
+See `.cursor/rules` and [Team Wiki](https://www.notion.so/matterslab/Conventions-acbed6763f6746319396978c19340d78).
 
 ## Tools
 

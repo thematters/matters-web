@@ -1,17 +1,17 @@
-import { ReactComponent as IconFooterBlog } from '@/public/static/icons/24px/footer-blog.svg'
-import { ReactComponent as IconFooterDiscord } from '@/public/static/icons/24px/footer-discord.svg'
-import { ReactComponent as IconFooterFacebook } from '@/public/static/icons/24px/footer-facebook.svg'
-import { ReactComponent as IconFooterInstagram } from '@/public/static/icons/24px/footer-instagram.svg'
-import { ReactComponent as IconFooterLinkedin } from '@/public/static/icons/24px/footer-linkedin.svg'
-import { ReactComponent as IconFooterTwitter } from '@/public/static/icons/24px/footer-twitter.svg'
+import IconFooterBlog from '@/public/static/icons/24px/footer-blog.svg'
+import IconFooterDiscord from '@/public/static/icons/24px/footer-discord.svg'
+import IconFooterFacebook from '@/public/static/icons/24px/footer-facebook.svg'
+import IconFooterInstagram from '@/public/static/icons/24px/footer-instagram.svg'
+import IconFooterLinkedin from '@/public/static/icons/24px/footer-linkedin.svg'
+import IconFooterTwitter from '@/public/static/icons/24px/footer-twitter.svg'
 import { EXTERNAL_LINKS } from '~/common/enums'
 import {
   Button,
+  Icon,
   LanguageSwitch,
   Media,
   TextIcon,
   Translate,
-  withIcon,
 } from '~/components'
 
 import layoutStyles from '../layout.module.css'
@@ -105,15 +105,18 @@ const Footer = () => {
                       rel="noreferrer"
                     >
                       <TextIcon
-                        icon={withIcon(IconFooterTwitter)({
-                          size: 'md',
-                          color: 'white',
-                        })}
+                        icon={
+                          <Icon
+                            icon={IconFooterTwitter}
+                            size={24}
+                            color="white"
+                          />
+                        }
                         color="grey"
-                        size="md"
-                        spacing="xtight"
+                        size={16}
+                        spacing={8}
                       >
-                        Twitter（中文）
+                        X（中文）
                       </TextIcon>
                     </a>
                   </li>
@@ -124,33 +127,39 @@ const Footer = () => {
                       rel="noreferrer"
                     >
                       <TextIcon
-                        icon={withIcon(IconFooterTwitter)({
-                          size: 'md',
-                          color: 'white',
-                        })}
+                        icon={
+                          <Icon
+                            icon={IconFooterTwitter}
+                            size={24}
+                            color="white"
+                          />
+                        }
                         color="grey"
-                        size="md"
-                        spacing="xtight"
+                        size={16}
+                        spacing={8}
                       >
-                        Twitter（English）
+                        X（English）
                       </TextIcon>
                     </a>
                   </li>
 
                   <li>
                     <a
-                      href="https://discord.gg/matterslab"
+                      href="https://discord.gg/2cgcWMGEbX"
                       target="_blank"
                       rel="noreferrer"
                     >
                       <TextIcon
-                        icon={withIcon(IconFooterDiscord)({
-                          size: 'md',
-                          color: 'white',
-                        })}
+                        icon={
+                          <Icon
+                            icon={IconFooterDiscord}
+                            size={24}
+                            color="white"
+                          />
+                        }
                         color="grey"
-                        size="md"
-                        spacing="xtight"
+                        size={16}
+                        spacing={8}
                       >
                         Discord
                       </TextIcon>
@@ -163,13 +172,16 @@ const Footer = () => {
                       rel="noreferrer"
                     >
                       <TextIcon
-                        icon={withIcon(IconFooterFacebook)({
-                          size: 'md',
-                          color: 'white',
-                        })}
+                        icon={
+                          <Icon
+                            icon={IconFooterFacebook}
+                            size={24}
+                            color="white"
+                          />
+                        }
                         color="grey"
-                        size="md"
-                        spacing="xtight"
+                        size={16}
+                        spacing={8}
                       >
                         Facebook
                       </TextIcon>
@@ -185,13 +197,12 @@ const Footer = () => {
                       rel="noreferrer"
                     >
                       <TextIcon
-                        icon={withIcon(IconFooterBlog)({
-                          size: 'md',
-                          color: 'white',
-                        })}
+                        icon={
+                          <Icon icon={IconFooterBlog} size={24} color="white" />
+                        }
                         color="grey"
-                        size="md"
-                        spacing="xtight"
+                        size={16}
+                        spacing={8}
                       >
                         Matters Blog
                       </TextIcon>
@@ -205,13 +216,16 @@ const Footer = () => {
                       rel="noreferrer"
                     >
                       <TextIcon
-                        icon={withIcon(IconFooterLinkedin)({
-                          size: 'md',
-                          color: 'white',
-                        })}
+                        icon={
+                          <Icon
+                            icon={IconFooterLinkedin}
+                            size={24}
+                            color="white"
+                          />
+                        }
                         color="grey"
-                        size="md"
-                        spacing="xtight"
+                        size={16}
+                        spacing={8}
                       >
                         LinkedIn
                       </TextIcon>
@@ -219,18 +233,21 @@ const Footer = () => {
                   </li>
                   <li>
                     <a
-                      href="https://www.instagram.com/matterslab2018/"
+                      href="https://www.instagram.com/matters.lab/"
                       target="_blank"
                       rel="noreferrer"
                     >
                       <TextIcon
-                        icon={withIcon(IconFooterInstagram)({
-                          size: 'md',
-                          color: 'white',
-                        })}
+                        icon={
+                          <Icon
+                            icon={IconFooterInstagram}
+                            size={24}
+                            color="white"
+                          />
+                        }
                         color="grey"
-                        size="md"
-                        spacing="xtight"
+                        size={16}
+                        spacing={8}
                       >
                         Instagram
                       </TextIcon>
@@ -260,7 +277,7 @@ const Footer = () => {
                 rel="noreferrer"
                 className={styles.buttons}
               >
-                <TextIcon size="md">
+                <TextIcon size={16}>
                   <Translate
                     zh_hant="註冊並訂閱每週 Newsletter"
                     zh_hans="注册并订阅每周 Newsletter"

@@ -1,19 +1,17 @@
 import gql from 'graphql-tag'
 import { useRouter } from 'next/router'
 import { useContext } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 
-import { ERROR_CODES, OPEN_UNIVERSAL_AUTH_DIALOG } from '~/common/enums'
-import { toPath } from '~/common/utils'
+import IconCollection from '@/public/static/icons/24px/collection.svg'
 import {
+  ERROR_CODES,
   ERROR_MESSAGES,
-  IconCollection24,
-  Menu,
-  toast,
-  Translate,
-  useMutation,
-  ViewerContext,
-} from '~/components'
+  OPEN_UNIVERSAL_AUTH_DIALOG,
+  UNIVERSAL_AUTH_TRIGGER,
+} from '~/common/enums'
+import { toPath } from '~/common/utils'
+import { Icon, Menu, toast, useMutation, ViewerContext } from '~/components'
 import {
   ExtendArticleMutation,
   ExtendButtonArticleFragment,
@@ -43,6 +41,7 @@ const ExtendButton = ({
   article: ExtendButtonArticleFragment
 }) => {
   const router = useRouter()
+  const intl = useIntl()
   const viewer = useContext(ViewerContext)
   const [collectArticle] = useMutation<ExtendArticleMutation>(EXTEND_ARTICLE, {
     variables: { title: '', collection: [article.id] },
@@ -50,7 +49,12 @@ const ExtendButton = ({
 
   const onClick = async () => {
     if (!viewer.isAuthed) {
-      window.dispatchEvent(new CustomEvent(OPEN_UNIVERSAL_AUTH_DIALOG))
+      window.dispatchEvent(
+        new CustomEvent(OPEN_UNIVERSAL_AUTH_DIALOG, {
+          detail: { trigger: UNIVERSAL_AUTH_TRIGGER.collectArticle },
+        })
+      )
+
       return
     }
 
@@ -75,8 +79,13 @@ const ExtendButton = ({
 
   return (
     <Menu.Item
-      text={<Translate id="collectArticle" />}
-      icon={<IconCollection24 size="mdS" />}
+      text={intl.formatMessage({
+        defaultMessage: 'Collect Article',
+        id: '8UWUW8',
+        description:
+          'src/components/ArticleDigest/DropdownActions/ExtendButton.tsx',
+      })}
+      icon={<Icon icon={IconCollection} size={20} />}
       onClick={onClick}
     />
   )

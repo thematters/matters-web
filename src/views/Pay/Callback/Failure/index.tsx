@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+import { FormattedMessage } from 'react-intl'
+
 import ICON_LIKECOIN from '@/public/static/icons/likecoin.svg'
 import { PATHS, PAYMENT_PROVIDER } from '~/common/enums'
 import { Layout, Translate, useRoute } from '~/components'
@@ -8,10 +11,10 @@ import styles from '../styles.module.css'
 const OAuthCallbackFailure = () => {
   const { getQuery, router } = useRoute()
   const provider = getQuery('provider')
-  const title: { [key: string]: any } = {
-    likecoin: <Translate id="donation" />,
+  const title: { [key: string]: ReactNode } = {
+    likecoin: <FormattedMessage defaultMessage="Support Author" id="ezYuE2" />,
   }
-  const avatar: { [key: string]: any } = {
+  const avatar: { [key: string]: string } = {
     likecoin: ICON_LIKECOIN,
   }
 
@@ -22,7 +25,13 @@ const OAuthCallbackFailure = () => {
 
   return (
     <Layout.Main>
-      <Layout.Header left={<Layout.Header.Title id="donation" />} />
+      <Layout.Header
+        left={
+          <Layout.Header.Title>
+            <FormattedMessage defaultMessage="Support Author" id="ezYuE2" />
+          </Layout.Header.Title>
+        }
+      />
 
       <Layout.Main.Spacing>
         <Box avatar={avatar[provider]} title={title[provider]}>

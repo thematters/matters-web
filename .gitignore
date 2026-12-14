@@ -136,3 +136,8 @@ compiled-lang
 
 *__generated__*
 *.diff
+
+*.swp
+
+# Sentry Config File
+.env.sentry-build-plugin

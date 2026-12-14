@@ -1,31 +1,55 @@
 import React from 'react'
+import { useIntl } from 'react-intl'
 
-import { CLOSE_ACTIVE_DIALOG, OPEN_UNIVERSAL_AUTH_DIALOG } from '~/common/enums'
+import {
+  OPEN_UNIVERSAL_AUTH_DIALOG,
+  UNIVERSAL_AUTH_TRIGGER,
+} from '~/common/enums'
 import { analytics } from '~/common/utils'
-import { Button, TextIcon, Translate } from '~/components'
+import { Button, TextIcon } from '~/components'
 
-export const UniversalAuthButton: React.FC = () => {
-  const props = {
-    onClick: () => {
-      analytics.trackEvent('click_button', {
-        type: 'login/signup',
+type UniversalAuthButtonProps = {
+  resideIn?: 'nav' | 'sideNav'
+  size?: 'sm' | 'lg'
+}
+
+export const UniversalAuthButton: React.FC<UniversalAuthButtonProps> = ({
+  size = 'sm',
+  resideIn,
+}) => {
+  const intl = useIntl()
+  const enterText = intl.formatMessage({
+    defaultMessage: 'Enter',
+    id: 'qVhxp5',
+    description: 'src/components/Buttons/UniversalAuth/index.tsx',
+  })
+
+  const handleClick = () => {
+    analytics.trackEvent('click_button', {
+      type: 'login/signup',
+    })
+
+    // deprecated
+    // window.dispatchEvent(new CustomEvent(CLOSE_ACTIVE_DIALOG))
+    window.dispatchEvent(
+      new CustomEvent(OPEN_UNIVERSAL_AUTH_DIALOG, {
+        ...(resideIn
+          ? { detail: { trigger: UNIVERSAL_AUTH_TRIGGER[resideIn] } }
+          : {}),
       })
-      window.dispatchEvent(new CustomEvent(CLOSE_ACTIVE_DIALOG))
-      window.dispatchEvent(new CustomEvent(OPEN_UNIVERSAL_AUTH_DIALOG))
-    },
+    )
   }
 
-  const ButtonText = () => (
-    <TextIcon color="white" weight="md">
-      <Translate id="authEntries" />
-    </TextIcon>
-  )
-
   return (
-    <>
-      <Button bgColor="green" spacing={['tight', 'base']} {...props}>
-        <ButtonText />
-      </Button>
-    </>
+    <Button
+      bgColor="black"
+      size={size === 'sm' ? undefined : [null, '1.625rem']}
+      spacing={size === 'sm' ? [8, 20] : [0, 12]}
+      onClick={handleClick}
+    >
+      <TextIcon color="white" weight="medium" size={size === 'sm' ? 14 : 12}>
+        {enterText}
+      </TextIcon>
+    </Button>
   )
 }

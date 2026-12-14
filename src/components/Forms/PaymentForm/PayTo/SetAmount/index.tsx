@@ -1,44 +1,50 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
+import { waitForTransactionReceipt } from '@wagmi/core'
 import { useFormik } from 'formik'
 import _get from 'lodash/get'
 import _pickBy from 'lodash/pickBy'
-import { useContext, useEffect, useRef, useState } from 'react'
+import {
+  Dispatch,
+  SetStateAction,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
+import { parseUnits } from 'viem'
 import { useAccount } from 'wagmi'
-import { waitForTransaction } from 'wagmi/actions'
 
 import {
+  contract,
   PAYMENT_CURRENCY as CURRENCY,
   PAYMENT_MAXIMUM_PAYTO_AMOUNT,
+  WALLET_ERROR_MESSAGES,
 } from '~/common/enums'
 import {
-  featureSupportedChains,
   formatAmount,
-  maskAddress,
   numRound,
+  truncate,
   validateCurrency,
   validateDonationAmount,
-  WALLET_ERROR_MESSAGES,
+  wagmiConfig,
 } from '~/common/utils'
 import {
   Button,
   CopyToClipboard,
-  Dialog,
   Form,
-  IconCopy16,
   LanguageContext,
   Spacer,
-  Spinner,
-  TextIcon,
-  Translate,
+  SpinnerBlock,
   useAllowanceUSDT,
   useApproveUSDT,
   useBalanceUSDT,
   useMutation,
-  useTargetNetwork,
+  useRoute,
   ViewerContext,
 } from '~/components'
-import { updateDonation } from '~/components/GQL'
+import { updateArticlePublic } from '~/components/GQL'
 import PAY_TO from '~/components/GQL/mutations/payTo'
 import EXCHANGE_RATES from '~/components/GQL/queries/exchangeRates'
 import WALLET_BALANCE from '~/components/GQL/queries/walletBalance'
@@ -52,7 +58,6 @@ import {
 
 // import CivicLikerButton from '../CivicLikerButton'
 import SetAmountBalance from './SetAmountBalance'
-import SetAmountHeader from './SetAmountHeader'
 import styles from './styles.module.css'
 import SubmitButton from './SubmitButton'
 
@@ -62,13 +67,13 @@ interface SetAmountCallbackValues {
 }
 
 interface FormProps {
+  amount: number
+  setAmount: Dispatch<SetStateAction<number>>
   currency: CURRENCY
   recipient: UserDonationRecipientFragment
   article: NonNullable<ArticleDetailPublicQuery['article']>
   submitCallback: (values: SetAmountCallbackValues) => void
-  switchToCurrencyChoice: () => void
   switchToAddCredit: () => void
-  back: () => void
   setTabUrl: (url: string) => void
   setTx: (tx: PayToMutation['payTo']['transaction']) => void
   targetId: string
@@ -76,35 +81,34 @@ interface FormProps {
 
 interface FormValues {
   amount: number
-  customAmount: number
 }
 
 const AMOUNT_DEFAULT = {
-  [CURRENCY.USDT]: 3.0,
-  [CURRENCY.HKD]: 10,
-  [CURRENCY.LIKE]: 100,
+  [CURRENCY.USDT]: 0,
+  [CURRENCY.HKD]: 0,
+  [CURRENCY.LIKE]: 0,
 }
 
 const AMOUNT_OPTIONS = {
-  [CURRENCY.USDT]: [1.0, 3.0, 5.0, 10.0, 20.0, 35.0],
-  [CURRENCY.HKD]: [5, 10, 30, 50, 100, 300],
+  [CURRENCY.USDT]: [1, 2, 5, 10, 20, 40],
+  [CURRENCY.HKD]: [5, 10, 25, 50, 100, 200],
   [CURRENCY.LIKE]: [50, 100, 150, 500, 1000, 1500],
 }
 
 const SetAmount: React.FC<FormProps> = ({
+  amount: _amount,
+  setAmount,
   currency,
   recipient,
   article,
   submitCallback,
-  switchToCurrencyChoice,
   switchToAddCredit,
-  back,
   setTabUrl,
   setTx,
   targetId,
 }) => {
-  const formId = 'pay-to-set-amount-form'
-  const customInputRef: React.RefObject<any> | null = useRef(null)
+  const formId = useId()
+  const customInputRef: React.RefObject<HTMLInputElement> | null = useRef(null)
   const isUSDT = currency === CURRENCY.USDT
   const isHKD = currency === CURRENCY.HKD
   // const isLike = currency === CURRENCY.LIKE
@@ -114,34 +118,31 @@ const SetAmount: React.FC<FormProps> = ({
   const viewer = useContext(ViewerContext)
   const quoteCurrency = viewer.settings.currency
   const { lang } = useContext(LanguageContext)
+  const { routerLang } = useRoute()
 
   const { address } = useAccount()
+  const ethAddress = viewer.info.ethAddress
+  const hasEthAddress = !!ethAddress
   const isConnectedAddress =
-    viewer.info.ethAddress?.toLowerCase() === address?.toLowerCase()
-
-  // TODO: support multiple networks
-  const targetNetork = featureSupportedChains.curation[0]
-  const { isUnsupportedNetwork, switchToTargetNetwork, isSwitchingNetwork } =
-    useTargetNetwork(targetNetork)
+    ethAddress?.toLowerCase() === address?.toLowerCase()
 
   // states
   const [payTo] = useMutation<PayToMutation>(PAY_TO)
 
   const { data: exchangeRateDate, loading: exchangeRateLoading } =
     useQuery<ExchangeRatesQuery>(EXCHANGE_RATES, {
-      variables: {
-        from: currency,
-        to: quoteCurrency,
-      },
+      variables: { from: currency, to: quoteCurrency },
     })
 
   // HKD balance
-  const { data, loading, error } = useQuery<WalletBalanceQuery>(
-    WALLET_BALANCE,
-    {
-      fetchPolicy: 'network-only',
-    }
-  )
+  const {
+    data,
+    refetch: refetchWalletBalance,
+    loading: walletBalanceLoading,
+    error: walletBalanceError,
+  } = useQuery<WalletBalanceQuery>(WALLET_BALANCE, {
+    fetchPolicy: 'network-only',
+  })
 
   // USDT balance & allowance
   const [approveConfirming, setApproveConfirming] = useState(false)
@@ -150,14 +151,16 @@ const SetAmount: React.FC<FormProps> = ({
     refetch: refetchAllowanceData,
     isLoading: allowanceLoading,
     error: allowanceError,
-  } = useAllowanceUSDT()
+  } = useAllowanceUSDT(!recipient.info.ethAddress)
   const {
-    data: approveData,
-    isLoading: approving,
+    data: approveHash,
+    isPending: approving,
     write: approveWrite,
     error: approveError,
-  } = useApproveUSDT()
-  const { data: balanceUSDTData, error: balanceUSDTError } = useBalanceUSDT({})
+  } = useApproveUSDT(!recipient.info.ethAddress)
+  const { data: balanceUSDTData, error: balanceUSDTError } = useBalanceUSDT({
+    address,
+  })
 
   const allowanceUSDT = allowanceData || 0n
   const balanceUSDT = parseFloat(balanceUSDTData?.formatted || '0')
@@ -165,13 +168,6 @@ const SetAmount: React.FC<FormProps> = ({
   const balanceLike = data?.viewer?.liker.total || 0
   const balance = isUSDT ? balanceUSDT : isHKD ? balanceHKD : balanceLike
   const maxAmount = isHKD ? PAYMENT_MAXIMUM_PAYTO_AMOUNT.HKD : Infinity
-  const networkError =
-    error ||
-    (isUSDT && !isUnsupportedNetwork
-      ? allowanceError || balanceUSDTError || approveError
-      : undefined)
-      ? WALLET_ERROR_MESSAGES[lang].unknown
-      : ''
 
   // forms
   const {
@@ -184,18 +180,17 @@ const SetAmount: React.FC<FormProps> = ({
     values,
   } = useFormik<FormValues>({
     initialValues: {
-      amount: AMOUNT_DEFAULT[currency],
-      customAmount: 0,
+      amount: _amount,
     },
     validateOnBlur: false,
     validateOnChange: true,
-    validate: ({ amount, customAmount }) =>
+    validate: ({ amount }) =>
       _pickBy({
-        amount: validateDonationAmount(customAmount || amount, balance, lang),
-        currency: validateCurrency(currency, lang),
+        amount: validateDonationAmount(amount, balance, intl),
+        currency: validateCurrency(currency, intl),
       }),
-    onSubmit: async ({ amount, customAmount }, { setSubmitting }) => {
-      const submitAmount = customAmount || amount
+    onSubmit: async ({ amount }, { setSubmitting }) => {
+      const submitAmount = amount
       try {
         if (currency === CURRENCY.LIKE) {
           const result = await payTo({
@@ -206,11 +201,14 @@ const SetAmount: React.FC<FormProps> = ({
               recipientId: recipient.id,
               targetId,
             },
-            update: (cache) => {
-              updateDonation({
+            update: (cache, result) => {
+              updateArticlePublic({
                 cache,
-                id: article.id,
+                shortHash: article.shortHash,
                 viewer,
+                routerLang,
+                txId: result.data?.payTo.transaction.id,
+                type: 'updateDonation',
               })
             },
           })
@@ -224,77 +222,86 @@ const SetAmount: React.FC<FormProps> = ({
         }
         setSubmitting(false)
         submitCallback({ amount: submitAmount, currency })
-      } catch (error) {
+      } catch {
         setSubmitting(false)
       }
     },
   })
 
-  const isBalanceInsufficient = balance < (values.customAmount || values.amount)
+  const value = values.amount
+  const isBalanceInsufficient = balance < value || (isHKD && balance === 0)
+  const isExceededAllowance =
+    isUSDT &&
+    allowanceUSDT >= 0n &&
+    parseUnits(value + '', contract.Optimism.tokenDecimals) > allowanceUSDT
+  const needReauthorize = isExceededAllowance && allowanceUSDT > 0n
+  const hasUSDTNetworkError =
+    isUSDT && (allowanceError || balanceUSDTError || approveError)
+  const isUserRejectedError =
+    hasUSDTNetworkError &&
+    hasUSDTNetworkError?.name === 'UserRejectedRequestError'
+  const hasWalletBalanceError = walletBalanceError && !isUSDT
+  const networkError = hasWalletBalanceError
+    ? intl.formatMessage({
+        defaultMessage:
+          'Connection abnormality, please make sure the connection is stable and retry',
+        id: 'XMpFQE',
+      })
+    : hasUSDTNetworkError && !isUserRejectedError
+      ? WALLET_ERROR_MESSAGES[lang].unknown
+      : ''
 
   const ComposedAmountInputHint = () => {
     const hkdHint = isHKD ? (
       <section>
-        <Spacer size="base" />
-        <Translate
-          zh_hant="付款將由 Stripe 處理，讓你的支持不受地域限制"
-          zh_hans="付款将由 Stripe 处理，让你的支持不受地域限制"
-          en="Stripe will process your payment, so you can support the author wherever you are."
+        <Spacer size="sp4" />
+        <FormattedMessage
+          defaultMessage="Payment will be processed by Stripe, allowing your support to be unrestricted by region."
+          id="TX5UzL"
+          description="src/components/Forms/PaymentForm/PayTo/SetAmount/index.tsx"
         />
       </section>
     ) : null
-
-    const value = values.customAmount || values.amount
 
     const rate = _get(exchangeRateDate, 'exchangeRates.0.rate', 0)
     const convertedTotal = formatAmount(value * rate, 2)
 
     return (
       <section>
-        <p>
-          ≈&nbsp;{quoteCurrency}&nbsp;{convertedTotal}
-        </p>
+        {value > 0 && (
+          <p>
+            ≈&nbsp;{quoteCurrency}&nbsp;{convertedTotal}
+          </p>
+        )}
         {hkdHint}
       </section>
     )
   }
 
-  /**
-   * useEffect Hooks
-   */
-  // go back to previous step if wallet is locked
-  useEffect(() => {
-    if (currency === CURRENCY.USDT && !address) {
-      switchToCurrencyChoice()
-    }
-  }, [address])
-
   // USDT approval
   useEffect(() => {
     ;(async () => {
-      if (approveData) {
+      if (approveHash) {
         setApproveConfirming(true)
-        await waitForTransaction({ hash: approveData.hash })
+        await waitForTransactionReceipt(wagmiConfig, { hash: approveHash })
         refetchAllowanceData()
         setApproveConfirming(false)
       }
     })()
-  }, [approveData])
+  }, [approveHash])
+
+  useEffect(() => {
+    setFieldValue('amount', _amount, false)
+    if (customInputRef.current) {
+      customInputRef.current.value = _amount <= 0 ? '' : _amount.toString()
+    }
+  }, [currency])
 
   /**
    * Rendering
    */
   const InnerForm = (
     <Form id={formId} onSubmit={handleSubmit}>
-      <SetAmountHeader
-        currency={currency}
-        isConnectedAddress={isConnectedAddress}
-        isUnsupportedNetwork={isUnsupportedNetwork}
-        targetChainName={targetNetork.name}
-        switchToCurrencyChoice={switchToCurrencyChoice}
-        switchToTargetNetwork={switchToTargetNetwork}
-      />
-
       <SetAmountBalance
         currency={currency}
         balanceUSDT={balanceUSDT}
@@ -302,6 +309,7 @@ const SetAmount: React.FC<FormProps> = ({
         balanceLike={balanceLike}
         isBalanceInsufficient={isBalanceInsufficient}
         switchToAddCredit={switchToAddCredit}
+        loading={!!walletBalanceError || walletBalanceLoading}
       />
 
       <Form.ComposedAmountInput
@@ -309,27 +317,26 @@ const SetAmount: React.FC<FormProps> = ({
         currency={currency}
         balance={balance}
         amounts={AMOUNT_OPTIONS}
+        defaultAmount={AMOUNT_DEFAULT[currency]}
+        currentAmount={values.amount}
         name="amount"
-        disabled={isUSDT && !isConnectedAddress}
-        value={values.amount}
         error={errors.amount || networkError}
         onBlur={handleBlur}
         onChange={async (e) => {
           const value = parseInt(e.target.value, 10) || 0
-          await setFieldValue('amount', value, false)
-          await setFieldValue('customAmount', 0, true)
+          await setFieldValue('amount', value, true)
+          setAmount(value)
           e.target.blur()
 
           if (customInputRef.current) {
-            customInputRef.current.value = ''
+            customInputRef.current.value = value.toString()
           }
         }}
         // custom input
-        lang={lang}
         customAmount={{
-          disabled: isUSDT && !isConnectedAddress,
           min: 0,
           max: maxAmount,
+          defaultValue: _amount <= 0 ? '' : _amount,
           step: isUSDT ? '0.01' : undefined,
           onBlur: handleBlur,
           onChange: async (e) => {
@@ -342,21 +349,46 @@ const SetAmount: React.FC<FormProps> = ({
             }
             value = Math.abs(Math.min(value, maxAmount))
 
-            await setFieldValue('customAmount', value, false)
-            await setFieldValue('amount', 0, true)
+            await setFieldValue('amount', value, true)
+            setAmount(value)
 
             // correct the input value if not equal
             const $el = customInputRef.current
             const rawValue = parseFloat(e.target.value)
             if ($el && rawValue !== value) {
-              $el.value = value <= 0 ? '' : value
+              $el.value = value <= 0 ? '' : value.toString()
               $el.type = 'text'
               $el.setSelectionRange($el.value.length, $el.value.length)
               $el.type = 'number'
             }
           },
           error: errors.amount,
-          hint: <ComposedAmountInputHint />,
+          hint: (
+            <>
+              <ComposedAmountInputHint />
+
+              <Spacer size="sp4" />
+              {isExceededAllowance && (
+                <section>
+                  {needReauthorize ? (
+                    <p>
+                      <FormattedMessage
+                        defaultMessage="Your authorized USDT limit for Matters is insufficient, please reauthorize it."
+                        id="AvRTYR"
+                      />
+                    </p>
+                  ) : (
+                    <p>
+                      <FormattedMessage
+                        defaultMessage="You need to authorize Matters to perform USDT transactions for you."
+                        id="tQCtdN"
+                      />
+                    </p>
+                  )}
+                </section>
+              )}
+            </>
+          ),
           ref: customInputRef,
         }}
         spacingTop="base"
@@ -364,96 +396,70 @@ const SetAmount: React.FC<FormProps> = ({
     </Form>
   )
 
-  if (exchangeRateLoading || loading) {
-    return <Spinner />
+  if (exchangeRateLoading || walletBalanceLoading) {
+    return <SpinnerBlock />
   }
 
   const submitButtonProps = {
+    value: values.amount,
     currency,
     formId,
     recipient,
     isValid,
     isSubmitting,
+    isExceededAllowance,
+    needReauthorize,
     isBalanceInsufficient,
-    isConnectedAddress,
-    isUnsupportedNetwork,
-    isSwitchingNetwork,
-    targetChainName: targetNetork.name,
-    allowanceUSDT,
+    switchToAddCredit,
     approving,
     approveConfirming,
     allowanceLoading,
     approveWrite,
-    switchToTargetNetwork,
-    switchToCurrencyChoice,
-    switchToAddCredit,
-    back,
+    walletBalanceError,
+    walletBalanceLoading,
+    refetchWalletBalance: () => refetchWalletBalance(),
   }
 
   return (
-    <>
-      <Dialog.Header title="donation" />
+    <section className={styles.container}>
+      {InnerForm}
 
-      <Dialog.Content>
-        {InnerForm}
+      <Spacer size="sp24" />
+      <SubmitButton mode="rounded" {...submitButtonProps} />
 
-        {isUSDT && !isConnectedAddress && (
-          <>
-            <p className={styles.reconnectHint}>
-              <Translate id="reconnectHint" />
-              <CopyToClipboard
-                text={viewer.info.ethAddress || ''}
-                successMessage={
-                  <FormattedMessage
-                    defaultMessage="Address copied"
-                    id="+aMAeT"
-                  />
-                }
-              >
+      {isUSDT && hasEthAddress && !isConnectedAddress && (
+        <>
+          <p className={styles.reconnectHint}>
+            <FormattedMessage
+              defaultMessage="Kind reminder: This wallet address is different from the wallet address you use to log in to Matters"
+              id="ksIL/T"
+            />
+            <br />
+            <CopyToClipboard
+              text={viewer.info.ethAddress || ''}
+              successMessage={
+                <FormattedMessage defaultMessage="Address copied" id="+aMAeT" />
+              }
+            >
+              {({ copyToClipboard }) => (
                 <Button
-                  spacing={['xtight', 'xtight']}
+                  spacing={[8, 8]}
                   aria-label={intl.formatMessage({
                     defaultMessage: 'Copy',
                     id: '4l6vz1',
                   })}
+                  onClick={copyToClipboard}
+                  textColor="green"
+                  textActiveColor="greenDark"
                 >
-                  <TextIcon
-                    icon={<IconCopy16 color="black" size="xs" />}
-                    color="black"
-                    textPlacement="left"
-                  >
-                    {maskAddress(viewer.info.ethAddress || '')}
-                  </TextIcon>
+                  {truncate(viewer.info.ethAddress || '')}
                 </Button>
-              </CopyToClipboard>
-            </p>
-          </>
-        )}
-      </Dialog.Content>
-
-      <Dialog.Footer
-        btns={
-          <>
-            <SubmitButton mode="rounded" {...submitButtonProps} />
-            <Dialog.RoundedButton
-              text={<FormattedMessage defaultMessage="Back" id="cyR7Kh" />}
-              color="greyDarker"
-              onClick={back}
-            />
-          </>
-        }
-        smUpBtns={
-          <>
-            <Dialog.TextButton
-              text={<FormattedMessage defaultMessage="Back" id="cyR7Kh" />}
-              color="greyDarker"
-              onClick={back}
-            />
-            <SubmitButton mode="text" {...submitButtonProps} />
-          </>
-        }
-      />
-    </>
+              )}
+            </CopyToClipboard>
+          </p>
+        </>
+      )}
+    </section>
   )
 }
 

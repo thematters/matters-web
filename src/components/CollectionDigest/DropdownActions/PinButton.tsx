@@ -1,10 +1,11 @@
 import gql from 'graphql-tag'
 import { FormattedMessage } from 'react-intl'
 
+import IconPin from '@/public/static/icons/24px/pin.svg'
+import IconUnpin from '@/public/static/icons/24px/unpin.svg'
 import { ERROR_CODES } from '~/common/enums'
 import { toPath } from '~/common/utils'
-import { IconPin20, IconUnPin20, Menu, toast, useMutation } from '~/components'
-import { updateUserArticles } from '~/components/GQL'
+import { Icon, Menu, toast, useMutation } from '~/components'
 import {
   PinButtonCollectionFragment,
   TogglePinWorkMutation,
@@ -49,15 +50,17 @@ const PinButton = ({
         },
       },
       update: (cache) => {
-        updateUserArticles({
-          cache,
-          targetId: collection.id,
-          userName: collection.author.userName!,
-          type: collection.pinned ? 'unpin' : 'pin',
+        cache.evict({
+          id: cache.identify(collection.author),
+          fieldName: 'pinnedWorks',
         })
+        cache.gc()
+      },
+      onQueryUpdated(observableQuery) {
+        return observableQuery.refetch()
       },
       onCompleted: () => {
-        toast.success({
+        toast.info({
           message: collection.pinned ? (
             <FormattedMessage
               defaultMessage="Unpinned from profile"
@@ -83,7 +86,7 @@ const PinButton = ({
       },
     },
     {
-      toastType: 'success',
+      toastType: 'info',
       customErrors: {
         [ERROR_CODES.ACTION_LIMIT_EXCEEDED]: (
           <FormattedMessage
@@ -114,9 +117,9 @@ const PinButton = ({
       }
       icon={
         collection.pinned ? (
-          <IconUnPin20 size="mdS" />
+          <Icon icon={IconUnpin} size={20} />
         ) : (
-          <IconPin20 size="mdS" />
+          <Icon icon={IconPin} size={20} />
         )
       }
       onClick={togglePin}

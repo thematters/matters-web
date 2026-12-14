@@ -1,11 +1,13 @@
 import { useIntl } from 'react-intl'
 
-import { ReactComponent as IconFile88 } from '@/public/static/icons/88px/file.svg'
-import { Empty, withIcon } from '~/components'
+import IconEmptyFile from '@/public/static/icons/empty-file.svg'
+import { Empty, Icon, StartWriting } from '~/components'
 
 export const EmptyArticle = ({
+  isMe,
   description,
 }: {
+  isMe?: boolean
   description?: React.ReactNode
 }) => {
   const intl = useIntl()
@@ -13,7 +15,7 @@ export const EmptyArticle = ({
   return (
     <Empty
       spacingY="xxloose"
-      icon={withIcon(IconFile88)({ size: 'xxxlM' })}
+      icon={<Icon icon={IconEmptyFile} size={88} />}
       description={
         description ||
         intl.formatMessage({
@@ -22,6 +24,7 @@ export const EmptyArticle = ({
           description: 'src/components/Empty/EmptyArticle.tsx',
         })
       }
+      footer={isMe ? <StartWriting /> : undefined}
     />
   )
 }

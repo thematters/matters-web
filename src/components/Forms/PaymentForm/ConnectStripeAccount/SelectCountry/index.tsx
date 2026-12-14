@@ -49,8 +49,7 @@ const SelectCountry = ({ country, onChange }: Props) => {
   const options = Object.keys(COUNTRY_TEXT) as PAYOUT_COUNTRY[]
 
   return (
-    <Form.Select
-      name="select-country"
+    <Form.Select<string>
       label={
         <Translate
           zh_hant="選擇你的提現帳號的國家地區"

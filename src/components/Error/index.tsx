@@ -1,70 +1,86 @@
-import { Alert } from '@reach/alert'
+import { useContext } from 'react'
 
-import IMAGE_ILLUSTRATION_EMPTY from '@/public/static/images/illustration-empty.svg'
-import { Translate } from '~/components'
+import IconIllustrationEmpty from '@/public/static/images/illustration-empty.svg'
+import { Icon, LanguageContext } from '~/components'
+import { UserLanguage } from '~/gql/graphql'
 
 import styles from './styles.module.css'
 
 const isProd = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'production'
 
 interface ErrorProps {
-  statusCode?: number | string | null
-  error?: any
+  error?: Error
   type?: 'network' | 'server' | 'not_found'
   message?: string | React.ReactNode
 }
 
-const ServerError = () => (
-  <Translate
-    zh_hant="飛船正在檢修中，請稍後看看"
-    zh_hans="飞船正在检修中，请稍后看看"
-    en="Spaceship maintaining, please come back later"
-  />
+// FIXME: cannot use <FormattedMessage> here cuz it's outer of <TranslationProvider>
+const ServerError = ({ lang }: { lang: UserLanguage }) => (
+  <>
+    {lang === UserLanguage.En
+      ? 'Spaceship maintaining, please come back later'
+      : lang === UserLanguage.ZhHans
+        ? '飞船正在检修中，请稍后看看'
+        : '飛船正在檢修中，請稍後看看'}
+  </>
 )
 
-const NetworkError = () => (
-  <Translate
-    zh_hant="星球連線出現問題，請稍後看看"
-    zh_hans="星球连线出现问题，请稍后看看"
-    en="Connection error, please come back later"
-  />
+const NetworkError = ({ lang }: { lang: UserLanguage }) => (
+  <>
+    {lang === UserLanguage.En
+      ? 'Connection error, please come back later'
+      : lang === UserLanguage.ZhHans
+        ? '星球连线出现问题，请稍后看看'
+        : '星球連線出現問題，請稍後看看'}
+  </>
 )
 
-const NotFound = () => <Translate id="unknownAddress" />
+const NotFound = ({ lang }: { lang: UserLanguage }) => (
+  <>
+    {lang === UserLanguage.En
+      ? "It seems you've come to an unknown space, please go back and retry"
+      : lang === UserLanguage.ZhHans
+        ? '你似乎遨游到了一个未知空间，请返回重试'
+        : '你似乎遨遊到了一個未知空間，請返回重試'}
+  </>
+)
 
 export const Error: React.FC<React.PropsWithChildren<ErrorProps>> = ({
-  statusCode,
-  children,
-  error,
   type = 'network',
   message,
+  error,
+  children,
 }) => {
-  const shouldShowStatusCode =
-    typeof statusCode === 'string' && statusCode.length > 3
+  const { lang } = useContext(LanguageContext)
 
   return (
-    <section className={styles.error}>
+    <section
+      className={styles.error}
+      role="alert"
+      aria-live="assertive"
+      aria-atomic="true"
+    >
       <section className={styles.image}>
-        <img src={IMAGE_ILLUSTRATION_EMPTY} alt="illustration" />
+        <Icon
+          icon={IconIllustrationEmpty}
+          style={{
+            width: '15rem',
+            height: '15rem',
+          }}
+        />
       </section>
 
-      {shouldShowStatusCode && (
-        <h3 className={styles.errorCode}>{statusCode}</h3>
-      )}
-
-      <Alert type="assertive">
-        <p className={styles.errorMessage}>
-          {message ? (
-            message
-          ) : type === 'not_found' ? (
-            <NotFound />
-          ) : type === 'network' ? (
-            <NetworkError />
-          ) : (
-            <ServerError />
-          )}
-        </p>
-      </Alert>
+      <p className={styles.errorMessage}>
+        {message ? (
+          message
+        ) : type === 'not_found' ? (
+          <NotFound lang={lang} />
+        ) : type === 'network' ? (
+          <NetworkError lang={lang} />
+        ) : (
+          <ServerError lang={lang} />
+        )}
+      </p>
 
       {children && (
         <section className={styles.errorRedirect}>{children}</section>

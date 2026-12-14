@@ -1,11 +1,12 @@
 import { useContext } from 'react'
+import { useIntl } from 'react-intl'
 
 import {
   CreateCircleForm,
   EmptyLayout,
   Head,
   Layout,
-  Spinner,
+  SpinnerBlock,
   Throw404,
   usePublicQuery,
   useRoute,
@@ -16,6 +17,7 @@ import { CircleBasicProfileQuery } from '~/gql/graphql'
 import { CIRCLE_BASIC_PROFILE } from './gql'
 
 const EditProfile = () => {
+  const intl = useIntl()
   const viewer = useContext(ViewerContext)
   const { getQuery } = useRoute()
   const name = getQuery('name')
@@ -32,7 +34,7 @@ const EditProfile = () => {
   if (loading) {
     return (
       <EmptyLayout>
-        <Spinner />
+        <SpinnerBlock />
       </EmptyLayout>
     )
   }
@@ -47,7 +49,12 @@ const EditProfile = () => {
 
   return (
     <Layout.Main>
-      <Head title={{ id: 'basicProfile' }} />
+      <Head
+        title={intl.formatMessage({
+          defaultMessage: 'Edit Circle',
+          id: 'H8hiL/',
+        })}
+      />
 
       <CreateCircleForm.Profile circle={circle} type="edit" purpose="page" />
     </Layout.Main>

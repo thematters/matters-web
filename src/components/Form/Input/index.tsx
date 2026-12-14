@@ -1,5 +1,5 @@
 import classNames from 'classnames'
-import { forwardRef } from 'react'
+import { forwardRef, useId } from 'react'
 
 import Field, { FieldProps } from '../Field'
 import styles from './styles.module.css'
@@ -59,23 +59,32 @@ const Input = forwardRef(
     }: InputProps,
     ref
   ) => {
-    const fieldId = `field-${name}`
-    const fieldMsgId = `field-msg-${name}`
+    const fieldId = useId()
+    const fieldMsgId = `${fieldId}-msg`
     const inputClasses = classNames({
       [styles.input]: true,
       [styles.error]: error,
       [styles.wrapper]: !!leftButton || !!rightButton,
     })
 
+    const { autoComplete: autoCompleteProp, ...restInputProps } = inputProps
+    const autoComplete =
+      autoCompleteProp ??
+      (type === 'email'
+        ? 'email'
+        : type === 'password'
+          ? 'current-password'
+          : 'off')
+
     const input = (
       <input
-        ref={ref as React.RefObject<any> | null}
-        {...inputProps}
+        ref={ref as React.RefObject<HTMLInputElement> | null}
+        {...restInputProps}
         id={fieldId}
         name={name}
         type={type}
         aria-describedby={fieldMsgId}
-        autoComplete="nope"
+        autoComplete={autoComplete}
         autoCorrect="off"
         autoCapitalize="off"
         spellCheck="false"

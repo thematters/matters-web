@@ -1,23 +1,24 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import { useContext } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { useIntl } from 'react-intl'
 
 import { REFETCH_CIRCLE_PENDING_INVITES } from '~/common/enums'
 import { mergeConnections } from '~/common/utils'
 import {
-  CircleInvitation,
   EmptyWarning,
   InfiniteScroll,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   Throw404,
   useEventListener,
   useRoute,
   ViewerContext,
 } from '~/components'
-import CIRCLE_PENDING_INVITES from '~/components/GQL/queries/circlePendingInvites'
 import { CirclePendingInvitesQuery } from '~/gql/graphql'
+
+import { CircleInvitation } from '../CircleInvitation'
+import { CIRCLE_PENDING_INVITES } from './gql'
 
 /**
  * This component is for listing circle pending invitations.
@@ -32,6 +33,7 @@ const PendingInvites = () => {
   const viewer = useContext(ViewerContext)
   const { getQuery } = useRoute()
   const name = getQuery('name')
+  const intl = useIntl()
 
   /**
    * Data Fetching
@@ -66,7 +68,7 @@ const PendingInvites = () => {
    * Render
    */
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -80,13 +82,13 @@ const PendingInvites = () => {
   if (!edges || edges.length <= 0) {
     return (
       <EmptyWarning
-        description={
-          <FormattedMessage
-            defaultMessage="You have not invited anyone yet! Invite friends to join your circle by clicking 'invite friends'."
-            id="lNjDPr"
-            description="src/views/Circle/Settings/ManageInvitation/Invites/Pending/index.tsx"
-          />
-        }
+        description={intl.formatMessage({
+          defaultMessage:
+            "You have not invited anyone yet! Invite friends to join your circle by clicking 'invite friends'.",
+          id: 'lNjDPr',
+          description:
+            'src/views/Circle/Settings/ManageInvitation/Invites/Pending/index.tsx',
+        })}
       />
     )
   }
@@ -94,8 +96,8 @@ const PendingInvites = () => {
   return (
     <InfiniteScroll hasNextPage={pageInfo.hasNextPage} loadMore={loadMore}>
       <List hasBorder={false}>
-        {(edges || []).map(({ node, cursor }, i) => (
-          <List.Item key={cursor}>
+        {(edges || []).map(({ node }) => (
+          <List.Item key={node.id}>
             <CircleInvitation invitation={node} />
           </List.Item>
         ))}

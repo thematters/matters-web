@@ -5,14 +5,29 @@ const fragments = {
     fragment PublishStateDraft on Draft {
       id
       publishState
+      campaigns {
+        campaign {
+          id
+        }
+      }
+      access {
+        circle {
+          id
+        }
+      }
       article {
         id
         title
         slug
-        mediaHash
+        shortHash
         author {
           id
           userName
+          displayName
+        }
+        tags {
+          id
+          content
         }
       }
     }

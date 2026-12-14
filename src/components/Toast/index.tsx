@@ -2,19 +2,17 @@ import { keyframes } from 'goober'
 import React from 'react'
 import type { Toast as ToastType } from 'react-hot-toast'
 import baseToast, { Toaster as BaseToaster } from 'react-hot-toast'
+import { useIntl } from 'react-intl'
 
-import {
-  Button,
-  ButtonProps,
-  IconClose22,
-  IconWarning22,
-  TextIcon,
-} from '~/components'
+import IconCircleCheckFill from '@/public/static/icons/24px/circle-check-fill.svg'
+import IconTimes from '@/public/static/icons/24px/times.svg'
+import IconWarn from '@/public/static/icons/24px/warn.svg'
+import { Button, ButtonProps, Icon, TextIcon } from '~/components'
 
 import styles from './styles.module.css'
 
 type ToastActionsProps = {
-  type: 'success' | 'error'
+  type: 'info' | 'warning' | 'error' | 'success'
   actions: Array<{ content: string | React.ReactNode } & ButtonProps>
   onDismiss?: () => void
   hasClose?: boolean
@@ -23,6 +21,7 @@ type ToastActionsProps = {
 type ToastProps = {
   message: string | React.ReactNode
   hasClose?: boolean
+  duration?: number
 } & Partial<Pick<ToastActionsProps, 'actions'>>
 
 const ToastActions: React.FC<ToastActionsProps> = ({
@@ -31,15 +30,17 @@ const ToastActions: React.FC<ToastActionsProps> = ({
   onDismiss,
   hasClose = true,
 }) => {
+  const intl = useIntl()
+
   return (
     <section className={styles.actions}>
       {actions.map(({ content, onClick, ...props }, index) => (
         <Button
           textColor={type === 'error' ? 'white' : 'whiteLight'}
           onClick={() => {
-            onClick && onClick()
+            onClick?.()
             if (hasClose) {
-              onDismiss && onDismiss()
+              onDismiss?.()
             }
           }}
           {...props}
@@ -50,10 +51,18 @@ const ToastActions: React.FC<ToastActionsProps> = ({
       ))}
 
       {hasClose && (
-        <button type="button" onClick={onDismiss}>
-          <IconClose22
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label={intl.formatMessage({
+            defaultMessage: 'Close',
+            id: 'rbrahO',
+          })}
+        >
+          <Icon
+            icon={IconTimes}
             color={type === 'error' ? 'white' : 'whiteLight'}
-            size="mdM"
+            size={22}
           />
         </button>
       )}
@@ -85,22 +94,41 @@ const getAnimationStyle = (visible: boolean): React.CSSProperties => {
 }
 
 const Toast: React.FC<
-  ToastProps & { type: 'success' | 'error'; toast: ToastType }
+  ToastProps & {
+    type: 'info' | 'warning' | 'error' | 'success'
+    toast: ToastType
+  }
 > = React.memo(({ message, actions, type, toast, hasClose = true }) => {
   const animationStyle: React.CSSProperties = toast.height
     ? getAnimationStyle(toast.visible)
     : { opacity: 0 }
   const isSuccess = type === 'success'
+  const isInfo = type === 'info'
+  const isWarning = type === 'warning'
   const isError = type === 'error'
 
   return (
     <section
       className={[styles.toast, styles[type]].join(' ')}
       style={{ ...animationStyle }}
+      role="alert"
+      aria-live="assertive"
+      aria-atomic="true"
     >
-      {isSuccess && message}
-      {isError && (
-        <TextIcon icon={<IconWarning22 color="white" />} spacing="xtight">
+      {isInfo && message}
+      {isSuccess && (
+        <TextIcon
+          icon={<Icon icon={IconCircleCheckFill} color="white" size={22} />}
+          spacing={6}
+        >
+          {message}
+        </TextIcon>
+      )}
+      {(isWarning || isError) && (
+        <TextIcon
+          icon={<Icon icon={IconWarn} color="white" size={22} />}
+          spacing={6}
+        >
           {message}
         </TextIcon>
       )}
@@ -119,16 +147,28 @@ const Toast: React.FC<
 Toast.displayName = 'Toast'
 
 export const toast = {
-  success: ({ duration, ...props }: ToastProps & { duration?: number }) => {
+  success: ({ duration, ...props }: ToastProps) => {
     return baseToast.custom(
       (toast) => <Toast {...props} toast={toast} type="success" />,
       { duration: !!duration ? duration : props.actions ? 5000 : 3000 }
     )
   },
-  error: (props: ToastProps) => {
+  info: ({ duration, ...props }: ToastProps) => {
+    return baseToast.custom(
+      (toast) => <Toast {...props} toast={toast} type="info" />,
+      { duration: !!duration ? duration : props.actions ? 5000 : 3000 }
+    )
+  },
+  warning: ({ duration, ...props }: ToastProps) => {
+    return baseToast.custom(
+      (toast) => <Toast {...props} toast={toast} type="warning" />,
+      { duration: !!duration ? duration : props.actions ? 5000 : 3000 }
+    )
+  },
+  error: ({ duration, ...props }: ToastProps) => {
     return baseToast.custom(
       (toast) => <Toast {...props} toast={toast} type="error" />,
-      { duration: props.actions ? 5000 : 3000 }
+      { duration: !!duration ? duration : props.actions ? 5000 : 3000 }
     )
   },
 }

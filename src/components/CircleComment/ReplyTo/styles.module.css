@@ -1,0 +1,11 @@
+.container {
+  @mixin flex-center-start;
+
+  font-size: var(--text14);
+  color: var(--color-grey-dark);
+}
+
+.replyTo {
+  margin-right: var(--sp4);
+  line-height: 1rem;
+}

@@ -1,11 +1,15 @@
-import _pickBy from 'lodash/pickBy'
-import React from 'react'
+import React, { useContext } from 'react'
 import { FormattedMessage } from 'react-intl'
 
 import { PATHS } from '~/common/enums'
-import { DialogBeta, toast, useMutation, useRoute } from '~/components'
+import {
+  Dialog,
+  toast,
+  useMutation,
+  useRoute,
+  ViewerContext,
+} from '~/components'
 import { SetUserNameMutation } from '~/gql/graphql'
-import { USER_PROFILE_PUBLIC } from '~/views/User/UserProfile/gql'
 
 import { SET_USER_NAME } from './gql'
 
@@ -17,28 +21,27 @@ interface Props {
 
 const ConfirmStep: React.FC<Props> = ({ userName, back, closeDialog }) => {
   const { router } = useRoute()
+  const viewer = useContext(ViewerContext)
 
   const [update, { loading }] = useMutation<SetUserNameMutation>(
     SET_USER_NAME,
-    undefined,
     {
-      showToast: true,
-    }
+      update: (cache) => {
+        cache.evict({ id: cache.identify(viewer), fieldName: 'userName' })
+        cache.gc()
+      },
+      onQueryUpdated(observableQuery) {
+        return observableQuery.refetch()
+      },
+    },
+    { showToast: true }
   )
 
   const confirmUse = async () => {
     try {
-      await update({
-        variables: { userName },
-        refetchQueries: [
-          {
-            query: USER_PROFILE_PUBLIC,
-            variables: { userName },
-          },
-        ],
-      })
+      await update({ variables: { userName } })
 
-      toast.success({
+      toast.info({
         duration: Infinity,
         message: (
           <FormattedMessage
@@ -70,7 +73,7 @@ const ConfirmStep: React.FC<Props> = ({ userName, back, closeDialog }) => {
 
   return (
     <>
-      <DialogBeta.Header
+      <Dialog.Header
         title={
           <FormattedMessage
             defaultMessage="Confirm Matters ID"
@@ -79,8 +82,9 @@ const ConfirmStep: React.FC<Props> = ({ userName, back, closeDialog }) => {
           />
         }
       />
-      <DialogBeta.Content>
-        <DialogBeta.Content.Message>
+
+      <Dialog.Content>
+        <Dialog.Content.Message>
           <p>
             <FormattedMessage
               defaultMessage="This ID cannot be modified. Are you sure you want to use {id} as your Matters ID?"
@@ -91,13 +95,13 @@ const ConfirmStep: React.FC<Props> = ({ userName, back, closeDialog }) => {
               }}
             />
           </p>
-        </DialogBeta.Content.Message>
-      </DialogBeta.Content>
+        </Dialog.Content.Message>
+      </Dialog.Content>
 
-      <DialogBeta.Footer
+      <Dialog.Footer
         btns={
           <>
-            <DialogBeta.RoundedButton
+            <Dialog.RoundedButton
               disabled={loading}
               text={
                 <FormattedMessage
@@ -109,7 +113,7 @@ const ConfirmStep: React.FC<Props> = ({ userName, back, closeDialog }) => {
               loading={loading}
               onClick={confirmUse}
             />
-            <DialogBeta.RoundedButton
+            <Dialog.RoundedButton
               text={<FormattedMessage defaultMessage="Back" id="cyR7Kh" />}
               color="greyDarker"
               onClick={back}
@@ -118,12 +122,12 @@ const ConfirmStep: React.FC<Props> = ({ userName, back, closeDialog }) => {
         }
         smUpBtns={
           <>
-            <DialogBeta.TextButton
+            <Dialog.TextButton
               text={<FormattedMessage defaultMessage="Back" id="cyR7Kh" />}
               color="greyDarker"
               onClick={back}
             />
-            <DialogBeta.TextButton
+            <Dialog.TextButton
               disabled={loading}
               text={
                 <FormattedMessage

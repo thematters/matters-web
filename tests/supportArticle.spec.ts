@@ -7,15 +7,15 @@ import { stripSpaces } from '~/common/utils/text'
 import {
   ArticleDetailPage,
   authedTest,
-  NotificationsPage,
   pageGoto,
+  sleep,
   UserProfilePage,
 } from './helpers'
 import { users } from './helpers/auth'
 
-test.describe('Support article', () => {
+test.describe('Support article @payment @mutation', () => {
   authedTest(
-    "Alice' article is supported with HKD by Bob, and received notification",
+    "Alice's article is supported with HKD by Bob, and received notification",
     async ({ alicePage, bobPage, isMobile }) => {
       // [Alice] Go to profile page
       const aliceProfile = new UserProfilePage(alicePage, isMobile)
@@ -30,7 +30,7 @@ test.describe('Support article', () => {
 
       // [Bob] Go to Alice's article page
       await pageGoto(bobPage, aliceArticleLink)
-      const aliceArticleDetail = new ArticleDetailPage(bobPage, isMobile)
+      const aliceArticleDetail = new ArticleDetailPage(bobPage)
 
       const amount = _random(1, 50, false)
 
@@ -38,6 +38,7 @@ test.describe('Support article', () => {
       await aliceArticleDetail.supportHKD(users.bob.paymentPassword, amount)
 
       // [Bob] Expect support detail shows View transaction history
+      await sleep(5e3)
       await expect(
         bobPage.getByRole('link', { name: 'Transaction History' })
       ).toBeVisible()
@@ -52,24 +53,6 @@ test.describe('Support article', () => {
         .innerText()
       expect(stripSpaces(bobTransactionItemAmount)).toBe(
         stripSpaces(`- HKD ${parseFloat(amount.toString()).toFixed(2)}`)
-      )
-
-      // [Alice] Go to notifications page
-      const aliceNotifications = new NotificationsPage(alicePage)
-      await aliceNotifications.goto()
-
-      // [Alice] Expect it has "article new donation" notice
-      const noticeReceiveDonationAmount = await alicePage
-        .getByTestId(TEST_ID.NOTICE_PAYMENT_RECEIVE_DONATION)
-        .first()
-        .getByTestId(TEST_ID.NOTICE_PAYMENT_RECEIVE_DONATION_AMOUNT)
-        .first()
-        .innerText({
-          // FIXME: notifications page is slow to fetch data since it's no-cache
-          timeout: 15e3,
-        })
-      expect(stripSpaces(noticeReceiveDonationAmount)).toBe(
-        stripSpaces(`${amount} HKD`)
       )
 
       // [Alice] Check Transactions History

@@ -1,20 +1,20 @@
 import Router from 'next/router'
-import { Key, pathToRegexp } from 'path-to-regexp'
+import { pathToRegexp } from 'path-to-regexp'
 
 import { PATHS, ROUTES } from '~/common/enums'
 
-import { UtmParams } from './analytics'
 import { fromGlobalId } from './globalId'
 import { slugifyTag } from './text'
 import { parseURL } from './url'
 
+const isProd = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'production'
+
 interface ArticleArgs {
-  id?: string
-  slug: string
-  mediaHash?: string | null
-  author: {
-    userName?: string | null
-  }
+  shortHash: string
+}
+
+interface MomentArgs {
+  shortHash: string
 }
 
 interface CircleArgs {
@@ -32,21 +32,52 @@ interface TagArgs {
   // feedType?: string
 }
 
+interface CampaignArgs {
+  id: string
+  shortHash: string
+}
+
+interface ChannelArgs {
+  id: string
+  shortHash: string
+}
+
+interface CampaignStageArgs {
+  id: string
+}
+
 interface CommentArgs {
   id: string
-  type: 'article' | 'circleDiscussion' | 'circleBroadcast' // comment type: article/discussion/broadcast
+  type:
+    | 'article'
+    | 'circleDiscussion'
+    | 'circleBroadcast'
+    | 'moment'
+    | 'campaignDiscussion' // comment type: article/discussion/broadcast/campaignDiscussion
   parentComment?: {
     id: string
   } | null
 }
 
 type ToPathArgs =
-  | ({
+  | {
       page: 'articleDetail'
       article: ArticleArgs
-      fragment?: string
-      // [UtmParam]?: string
-    } & UtmParams)
+      collectionId?: string
+    }
+  | { page: 'articleEdit'; article: ArticleArgs }
+  | { page: 'articleEditOptions'; article: ArticleArgs }
+  | { page: 'articleHistory'; article: ArticleArgs }
+  | { page: 'momentDetailEdit' }
+  | {
+      page: 'momentDetail'
+      moment: MomentArgs
+    }
+  | {
+      page: 'momentComment'
+      moment: MomentArgs
+      comment: CommentArgs
+    }
   | {
       page:
         | 'circleDetail'
@@ -57,19 +88,32 @@ type ToPathArgs =
         | 'circleEditProfile'
         | 'circleManageInvitation'
       circle: CircleArgs
-      fragment?: string
     }
   | {
       page: 'commentDetail'
       comment: CommentArgs
       article?: ArticleArgs | null
       circle?: CircleArgs | null
+      moment?: MomentArgs | null
+      campaign?: CampaignArgs | null
     }
   | { page: 'draftDetail'; id: string }
+  | { page: 'draftDetailOptions'; id: string }
   | {
       page: 'tagDetail'
       tag: TagArgs
       feedType?: string
+    }
+  | {
+      page: 'channelDetail'
+      channel: ChannelArgs
+    }
+  | {
+      page: 'campaignDetail'
+      campaign: CampaignArgs
+      stage?: CampaignStageArgs
+      featured?: boolean
+      announcement?: boolean
     }
   | {
       page: 'userProfile' | 'userCollections'
@@ -87,157 +131,221 @@ type ToPathArgs =
     }
 
 /**
- * Get `href` and `as` for `<Link>` with `args`
+ * Get `href` for `<Link>` with `args`
  *
  * (works on SSR & CSR)
  */
 export const toPath = (
-  args: ToPathArgs
+  args: ToPathArgs & {
+    fragment?: string
+    search?: { [key: string]: string }
+  }
 ): {
   href: string
-  pathname?: string
-  // search?: string
-  // searchParams?: URLSearchParams | null
-  // hash?: string
 } => {
+  let href = ''
+  let search = { ...args.search }
+
   switch (args.page) {
     case 'articleDetail': {
-      const {
-        id,
-        slug,
-        mediaHash,
-        author: { userName },
-      } = args.article
+      const { shortHash } = args.article
 
-      let pathname = `/@${userName}/${slug}-${mediaHash}`
-      try {
-        if (id) {
-          const { id: articleId } = fromGlobalId(id as string)
-          pathname = `/@${userName}/${articleId}-${slug}${
-            mediaHash ? '-' + mediaHash : ''
-          }`
-        }
-      } catch (err) {
-        console.error(`unable to parse global id:`, { id }, err)
+      href = `/a/${shortHash}`
+
+      if (args.collectionId) {
+        href = `${href}?collection=${args.collectionId}`
       }
 
-      let search = ''
-      let searchParams: URLSearchParams | null = null
-      const { utm_source, utm_medium } = args
-      if ([utm_source, utm_medium].some(Boolean)) {
-        searchParams = new URLSearchParams(
-          [
-            ['utm_source', utm_source as string],
-            ['utm_medium', utm_medium as string],
-          ].filter(([k, v]) => !!v)
-        )
-        search = '?' + searchParams.toString()
-      }
+      break
+    }
+    case 'articleEdit': {
+      const { shortHash } = args.article
 
-      const hash = args.fragment ? `#${args.fragment}` : ''
+      href = `/a/${shortHash}/edit`
 
-      return {
-        href: `${pathname}${search}${hash}`,
-        pathname,
-        // search,
-        // searchParams,
-        // hash,
-      }
+      break
+    }
+    case 'articleEditOptions': {
+      const { shortHash } = args.article
+
+      href = `/a/${shortHash}/edit/options`
+
+      break
+    }
+    case 'articleHistory': {
+      const { shortHash } = args.article
+
+      href = `/a/${shortHash}/history`
+
+      break
+    }
+    case 'momentDetailEdit': {
+      href = `/m/edit`
+      break
+    }
+    case 'momentDetail': {
+      const { shortHash } = args.moment
+
+      href = `/m/${shortHash}`
+
+      break
+    }
+    case 'momentComment': {
+      const { shortHash } = args.moment
+      const { id } = args.comment
+      href = `/m/${shortHash}#${id}`
+
+      break
     }
     case 'circleDetail': {
-      return {
-        href: `/~${args.circle.name}`,
-      }
+      href = `/~${args.circle.name}`
+      break
     }
     case 'circleDiscussion': {
-      const hash = args.fragment ? `#${args.fragment}` : ''
-      return {
-        href: `/~${args.circle.name}/discussion${hash}`,
-      }
+      href = `/~${args.circle.name}/discussion`
+      break
     }
     case 'circleBroadcast': {
-      const hash = args.fragment ? `#${args.fragment}` : ''
-      return {
-        href: `/~${args.circle.name}/broadcast${hash}`,
-      }
+      href = `/~${args.circle.name}/broadcast`
+      break
     }
     case 'circleSettings': {
-      return {
-        href: `/~${args.circle.name}/settings`,
-      }
+      href = `/~${args.circle.name}/settings`
+      break
     }
     case 'circleAnalytics': {
-      return {
-        href: `/~${args.circle.name}/analytics`,
-      }
+      href = `/~${args.circle.name}/analytics`
+      break
     }
     case 'circleEditProfile': {
-      return {
-        href: `/~${args.circle.name}/settings/edit-profile`,
-      }
+      href = `/~${args.circle.name}/settings/edit-profile`
+      break
     }
     case 'circleManageInvitation': {
-      return {
-        href: `/~${args.circle.name}/settings/manage-invitation`,
-      }
+      href = `/~${args.circle.name}/settings/manage-invitation`
+      break
     }
     case 'commentDetail': {
       const { parentComment, id, type } = args.comment || {}
       const fragment = parentComment?.id ? `${parentComment.id}-${id}` : id
-
       switch (type) {
         case 'article':
-          return toPath({
+          href = toPath({
             page: 'articleDetail',
             article: args.article!,
             fragment,
-          })
+          }).href
+          break
+        case 'moment':
+          href = toPath({
+            page: 'momentDetail',
+            moment: args.moment!,
+            fragment,
+          }).href
+          break
         case 'circleDiscussion':
         case 'circleBroadcast':
-          return toPath({
+          href = toPath({
             page: type, // 'circleDiscussion' or 'circleBroadcast'
             circle: args.circle!, // as { name: string },
             fragment,
-          })
+          }).href
+          break
+        case 'campaignDiscussion':
+          href = toPath({
+            page: 'campaignDetail',
+            campaign: args.campaign!,
+            fragment,
+          }).href
+          break
       }
+      break
     }
     case 'draftDetail': {
-      return {
-        href: `/me/drafts/${args.id}`,
-      }
+      href = `/me/drafts/${args.id}`
+      break
+    }
+    case 'draftDetailOptions': {
+      href = `/me/drafts/${args.id}/options`
+      break
     }
     case 'tagDetail': {
       const { id, slug, content } = args.tag
+      const name = slug || slugifyTag(content)
       const { id: numberId } = fromGlobalId(id as string)
-      const pathname = `/tags/${numberId}-${slug || slugifyTag(content)}`
-      const typeStr = args.feedType ? `?type=${args.feedType}` : ''
-      return {
-        href: `${pathname}${typeStr}`,
-        pathname,
+      if (args.feedType) {
+        search = {
+          ...search,
+          type: args.feedType,
+        }
       }
+      href = `/tags/${numberId}-${name}`
+      break
+    }
+    case 'campaignDetail': {
+      href = `/e/${args.campaign.shortHash}`
+      if (args.stage) {
+        href = `${href}?type=${args.stage.id}`
+      } else if (args.featured) {
+        href = `${href}?type=featured`
+      } else if (args.announcement) {
+        href = `${href}?type=announcement`
+      }
+      break
+    }
+    case 'channelDetail': {
+      href = `/c/${args.channel.shortHash}`
+      break
     }
     case 'userProfile': {
-      return {
-        href: `/@${args.userName}`,
-      }
+      href = `/@${args.userName}`
+      break
     }
     case 'userCollections': {
-      return {
-        href: `/@${args.userName}/collections`,
-      }
+      href = `/@${args.userName}/collections`
+      break
     }
     case 'collectionDetail': {
-      return {
-        href: `/@${args.userName}/collections/${args.collection.id}`,
-      }
+      href = `/@${args.userName}/collections/${args.collection.id}`
+      break
     }
-
     case 'search': {
-      const typeStr = args.type ? `&type=${args.type}` : ''
-      return {
-        href: `${PATHS.SEARCH}?q=${args.q || ''}${typeStr}`,
+      if (args.q) {
+        search = {
+          ...search,
+          q: args.q,
+        }
       }
+
+      if (args.type) {
+        search = {
+          ...search,
+          type: args.type,
+        }
+      }
+      href = PATHS.SEARCH
+      break
     }
+  }
+
+  // query string
+  const searchParams: URLSearchParams = new URLSearchParams(
+    [...(Object.entries(search) as [string, string][])].filter(
+      (entry) => !!entry[1]
+    )
+  )
+  if (searchParams.toString()) {
+    href = `${href}?${searchParams.toString()}`
+  }
+
+  // hash
+  if (args.fragment) {
+    const hash = `#${args.fragment}`
+    href = `${href}${hash}`
+  }
+
+  return {
+    href,
   }
 }
 
@@ -262,18 +370,20 @@ export const redirectToTarget = ({
 }: {
   fallback?: 'homepage' | 'current'
 } = {}) => {
-  const fallbackTarget =
-    fallback === 'homepage'
-      ? `/` // FIXME: to purge cache
-      : window.location.href
+  const fallbackTarget = fallback === 'homepage' ? `/` : window.location.href
   let target = decodeURIComponent(getTarget())
 
-  const isValidTarget = /^((http|https):\/\/)/.test(target)
-  if (!isValidTarget) {
-    target = fallbackTarget
+  if (isProd) {
+    const isValidTarget = new RegExp(
+      `^https?://${process.env.NEXT_PUBLIC_SITE_DOMAIN}`
+    ).test(target)
+
+    if (!isValidTarget) {
+      target = fallbackTarget
+    }
   }
 
-  window.location.href = target || fallbackTarget
+  Router.push(target || fallbackTarget)
 }
 
 /**
@@ -285,12 +395,6 @@ export const redirectToLogin = () => {
   const target = getTarget() || getEncodedCurrent()
 
   return Router.push(`${PATHS.LOGIN}?target=${target}`)
-}
-
-export const redirectToHomePage = () => {
-  const target = getTarget() || getEncodedCurrent()
-
-  return Router.push(`${PATHS.HOME}?target=${target}`)
 }
 
 /**
@@ -369,9 +473,8 @@ export const captureClicks = (e: React.MouseEvent<HTMLElement, MouseEvent>) => {
    */
   let matched = {}
   ROUTES.some(({ pathname }) => {
-    const keys: Key[] = []
     const path = pathname.replace(/\]/g, '').replace(/\[/g, ':')
-    const regexp = pathToRegexp(path, keys)
+    const { regexp, keys } = pathToRegexp(path)
     const result = regexp.exec(url.pathname)
 
     if (result) {
@@ -393,4 +496,11 @@ export const captureClicks = (e: React.MouseEvent<HTMLElement, MouseEvent>) => {
   if (matched) {
     Router.push(el.href)
   }
+}
+
+export type SearchType = 'article' | 'user' | 'tag' | undefined
+
+export const getSearchType = (value: string): SearchType => {
+  const types = ['article', 'user', 'tag']
+  return types.includes(value) ? (value as SearchType) : undefined
 }

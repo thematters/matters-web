@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 
 import { Dialog } from '~/components'
-import SelectLicense from '~/components/Editor/ToggleAccess/SelectLicense'
+import SelectLicense from '~/components/Editor/MoreSettings/SelectLicense'
 import { ArticleLicenseType } from '~/gql/graphql'
 
 interface ContentProps {
@@ -31,7 +31,7 @@ const ConfirmContent: React.FC<ContentProps> = ({
   return (
     <>
       <Dialog.Header
-        title="addArticles"
+        title={<FormattedMessage defaultMessage="Add Articles" id="k97/u7" />}
         leftBtn={
           <Dialog.TextButton
             text={<FormattedMessage defaultMessage="Back" id="cyR7Kh" />}

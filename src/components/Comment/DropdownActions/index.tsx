@@ -1,34 +1,45 @@
 import gql from 'graphql-tag'
 import _isEmpty from 'lodash/isEmpty'
 import _pickBy from 'lodash/pickBy'
+import dynamic from 'next/dynamic'
 import { useContext } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 
-import { ERROR_CODES } from '~/common/enums'
-import { translate } from '~/common/utils'
+import IconMore from '@/public/static/icons/24px/more.svg'
+import { ERROR_CODES, ERROR_MESSAGES } from '~/common/enums'
 import {
   Button,
-  CommentFormDialog,
-  CommentFormType,
+  CommentThreadCommentType,
   Dropdown,
-  ERROR_MESSAGES,
-  IconMore16,
-  LanguageContext,
+  Icon,
   Menu,
+  Spinner,
+  SubmitReport,
   toast,
   ViewerContext,
+  withDialog,
 } from '~/components'
 import { BlockUser } from '~/components/BlockUser'
+import { SubmitReportDialogProps } from '~/components/Dialogs/SubmitReportDialog/Dialog'
 import {
-  DropdownActionsCommentPrivateFragment,
-  DropdownActionsCommentPublicFragment,
+  CommentDropdownActionsCommentPrivateFragment,
+  CommentDropdownActionsCommentPublicFragment,
 } from '~/gql/graphql'
 
-import CollapseComment from './CollapseComment'
+import CommunityWatchRemoveComment from './CommunityWatchRemoveComment'
+import CopyCommentButton from './CopyCommentButton'
 import DeleteComment from './DeleteComment'
-import EditButton from './EditButton'
+import type { DeleteCommentDialogProps } from './DeleteComment/Dialog'
 import PinButton from './PinButton'
-import UncollapseButton from './UncollapseButton'
+
+const isAdminView = process.env.NEXT_PUBLIC_ADMIN_VIEW === 'true'
+
+const DynamicToggleSpamButton = dynamic(
+  () => import('~/components/ToggleSpam'),
+  {
+    loading: () => <Spinner />,
+  }
+)
 
 export type DropdownActionsControls = {
   /**
@@ -42,25 +53,23 @@ export type DropdownActionsControls = {
 }
 
 type DropdownActionsProps = {
-  comment: DropdownActionsCommentPublicFragment &
-    Partial<DropdownActionsCommentPrivateFragment>
-  type: CommentFormType
+  comment: CommentDropdownActionsCommentPublicFragment &
+    Partial<CommentDropdownActionsCommentPrivateFragment>
+  pinnedComment?: CommentThreadCommentType
 } & DropdownActionsControls
 
 interface Controls {
+  hasCopy: boolean
   hasPin: boolean
-  hasEdit: boolean
   hasDelete: boolean
-  hasBlockUser: boolean
-  hasCollapse: boolean
-  hasUncollapse: boolean
+  hasReport: boolean
+  hasCommunityWatch: boolean
+  hasAdmin: boolean
 }
 
 interface DialogProps {
-  openEditCommentDialog: () => void
   openDeleteCommentDialog: () => void
-  openBlockUserDialog: () => void
-  openCollapseCommentDialog: () => void
+  openSubmitReportDialog: () => void
 }
 
 type BaseDropdownActionsProps = DropdownActionsProps & Controls & DialogProps
@@ -68,8 +77,9 @@ type BaseDropdownActionsProps = DropdownActionsProps & Controls & DialogProps
 const fragments = {
   comment: {
     public: gql`
-      fragment DropdownActionsCommentPublic on Comment {
+      fragment CommentDropdownActionsCommentPublic on Comment {
         id
+        type
         state
         content
         author {
@@ -79,46 +89,58 @@ const fragments = {
         parentComment {
           id
         }
+        dropdownComments: comments(input: { first: null }) {
+          totalCount
+        }
         node {
-          ... on Circle {
-            id
-            name
-            owner {
-              id
-            }
-          }
           ... on Article {
             id
-            mediaHash
+            shortHash
             author {
               id
+              userName
             }
+            commentCount
+          }
+
+          ... on Moment {
+            id
+            shortHash
+            author {
+              id
+              userName
+            }
+            commentCount
           }
         }
-        ...PinButtonComment
+        ...CommentPinButtonComment
       }
       ${PinButton.fragments.comment}
       ${BlockUser.fragments.user.public}
     `,
     private: gql`
-      fragment DropdownActionsCommentPrivate on Comment {
+      fragment CommentDropdownActionsCommentPrivate on Comment {
         id
         author {
           id
           ...BlockUserPrivate
         }
         node {
-          ... on Circle {
-            id
-            owner {
-              id
-              isBlocking
-            }
-          }
           ... on Article {
             id
             author {
               id
+              userName
+              isBlocking
+            }
+          }
+
+          ... on Moment {
+            id
+            shortHash
+            author {
+              id
+              userName
               isBlocking
             }
           }
@@ -131,55 +153,93 @@ const fragments = {
 
 const BaseDropdownActions = ({
   comment,
-  type,
-  inCard,
+  pinnedComment,
 
   hasPin,
-  hasEdit,
   hasDelete,
-  hasBlockUser,
-  hasCollapse,
-  hasUncollapse,
+  hasReport,
+  hasCommunityWatch,
+  hasAdmin,
 
-  openEditCommentDialog,
   openDeleteCommentDialog,
-  openBlockUserDialog,
-  openCollapseCommentDialog,
+  openSubmitReportDialog,
 }: BaseDropdownActionsProps) => {
-  const { lang } = useContext(LanguageContext)
+  const _hasPin =
+    hasPin &&
+    comment.node.__typename === 'Article' &&
+    comment.author.id === comment.node.author.id
+  const isMoment = comment.node.__typename === 'Moment'
 
   const Content = () => (
     <Menu>
-      {hasPin && <PinButton comment={comment} type={type} />}
-      {hasEdit && <EditButton openEditCommentDialog={openEditCommentDialog} />}
+      <CopyCommentButton
+        content={comment.content || ''}
+        text={
+          isMoment ? (
+            <FormattedMessage
+              defaultMessage="Copy comment"
+              id="CTJk3m"
+              description="src/components/Comment/DropdownActions/index.tsx"
+            />
+          ) : null
+        }
+      />
+      {_hasPin && <PinButton comment={comment} pinnedComment={pinnedComment} />}
+      {hasReport && <SubmitReport.Button openDialog={openSubmitReportDialog} />}
+      {hasCommunityWatch && (
+        <>
+          <Menu.Divider />
+          <CommunityWatchRemoveComment id={comment.id} />
+          <Menu.Item
+            size={14}
+            text={
+              <FormattedMessage
+                defaultMessage="所有處理都會公開留痕"
+                id="0SLJni"
+                description="src/components/Comment/DropdownActions/index.tsx"
+              />
+            }
+          />
+        </>
+      )}
+      {(_hasPin || hasReport || hasCommunityWatch) && hasDelete && (
+        <Menu.Divider />
+      )}
       {hasDelete && (
         <DeleteComment.Button openDialog={openDeleteCommentDialog} />
       )}
-      {hasBlockUser && (
-        <BlockUser.Button
-          user={comment.author}
-          openDialog={openBlockUserDialog}
-        />
+
+      {/**********
+       * Admin
+       ************/}
+      {hasAdmin && (
+        <>
+          <Menu.Divider />
+          <DynamicToggleSpamButton type="comment" id={comment.id} />
+        </>
       )}
-      {hasCollapse && (
-        <CollapseComment.Button openDialog={openCollapseCommentDialog} />
-      )}
-      {hasUncollapse && <UncollapseButton commentId={comment.id} />}
     </Menu>
   )
+
+  const intl = useIntl()
+  const moreActionText = intl.formatMessage({
+    defaultMessage: 'More Actions',
+    id: 'A7ugfn',
+  })
 
   return (
     <Dropdown content={<Content />}>
       {({ openDropdown, ref }) => (
         <Button
           onClick={openDropdown}
-          spacing={['xtight', 'xtight']}
-          bgActiveColor={inCard ? 'greyLighterActive' : 'greyLighter'}
-          aria-label={translate({ id: 'moreActions', lang })}
+          spacing={[8, 8]}
+          textColor="black"
+          textActiveColor="greyDarker"
+          aria-label={moreActionText}
           aria-haspopup="listbox"
           ref={ref}
         >
-          <IconMore16 color="grey" />
+          <Icon icon={IconMore} size={18} />
         </Button>
       )}
     </Dropdown>
@@ -187,30 +247,34 @@ const BaseDropdownActions = ({
 }
 
 const DropdownActions = (props: DropdownActionsProps) => {
-  const { comment, type, hasPin = true } = props
+  const { comment, hasPin = true } = props
   const viewer = useContext(ViewerContext)
-  const { isArchived, isBanned, isFrozen } = viewer
+  const { isArchived, isFrozen } = viewer
 
-  const article =
-    comment.node.__typename === 'Article' ? comment.node : undefined
-  const circle = comment.node.__typename === 'Circle' ? comment.node : undefined
-  const targetAuthor = article?.author || circle?.owner
+  const node =
+    comment.node.__typename === 'Article' ||
+    comment.node.__typename === 'Moment'
+      ? comment.node
+      : undefined
+
+  const isMoment = comment.node.__typename === 'Moment'
+  const targetAuthor = node?.author
 
   const isTargetAuthor = viewer.id === targetAuthor?.id
-  const isBlocked = targetAuthor?.isBlocking
   const isCommentAuthor = viewer.id === comment.author.id
   const isActive = comment.state === 'active'
-  const isAbleCollapse = isTargetAuthor && !isCommentAuthor
   const isCollapsed = comment.state === 'collapsed'
   const isDescendantComment = comment.parentComment
 
   const controls = {
     hasPin: hasPin && !!(isTargetAuthor && isActive && !isDescendantComment),
-    hasEdit: !!(isCommentAuthor && !isBlocked && (isActive || isCollapsed)),
-    hasDelete: !!(isCommentAuthor && isActive),
-    hasBlockUser: !isCommentAuthor,
-    hasCollapse: !!(isAbleCollapse && isActive),
-    hasUncollapse: !!(isAbleCollapse && isCollapsed),
+    hasDelete: (isCommentAuthor || (isTargetAuthor && isMoment)) && isActive,
+    hasReport: !isCommentAuthor && !(isTargetAuthor && isMoment),
+    hasCommunityWatch:
+      viewer.isCommunityWatch &&
+      (isActive || isCollapsed) &&
+      (comment.type === 'article' || comment.type === 'moment'),
+    hasAdmin: isAdminView && viewer.isAdmin,
   }
 
   const forbid = () => {
@@ -221,47 +285,32 @@ const DropdownActions = (props: DropdownActionsProps) => {
     })
   }
 
-  if (_isEmpty(_pickBy(controls)) || isArchived) {
+  if (_isEmpty(_pickBy(controls)) && !viewer.isAdmin) {
     return null
   }
 
-  return (
-    <CommentFormDialog
-      articleId={article?.id}
-      circleId={circle?.id}
-      type={type}
-      commentId={comment.id}
-      defaultContent={comment.content}
-      title={article ? 'editComment' : 'edit'}
-    >
-      {({ openDialog: openEditCommentDialog }) => (
-        <DeleteComment.Dialog comment={comment} type={type}>
-          {({ openDialog: openDeleteCommentDialog }) => (
-            <BlockUser.Dialog user={comment.author}>
-              {({ openDialog: openBlockUserDialog }) => (
-                <CollapseComment.Dialog comment={comment} type={type}>
-                  {({ openDialog: openCollapseCommentDialog }) => (
-                    <BaseDropdownActions
-                      {...props}
-                      {...controls}
-                      openEditCommentDialog={
-                        isBanned || isFrozen ? forbid : openEditCommentDialog
-                      }
-                      openDeleteCommentDialog={
-                        isFrozen ? forbid : openDeleteCommentDialog
-                      }
-                      openBlockUserDialog={openBlockUserDialog}
-                      openCollapseCommentDialog={openCollapseCommentDialog}
-                    />
-                  )}
-                </CollapseComment.Dialog>
-              )}
-            </BlockUser.Dialog>
-          )}
-        </DeleteComment.Dialog>
-      )}
-    </CommentFormDialog>
+  if (isArchived) {
+    return null
+  }
+
+  const WithReport = withDialog<Omit<SubmitReportDialogProps, 'children'>>(
+    BaseDropdownActions as React.ComponentType<object>,
+    SubmitReport.Dialog,
+    { id: comment.id },
+    ({ openDialog }) => ({ openSubmitReportDialog: openDialog })
   )
+
+  const WithDeleteComment = withDialog<
+    Omit<DeleteCommentDialogProps, 'children'>
+  >(WithReport, DeleteComment.Dialog, { comment }, ({ openDialog }) => {
+    return {
+      ...props,
+      ...controls,
+      openDeleteCommentDialog: isFrozen ? forbid : openDialog,
+    }
+  })
+
+  return <WithDeleteComment />
 }
 
 DropdownActions.fragments = fragments

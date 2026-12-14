@@ -1,6 +1,7 @@
 import gql from 'graphql-tag'
+import { FormattedMessage } from 'react-intl'
 
-import { Button, TextIcon, Translate } from '~/components'
+import { Button, TextIcon } from '~/components'
 import { FollowStateUserPrivateFragment } from '~/gql/graphql'
 
 interface FollowStateProps {
@@ -14,17 +15,25 @@ const FollowState = ({ user }: FollowStateProps) => {
 
   return (
     <Button
-      spacing={[0, 'xtight']}
+      spacing={[0, 8]}
       size={[null, '1rem']}
       borderWidth="sm"
       borderColor="grey"
       is="span"
     >
-      <TextIcon size="xs" color="grey" weight="md">
+      <TextIcon size={12} color="grey" weight="medium">
         {user.isFollowee ? (
-          <Translate id="mutualFollowing" />
+          <FormattedMessage
+            defaultMessage="Followed"
+            id="erE5/4"
+            description="src/components/Buttons/FollowUser/FollowState.tsx"
+          />
         ) : (
-          <Translate zh_hant="追蹤了你" zh_hans="追踪了你" en="Followed You" />
+          <FormattedMessage
+            defaultMessage="Followed You"
+            id="icdrwy"
+            description="src/components/Buttons/FollowUser/FollowState.tsx"
+          />
         )}
       </TextIcon>
     </Button>

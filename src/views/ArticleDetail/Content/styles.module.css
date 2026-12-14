@@ -1,5 +1,7 @@
-.translating {
-  opacity: 0.5;
+.indented {
+  & > p {
+    text-indent: 2.25rem;
+  }
 }
 
 @keyframes play-spinning {

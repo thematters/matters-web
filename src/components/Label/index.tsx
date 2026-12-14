@@ -2,29 +2,17 @@ import classNames from 'classnames'
 
 import styles from './styles.module.css'
 
-type LabelSize = 'sm' | 'default'
-
-interface LabelProps {
-  size?: LabelSize
+type LabelProps = {
+  color: 'green' | 'gold'
 }
 
-/**
- *
- * Usage:
- *
- * ```tsx *
- * <Label size="sm">作者推薦</Label>
- * ```
- */
-
 export const Label: React.FC<React.PropsWithChildren<LabelProps>> = ({
-  size = 'default',
+  color,
   children,
 }) => {
-  const labelClasses = classNames({
+  const classes = classNames({
     [styles.label]: true,
-    [styles[size]]: true,
+    [styles[color]]: true,
   })
-
-  return <span className={labelClasses}>{children}</span>
+  return <span className={classes}>{children}</span>
 }

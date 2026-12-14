@@ -1,31 +1,51 @@
-.info {
-  padding: 0 var(--spacing-base);
-  margin-bottom: var(--spacing-x-tight);
+.title {
+  @mixin flex-center-start;
+
+  height: 2.25rem; /* 36px; */
+  padding: 0 var(--sp16);
+  margin: var(--sp20) 0;
 
   @media (--sm-up) {
     padding: 0;
   }
+}
 
-  & .top {
-    @mixin flex-center-space-between;
+.info {
+  @mixin border-top-grey-light;
+  @mixin border-bottom-grey-light;
+  @mixin flex-center-space-between;
 
-    margin-top: var(--spacing-base);
+  padding: var(--sp16) 0;
+  margin: 0 var(--sp16) var(--sp12);
+
+  @media (--sm-up) {
+    margin: 0 0 var(--sp12);
+  }
+}
+
+.tabs {
+  padding: 0 var(--sp16);
+  margin-top: var(--sp32);
+  margin-bottom: var(--sp12);
+
+  @media (--sm-up) {
+    padding: 0;
   }
 }
 
 .buttons {
   display: inline-flex;
-  gap: var(--spacing-base);
-  margin-top: var(--spacing-x-tight);
+  gap: var(--sp16);
+  margin-top: var(--sp8);
 
   @media (--sm-up) {
-    padding-right: var(--spacing-base);
-    margin-top: var(--spacing-base);
+    padding-right: var(--sp16);
+    margin-top: var(--sp16);
   }
 }
 
 .statistics {
   @mixin flex-center-start;
 
-  gap: var(--spacing-x-tight);
+  gap: var(--sp8);
 }

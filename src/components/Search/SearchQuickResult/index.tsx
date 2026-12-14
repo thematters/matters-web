@@ -1,4 +1,4 @@
-import { useApolloClient } from '@apollo/react-hooks'
+import { useApolloClient } from '@apollo/client'
 import { Fragment, useEffect, useState } from 'react'
 
 import {
@@ -7,11 +7,16 @@ import {
   SEARCH_START_FLAG,
 } from '~/common/enums'
 import { analytics, toPath } from '~/common/utils'
-import { Media, Menu, Spinner, TagDigest, UserDigest } from '~/components'
+import {
+  Menu,
+  // Spacer,
+  SpinnerBlock,
+  TagDigest,
+  UserDigest,
+} from '~/components'
 import { QuickResultQuery } from '~/gql/graphql'
 
 import { QUICK_RESULT } from './gql'
-import TriggerFullSearchItem from './TriggerFullSearchItem'
 
 interface QuickSearchProps {
   searchKey: string
@@ -20,10 +25,19 @@ interface QuickSearchProps {
   closeDropdown: () => void
 
   inPage?: boolean
+  setShowSearchQuickResult?: (show: boolean) => void
+  itemHorizontalSpacing?: 0 | 16
 }
 
-export const SearchQuickResult = (props: QuickSearchProps) => {
-  const { searchKey, inPage, activeItem, onUpdateData, closeDropdown } = props
+export const SearchQuickResult = ({
+  searchKey,
+  inPage,
+  activeItem,
+  onUpdateData,
+  closeDropdown,
+  setShowSearchQuickResult,
+  itemHorizontalSpacing = 16,
+}: QuickSearchProps) => {
   const client = useApolloClient()
   const [data, setData] = useState<QuickResultQuery>()
   const clearData = () => setData(undefined)
@@ -63,7 +77,9 @@ export const SearchQuickResult = (props: QuickSearchProps) => {
       // https://github.com/apollographql/apollo-client/issues/5912
       const response = await client.query({
         query: QUICK_RESULT,
-        variables: { key: searchKey },
+        variables: {
+          key: searchKey,
+        },
         fetchPolicy: 'no-cache',
       })
       analytics.trackEvent('load_more', {
@@ -77,37 +93,36 @@ export const SearchQuickResult = (props: QuickSearchProps) => {
   }, [searchKey])
 
   if (loading) {
+    setShowSearchQuickResult?.(true)
     return (
       <Menu width={inPage ? undefined : 'md'}>
-        <Spinner />
+        <SpinnerBlock />
       </Menu>
     )
   }
 
   if (!hasUsers && !hasTags) {
+    setShowSearchQuickResult?.(false)
     return null
   }
 
+  setShowSearchQuickResult?.(true)
   return (
     <Menu width={inPage ? undefined : 'md'}>
-      <Media lessThan="lg">
-        <TriggerFullSearchItem searchKey={searchKey} />
-        <Menu.Divider />
-      </Media>
-
       {hasUsers &&
         userEdges.map(
           ({ node, cursor }, i) =>
             node.__typename === 'User' && (
-              <Fragment key={cursor}>
+              <Fragment key={node.id}>
                 <Menu.Item
-                  bgActiveColor="greyLighter"
-                  activeOutline="auto"
+                  spacing={[12, itemHorizontalSpacing]}
+                  bgActiveColor="greyHover"
                   isActive={`user${cursor}` === activeItem}
                   {...toPath({
                     page: 'userProfile',
                     userName: node.userName || '',
                   })}
+                  is="link"
                   onClick={() => {
                     closeDropdown()
                     analytics.trackEvent('click_feed', {
@@ -133,16 +148,15 @@ export const SearchQuickResult = (props: QuickSearchProps) => {
               </Fragment>
             )
         )}
-      {hasUsers && hasTags && <Menu.Divider />}
+      {hasUsers && hasTags && <Menu.Divider isInSearch={true} />}
       {hasTags &&
         tagEdges.map(
           ({ node, cursor }, i) =>
             node.__typename === 'Tag' && (
-              <Fragment key={cursor}>
+              <Fragment key={node.id}>
                 <Menu.Item
-                  spacing={['base', 'base']}
-                  bgActiveColor="greyLighter"
-                  activeOutline="auto"
+                  spacing={[16, itemHorizontalSpacing]}
+                  bgActiveColor="greyHover"
                   isActive={`tag${cursor}` === activeItem}
                   {...toPath({
                     page: 'tagDetail',
@@ -159,7 +173,7 @@ export const SearchQuickResult = (props: QuickSearchProps) => {
                     })
                   }}
                 >
-                  <TagDigest.Concise tag={node} textSize="sm" />
+                  <TagDigest.Concise tag={node} textSize={14} />
                 </Menu.Item>
               </Fragment>
             )

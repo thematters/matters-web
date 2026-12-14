@@ -29,7 +29,7 @@
     "defaultMessage": "The article has been archived due to violation of terms"
   },
   "+Gk0O1": {
-    "defaultMessage": "操作失敗，請稍後再試",
+    "defaultMessage": "Action failed, please try again later",
     "description": "src/components/Comment/DropdownActions/CommunityWatchRemoveComment.tsx"
   },
   "+IYfVH": {
@@ -51,6 +51,10 @@
   },
   "+So1dD": {
     "defaultMessage": "Canceled successfully"
+  },
+  "+VOH8b": {
+    "defaultMessage": "Articles, users and tags matching \"{q}\" on Matters",
+    "description": "src/views/Search/index.tsx"
   },
   "+a+2ug": {
     "defaultMessage": "Members"
@@ -85,7 +89,7 @@
     "defaultMessage": "Connect"
   },
   "+wqFkx": {
-    "defaultMessage": "聯邦宇宙互動"
+    "defaultMessage": "Fediverse interactions"
   },
   "/0OJlF": {
     "defaultMessage": "No discussion yet",
@@ -183,7 +187,7 @@
     "defaultMessage": "Authorize in Wallet"
   },
   "0SLJni": {
-    "defaultMessage": "所有處理都會公開留痕",
+    "defaultMessage": "All actions are publicly recorded",
     "description": "src/components/Comment/DropdownActions/index.tsx"
   },
   "0SQatS": {
@@ -195,7 +199,7 @@
     "description": "src/views/User/Collections/UserCollections.tsx"
   },
   "0XnomJ": {
-    "defaultMessage": "找不到這個聯邦帳號"
+    "defaultMessage": "Could not find this Fediverse account"
   },
   "0bTlm4": {
     "defaultMessage": "Are you sure you want to delete this moment?"
@@ -207,6 +211,10 @@
   "0iyH+q": {
     "defaultMessage": "Last 7 days",
     "description": "src/views/Me/Analytics/SelectPeriod/index.tsx"
+  },
+  "0j9k1n": {
+    "defaultMessage": "Page Not Found",
+    "description": "src/pages/404.tsx"
   },
   "0jvbdb": {
     "defaultMessage": "Oops. Something went wrong. Please try again later.",
@@ -465,11 +473,11 @@
     "defaultMessage": "Community"
   },
   "4E1vEv": {
-    "defaultMessage": "色情廣告",
+    "defaultMessage": "Sexual advertising",
     "description": "src/components/Comment/DropdownActions/CommunityWatchRemoveComment.tsx"
   },
   "4GmeZE": {
-    "defaultMessage": "來自其他 Fediverse 站台的互動"
+    "defaultMessage": "Interactions from other Fediverse servers"
   },
   "4KuZ0o": {
     "defaultMessage": "Asset not found",
@@ -530,12 +538,16 @@
     "defaultMessage": "This tag is already taken",
     "description": "DUPLICATE_TAG"
   },
+  "5PISh2": {
+    "defaultMessage": "Decentralized writing community",
+    "description": "src/views/Home/index.tsx"
+  },
   "5RPoaZ": {
     "defaultMessage": "liked your deleted moment",
     "description": "src/components/Notice/MomentNotice/MomentLiked.tsx"
   },
   "5UgS3k": {
-    "defaultMessage": "封鎖"
+    "defaultMessage": "Block"
   },
   "5UglrB": {
     "defaultMessage": "Successfully delivered"
@@ -547,7 +559,7 @@
     "defaultMessage": "After TW FidO signs, continue here on desktop, or copy the Mac proof link to a desktop browser."
   },
   "5fjmnA": {
-    "defaultMessage": "碳基生物"
+    "defaultMessage": "Carbon-based lifeform"
   },
   "5iii3x": {
     "defaultMessage": "Circle：",
@@ -557,10 +569,13 @@
     "defaultMessage": "Manage Invitation"
   },
   "5kX6Qk": {
-    "defaultMessage": "檢舉"
+    "defaultMessage": "Report"
   },
   "5mu8HJ": {
     "defaultMessage": "Moment deleted"
+  },
+  "5nCuEt": {
+    "defaultMessage": "Are you sure you want to delete draft \"{title}\"?"
   },
   "5q3qC0": {
     "defaultMessage": "Download"
@@ -631,7 +646,7 @@
     "defaultMessage": "Claim"
   },
   "6UaJbf": {
-    "defaultMessage": "送出"
+    "defaultMessage": "Send"
   },
   "6Vznnt": {
     "defaultMessage": "left a comment in your circle",
@@ -786,6 +801,10 @@
     "defaultMessage": "Matters Daily Report",
     "description": "src/views/Me/Settings/Notifications/Email.tsx"
   },
+  "8ta4QE": {
+    "defaultMessage": "Search articles, users and tags on Matters",
+    "description": "src/views/Search/index.tsx"
+  },
   "8tczzy": {
     "defaultMessage": "Trending",
     "description": "src/components/Layout/SideChannelNav/index.tsx"
@@ -806,7 +825,7 @@
     "description": "src/components/CircleComment/DropdownActions/index.tsx"
   },
   "90M7k0": {
-    "defaultMessage": "馬特市守望相助隊"
+    "defaultMessage": "Matters Community Watch"
   },
   "91AzwP": {
     "defaultMessage": "Only JPEG, PNG, and GIF and WebP images are supported."
@@ -1009,7 +1028,7 @@
     "description": "src/components/Forms/PaymentForm/PaymentInfo/index.tsx"
   },
   "ByvxDL": {
-    "defaultMessage": "追蹤中的作者"
+    "defaultMessage": "Authors you follow"
   },
   "C/4nS6": {
     "defaultMessage": "Connect and claim"
@@ -1131,9 +1150,6 @@
   },
   "DjIpR6": {
     "defaultMessage": "Set Cover"
-  },
-  "DnOjES": {
-    "defaultMessage": "關閉"
   },
   "DoOt1q": {
     "defaultMessage": "Your channel suggestion has been accepted by the editor. Thank you for supporting Matters!",
@@ -1382,7 +1398,7 @@
     "description": "src/components/Notice/ArticleNotice/ScheduledArticlePublishedNotice.tsx"
   },
   "HFBocb": {
-    "defaultMessage": "追蹤遠端作者後，最新內容會出現在這裡"
+    "defaultMessage": "After following a remote author, their latest posts appear here"
   },
   "HFVDeB": {
     "defaultMessage": "Related Tags",
@@ -1466,7 +1482,7 @@
     "description": "src/components/Editor"
   },
   "IK6Mk7": {
-    "defaultMessage": "查看原文"
+    "defaultMessage": "View original"
   },
   "IKPYe9": {
     "defaultMessage": "View",
@@ -1480,7 +1496,7 @@
     "defaultMessage": "Agree"
   },
   "IUS82d": {
-    "defaultMessage": "Recommended Authors",
+    "defaultMessage": "Tag active authors",
     "description": "src/views/TagDetail/RecommendedAuthors/index.tsx"
   },
   "IW6zQv": {
@@ -1499,7 +1515,7 @@
     "defaultMessage": "Let me think about it"
   },
   "InCosw": {
-    "defaultMessage": "搜尋"
+    "defaultMessage": "Search"
   },
   "IpMWC4": {
     "defaultMessage": "You’ve posted several times in a short period. Please take a break."
@@ -1757,7 +1773,7 @@
     "description": "src/views/Me/Transactions/index.tsx"
   },
   "NDG8qY": {
-    "defaultMessage": "喜歡"
+    "defaultMessage": "Like"
   },
   "NDV5Mq": {
     "defaultMessage": "Options"
@@ -1791,9 +1807,6 @@
     "defaultMessage": "Number of supporters",
     "description": "src/components/ArticleDigest/Published/FooterActions/index.tsx"
   },
-  "Nl6BeH": {
-    "defaultMessage": "Are you sure you want to delete draft '{title}'?"
-  },
   "NlX31w": {
     "defaultMessage": "After deletion, the {commentType} will be removed immediately",
     "description": "src/components/CircleComment/DropdownActions/DeleteComment/Dialog.tsx"
@@ -1805,7 +1818,7 @@
     "defaultMessage": "Adding tags helps readers find your articles. Add or create new tags."
   },
   "Nw8VNu": {
-    "defaultMessage": "聯邦宇宙互動中心"
+    "defaultMessage": "Fediverse interaction hub"
   },
   "Ny64VO": {
     "defaultMessage": "Freeze account"
@@ -1877,6 +1890,9 @@
     "defaultMessage": "Comment",
     "description": "src/views/ArticleDetail/index.tsx"
   },
+  "OvzONl": {
+    "defaultMessage": "Off"
+  },
   "OwMuXW": {
     "defaultMessage": "Cancel schedule"
   },
@@ -1915,7 +1931,7 @@
     "defaultMessage": "Withdraw"
   },
   "PbBsp5": {
-    "defaultMessage": "目前還沒有聯邦宇宙回覆"
+    "defaultMessage": "No Fediverse replies yet"
   },
   "PesLat": {
     "defaultMessage": "Publishing..."
@@ -1954,13 +1970,13 @@
     "defaultMessage": "Description"
   },
   "Q8g2+W": {
-    "defaultMessage": "全部已讀"
+    "defaultMessage": "Mark all as read"
   },
   "QHRze5": {
     "defaultMessage": "Moments"
   },
   "QJd23B": {
-    "defaultMessage": "Fediverse 帳號"
+    "defaultMessage": "Fediverse account"
   },
   "QKJWqd": {
     "defaultMessage": "Bookmark",
@@ -2144,7 +2160,7 @@
     "defaultMessage": "Register for ISCN"
   },
   "SyxunU": {
-    "defaultMessage": "聯邦宇宙操作已送出"
+    "defaultMessage": "Fediverse action submitted"
   },
   "Szd1tH": {
     "defaultMessage": "Failed to log out, please try again."
@@ -2197,6 +2213,10 @@
   },
   "TcTp+J": {
     "defaultMessage": "Image uploaded"
+  },
+  "Te3XpI": {
+    "defaultMessage": "Switch language",
+    "description": "src/components/Buttons/LanguageSwitch/index.tsx"
   },
   "TgU+Mf": {
     "defaultMessage": "Optimism is a standalone blockchain. If you have USDT on other chains, you need to transfer them to Optimism. See details in the {tutorial}.",
@@ -2300,7 +2320,7 @@
     "description": "src/views/Campaigns/Feeds/Tabs/index.tsx"
   },
   "VWeoZC": {
-    "defaultMessage": "目前沒有通知"
+    "defaultMessage": "No notifications yet"
   },
   "VZsE96": {
     "defaultMessage": "Collection Name"
@@ -2345,7 +2365,7 @@
     "description": "src/views/Me/Analytics/SelectPeriod/index.tsx"
   },
   "W1j+F0": {
-    "defaultMessage": "請簡述檢舉原因"
+    "defaultMessage": "Please briefly describe the reason for reporting"
   },
   "W3hNBA": {
     "defaultMessage": "Free Write in 7 days Grand Badge"
@@ -2421,11 +2441,14 @@
     "defaultMessage": "mentioned you in your circle broadcast comment",
     "description": "src/components/Notice/CircleNotice/CircleNewBroadcastComments.tsx"
   },
+  "XQe+ss": {
+    "defaultMessage": "Public works are sent automatically and remote servers may retain copies"
+  },
   "XTRqqT": {
     "defaultMessage": "Add to event"
   },
   "XTkPen": {
-    "defaultMessage": "來自其他 Fediverse 站台的回應"
+    "defaultMessage": "Replies from other Fediverse servers"
   },
   "XTyKFR": {
     "defaultMessage": "Adding articles to a collection helps readers find your articles."
@@ -2502,7 +2525,7 @@
     "defaultMessage": "No suitable channels"
   },
   "YC2b3b": {
-    "defaultMessage": "Fediverse 聯邦發佈"
+    "defaultMessage": "Fediverse publishing"
   },
   "YDMrKK": {
     "defaultMessage": "Users"
@@ -2563,6 +2586,9 @@
   "ZgRE5H": {
     "defaultMessage": "Select or upload a square image ( > 120×120px )"
   },
+  "Zh+5A6": {
+    "defaultMessage": "On"
+  },
   "ZjDH42": {
     "defaultMessage": "About Us"
   },
@@ -2581,7 +2607,7 @@
     "description": "src/views/Me/Works/Published/SortTabs.tsx"
   },
   "a5ZQOK": {
-    "defaultMessage": "查看公開紀錄",
+    "defaultMessage": "View public record",
     "description": "src/components/Comment/DropdownActions/CommunityWatchRemoveComment.tsx"
   },
   "aCTmEO": {
@@ -2665,7 +2691,7 @@
     "defaultMessage": "Enter a clear and concise title"
   },
   "b8/cFV": {
-    "defaultMessage": "聯邦宇宙"
+    "defaultMessage": "Fediverse"
   },
   "b8LMpq": {
     "defaultMessage": "View all {count} comments",
@@ -2674,6 +2700,10 @@
   "b8ogKp": {
     "defaultMessage": "Add Invitation",
     "description": "src/views/Circle/Settings/ManageInvitation/AddButton/index.tsx"
+  },
+  "b9nFZ7": {
+    "defaultMessage": "Shuffle",
+    "description": "src/components/Buttons/Shuffle.tsx"
   },
   "bBYO6x": {
     "defaultMessage": "Unblock",
@@ -2698,7 +2728,7 @@
     "defaultMessage": "Broadcast"
   },
   "bmR7T4": {
-    "defaultMessage": "轉發"
+    "defaultMessage": "Boost"
   },
   "bv9UzQ": {
     "defaultMessage": "See all quotes"
@@ -2746,9 +2776,6 @@
   "cQYXjl": {
     "defaultMessage": "Currency",
     "description": "src/views/Me/Settings/Misc/Currency/index.tsx"
-  },
-  "cY80V3": {
-    "defaultMessage": "Public works are sent automatically and remote servers may retain copies"
   },
   "cYvIpp": {
     "defaultMessage": "Already subscribed to this circle.",
@@ -2885,7 +2912,7 @@
     "defaultMessage": "User is frozen"
   },
   "eRTBgt": {
-    "defaultMessage": "本則貼文已由守望相助隊檢舉",
+    "defaultMessage": "This post has been reported by Community Watch",
     "description": "src/components/Comment/Content/index.tsx"
   },
   "eTpiYa": {
@@ -3041,7 +3068,7 @@
     "description": "PAYMENT_AMOUNT_INVALID"
   },
   "glsBoL": {
-    "defaultMessage": "聯邦通知"
+    "defaultMessage": "Fediverse notifications"
   },
   "gsZ/aj": {
     "defaultMessage": "Comments allowed, cannot be closed once published",
@@ -3051,7 +3078,7 @@
     "defaultMessage": "Draft - {title}"
   },
   "gykfC8": {
-    "defaultMessage": "還有",
+    "defaultMessage": "Latest",
     "description": "src/components/Layout/SideChannelNav/index.tsx"
   },
   "gzJEFb": {
@@ -3116,7 +3143,7 @@
     "description": "src/views/ArticleDetail/Wall/Circle/index.tsx"
   },
   "hk2aiz": {
-    "defaultMessage": " followed your circle",
+    "defaultMessage": "followed your circle",
     "description": "src/components/Notice/CircleNotice/CircleNewUserNotice.tsx"
   },
   "hl9bd4": {
@@ -3130,13 +3157,17 @@
     "description": "src/components/ArticleDigest/Published/FooterActions/index.tsx"
   },
   "hyDCe8": {
-    "defaultMessage": "位追蹤者"
+    "defaultMessage": "followers"
   },
   "i4OBEw": {
     "defaultMessage": "\"{name}\" is invalid."
   },
   "iEJeQH": {
     "defaultMessage": "Liker ID"
+  },
+  "iHjSj7": {
+    "defaultMessage": "Search results for \"{q}\"",
+    "description": "src/views/Search/index.tsx"
   },
   "iII6Ry": {
     "defaultMessage": "Square 1:1"
@@ -3166,7 +3197,7 @@
     "defaultMessage": "Follow"
   },
   "ih+UCV": {
-    "defaultMessage": "回覆內容"
+    "defaultMessage": "Reply content"
   },
   "imXsmo": {
     "defaultMessage": "back to latest",
@@ -3209,7 +3240,7 @@
     "description": "src/components/Notice/CommentCommentNotice/CommentNewReplyNotice.tsx"
   },
   "jWwn1K": {
-    "defaultMessage": "尋找遠端作者"
+    "defaultMessage": "Find remote authors"
   },
   "jiB0Z2": {
     "defaultMessage": "Unable to bind wallet",
@@ -3235,7 +3266,7 @@
     "defaultMessage": "Write"
   },
   "k5NnNF": {
-    "defaultMessage": " followed you",
+    "defaultMessage": "followed you",
     "description": "src/components/Notice/UserNotice/UserNewFollowerNotice.tsx"
   },
   "k6pcz/": {
@@ -3265,7 +3296,7 @@
     "defaultMessage": "The new password and confirmation password do not match."
   },
   "kOStiL": {
-    "defaultMessage": "輸入完整帳號，例如 @alice@example.social"
+    "defaultMessage": "Enter the full account, e.g. @alice@example.social"
   },
   "kS3vTS": {
     "defaultMessage": "Liker ID",
@@ -3282,7 +3313,7 @@
     "defaultMessage": "You can't freeze or ban this user"
   },
   "kggbxQ": {
-    "defaultMessage": "追蹤"
+    "defaultMessage": "Follow"
   },
   "kkZioy": {
     "defaultMessage": "Remove",
@@ -3303,7 +3334,7 @@
     "description": "src/components/Forms/PaymentForm/ResetPassword/Confirm.tsx"
   },
   "kw8J39": {
-    "defaultMessage": "回覆到聯邦宇宙"
+    "defaultMessage": "Reply to Fediverse"
   },
   "l/f7bu": {
     "defaultMessage": "Want to know more? Check the",
@@ -3321,7 +3352,7 @@
     "description": "src/components/Editor/MoreSettings/SupportSettingDialog/Content.tsx"
   },
   "lDTamI": {
-    "defaultMessage": "回覆"
+    "defaultMessage": "Reply"
   },
   "lFi0TA": {
     "defaultMessage": "Add to Collection"
@@ -3400,7 +3431,7 @@
     "description": "src/views/Circle/Analytics/ContentAnalytics/index.tsx"
   },
   "mFn/Vv": {
-    "defaultMessage": "已更新 Fediverse 設定"
+    "defaultMessage": "Fediverse settings updated"
   },
   "mJEqC/": {
     "defaultMessage": "Go to {href}"
@@ -3409,11 +3440,8 @@
     "defaultMessage": "Remove bookmark",
     "description": "src/components/Buttons/TagBookmark/Unbookmark.tsx"
   },
-  "mMji02": {
-    "defaultMessage": "開啟"
-  },
   "mPe6DK": {
-    "defaultMessage": " subscribed your circle",
+    "defaultMessage": "subscribed your circle",
     "description": "src/components/Notice/CircleNotice/CircleNewUserNotice.tsx"
   },
   "mSAY3/": {
@@ -3442,7 +3470,7 @@
     "defaultMessage": "Copy Address"
   },
   "miEMcG": {
-    "defaultMessage": "追蹤中"
+    "defaultMessage": "Following"
   },
   "mij/rJ": {
     "defaultMessage": "Delete draft"
@@ -3523,7 +3551,7 @@
     "description": "USER_EMAIL_INVALID"
   },
   "oA2Pur": {
-    "defaultMessage": "濫發廣告",
+    "defaultMessage": "Spam advertising",
     "description": "src/components/Comment/DropdownActions/CommunityWatchRemoveComment.tsx"
   },
   "oCQmLu": {
@@ -3646,7 +3674,7 @@
     "description": "src/components/Buttons/UniversalAuth/index.tsx"
   },
   "qYzBk8": {
-    "defaultMessage": " unsubscribed your circle",
+    "defaultMessage": "unsubscribed your circle",
     "description": "src/components/Notice/CircleNotice/CircleNewUserNotice.tsx"
   },
   "qcAuPU": {
@@ -3714,7 +3742,7 @@
     "description": "src/components/Dialogs/ReviseArticleDialog/index.tsx"
   },
   "rW+2ID": {
-    "defaultMessage": "已由守望相助隊檢舉",
+    "defaultMessage": "Reported by Community Watch",
     "description": "src/components/Comment/DropdownActions/CommunityWatchRemoveComment.tsx"
   },
   "rXnmeE": {
@@ -3738,7 +3766,7 @@
     "defaultMessage": "Recommended size: 1600px x 900px"
   },
   "rjEc9z": {
-    "defaultMessage": "取消追蹤"
+    "defaultMessage": "Unfollow"
   },
   "rqS2aA": {
     "defaultMessage": "Sign in to that account to unlink it then try again",
@@ -3752,19 +3780,23 @@
     "defaultMessage": "Must be between {MIN_USER_DISPLAY_NAME_LENGTH}-{MAX_USER_DISPLAY_NAME_LENGTH} characters long."
   },
   "rudmDY": {
-    "defaultMessage": "追蹤遠端作者、閱讀聯邦動態，並管理回覆與通知"
+    "defaultMessage": "Follow remote authors, read Fediverse feeds, and manage replies and notifications"
   },
   "s2s6tx": {
     "defaultMessage": "The article has been successfully published and will be synced to IPFS soon."
   },
   "sAB+vZ": {
-    "defaultMessage": "等待核准"
+    "defaultMessage": "Pending approval"
   },
   "sE2Ui3": {
     "defaultMessage": "Account Frozen"
   },
   "sFJ/Is": {
     "defaultMessage": "Are you sure you want to clear the current content?"
+  },
+  "sIFAEV": {
+    "defaultMessage": "Explore articles and moments tagged with {tag} on Matters",
+    "description": "src/views/TagDetail/index.tsx"
   },
   "sPgUkN": {
     "defaultMessage": "This Month",
@@ -3802,14 +3834,14 @@
     "defaultMessage": "Publish"
   },
   "t0kvjC": {
-    "defaultMessage": "查看全部"
+    "defaultMessage": "View all"
   },
   "t1wXVG": {
     "defaultMessage": "Say something? Someone might listen.",
     "description": "MOMENT_FORM"
   },
   "t1yrE4": {
-    "defaultMessage": "最多追蹤 {maxFollowing} 個帳號，動態保留 {days} 天，上限 {items} 筆"
+    "defaultMessage": "Follow up to {maxFollowing} accounts; feeds keep {days} days, up to {items} items"
   },
   "t2EpN/": {
     "defaultMessage": "Request on {network} network will be confirmed and synced to Matters in a bit"
@@ -3852,9 +3884,6 @@
   },
   "tZKvnZ": {
     "defaultMessage": "Unlike moment"
-  },
-  "tsUFZX": {
-    "defaultMessage": "分享到聯邦宇宙"
   },
   "tzq2+W": {
     "defaultMessage": "Send",
@@ -3911,6 +3940,9 @@
   },
   "ucxFlV": {
     "defaultMessage": "The withdrawal process has started."
+  },
+  "uhBX8g": {
+    "defaultMessage": "Share to Fediverse"
   },
   "uhiBn9": {
     "defaultMessage": "Citations and links to related articles can extend curation or thematic reading features"
@@ -3984,7 +4016,7 @@
     "defaultMessage": "Collect Article"
   },
   "vXgChH": {
-    "defaultMessage": "操作失敗，請稍後再試"
+    "defaultMessage": "Action failed, please try again later"
   },
   "va8Rnw": {
     "defaultMessage": "The author has closed the comment section"
@@ -4236,7 +4268,7 @@
     "defaultMessage": "Failed to publish, please try again."
   },
   "zK82DU": {
-    "defaultMessage": "追蹤動態"
+    "defaultMessage": "Following feed"
   },
   "zKOr2x": {
     "defaultMessage": "Conversion Rate of Followers",
@@ -4256,7 +4288,7 @@
     "defaultMessage": "Return and continue"
   },
   "zWonDB": {
-    "defaultMessage": "尚未追蹤任何遠端作者"
+    "defaultMessage": "Not following any remote authors yet"
   },
   "zaY8Cu": {
     "defaultMessage": "Enter transaction password",
@@ -4297,4 +4329,3 @@
     "description": "src/views/Circle/Analytics/SubscriberAnalytics/index.tsx"
   }
 }
-

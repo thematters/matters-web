@@ -1,21 +1,22 @@
 import { FormattedMessage } from 'react-intl'
 
+import IconDot from '@/public/static/icons/dot.svg'
 import { numAbbr } from '~/common/utils'
-import tagFragments from '~/components/GQL/fragments/tag'
-import { ArticleCountTagFragment } from '~/gql/graphql'
+import { Icon } from '~/components'
 
 import styles from './styles.module.css'
 
 interface ArticlesCountProps {
-  tag: ArticleCountTagFragment
+  tag: { numArticles: number; numMoments: number }
 }
 
 const ArticlesCount = ({ tag }: ArticlesCountProps) => {
-  const { totalCount } = tag.articles || { totalCount: 0 }
+  const totalCount = tag.numArticles
+  const momentCount = tag.numMoments
 
   return (
     <section className={styles.container}>
-      <b>{numAbbr(totalCount)}</b>
+      <span>{numAbbr(totalCount)}</span>
       <span>
         &nbsp;
         <FormattedMessage
@@ -26,12 +27,22 @@ const ArticlesCount = ({ tag }: ArticlesCountProps) => {
           }}
         />
       </span>
+      <span className={styles.dot}>
+        <Icon icon={IconDot} color="grey" size={14} />
+      </span>
+      <span>{numAbbr(momentCount)}</span>
+      <span>
+        &nbsp;
+        <FormattedMessage
+          defaultMessage={`{momentCount, plural, =1 {moment} other {moments}}`}
+          id="QuQXDD"
+          values={{
+            momentCount: numAbbr(momentCount),
+          }}
+        />
+      </span>
     </section>
   )
-}
-
-ArticlesCount.fragments = {
-  tag: tagFragments.articleCount,
 }
 
 export default ArticlesCount

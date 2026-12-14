@@ -1,6 +1,7 @@
 import _uniq from 'lodash/uniq'
 import _without from 'lodash/without'
 import { useContext, useEffect, useState } from 'react'
+import { useIntl } from 'react-intl'
 
 import {
   SEARCH_HISTORY_DISPLAY_LENGTH,
@@ -23,9 +24,11 @@ import styles from './styles.module.css'
 
 const Search = () => {
   const viewer = useContext(ViewerContext)
+  const intl = useIntl()
   const storageKey = STORAGE_KEY_SEARCH_HISTORY + '_' + viewer.id
 
   const [searchHistory, setSearchHistory] = useState<string[]>([])
+  const [showSearchQuickResult, setShowSearchQuickResult] = useState(false)
 
   const updateSearchHistory = (value: string[]) => {
     storage.set(storageKey, value)
@@ -33,10 +36,10 @@ const Search = () => {
   }
 
   const addSearchHistory = (searchKey: string) => {
-    const nsh = _uniq([searchKey, ...(storage.get(storageKey) || [])]).slice(
-      0,
-      SEARCH_HISTORY_LENGTH
-    )
+    const nsh = _uniq([
+      searchKey,
+      ...(storage.get<string[]>(storageKey) || []),
+    ]).slice(0, SEARCH_HISTORY_LENGTH)
     updateSearchHistory(nsh)
   }
 
@@ -50,11 +53,42 @@ const Search = () => {
 
   const isHistory = !q
   const isAggregate = !isHistory
+  const searchTitle = q
+    ? intl.formatMessage(
+        {
+          defaultMessage: 'Search results for "{q}"',
+          id: 'iHjSj7',
+          description: 'src/views/Search/index.tsx',
+        },
+        { q }
+      )
+    : intl.formatMessage({
+        defaultMessage: 'Search',
+        id: 'xmcVZ0',
+      })
+  const searchDescription = q
+    ? intl.formatMessage(
+        {
+          defaultMessage: 'Articles, users and tags matching "{q}" on Matters',
+          id: '+VOH8b',
+          description: 'src/views/Search/index.tsx',
+        },
+        { q }
+      )
+    : intl.formatMessage({
+        defaultMessage: 'Search articles, users and tags on Matters',
+        id: '8ta4QE',
+        description: 'src/views/Search/index.tsx',
+      })
 
   useEffect(() => {
     if (!isHistory) return
 
-    setSearchHistory(storage.get(storageKey))
+    const history = storage.get<string[]>(storageKey)
+
+    if (history) {
+      setSearchHistory(history)
+    }
   }, [storageKey])
 
   useEffect(() => {
@@ -65,20 +99,27 @@ const Search = () => {
 
   return (
     <Layout.Main>
-      <Media lessThan="lg">
+      <Head
+        title={searchTitle}
+        description={searchDescription}
+        path="/search"
+        noindex={!!q}
+      />
+      <Media lessThan="md">
         <Layout.Header
           right={
             <section className={styles.layoutHeaderRight}>
-              <SearchBar hasDropdown={false} />
+              <SearchBar
+                hasDropdown={false}
+                setShowSearchQuickResult={setShowSearchQuickResult}
+              />
             </section>
           }
         />
       </Media>
 
-      <Head title={{ id: 'search' }} />
-
-      {isHistory && (
-        <Media lessThan="lg">
+      {isHistory && !showSearchQuickResult && (
+        <Media lessThan="md">
           <SearchHistory
             data={searchHistory?.slice(0, SEARCH_HISTORY_DISPLAY_LENGTH)}
             removeSearchHistoryItem={removeSearchHistory}

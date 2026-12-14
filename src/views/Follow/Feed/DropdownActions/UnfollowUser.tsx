@@ -1,10 +1,15 @@
 import gql from 'graphql-tag'
+import { useContext } from 'react'
 
-import { IconRemove24, Menu, toast, Translate, useMutation } from '~/components'
+import IconCircleMinus from '@/public/static/icons/24px/circle-minus.svg'
 import {
-  updateUserFollowerCount,
-  updateViewerFolloweeCount,
-} from '~/components/GQL'
+  Icon,
+  Menu,
+  toast,
+  Translate,
+  useMutation,
+  ViewerContext,
+} from '~/components'
 import TOGGLE_FOLLOW_USER from '~/components/GQL/mutations/toggleFollowUser'
 import {
   ToggleFollowUserMutation,
@@ -30,6 +35,7 @@ const fragments = {
 }
 
 const UnfollowUserActionButton = ({ user }: UnfollowUserActionButtonProps) => {
+  const viewer = useContext(ViewerContext)
   const [unfollow] = useMutation<ToggleFollowUserMutation>(TOGGLE_FOLLOW_USER, {
     variables: { id: user.id, enabled: false },
     optimisticResponse: {
@@ -42,13 +48,11 @@ const UnfollowUserActionButton = ({ user }: UnfollowUserActionButtonProps) => {
     },
     update: (cache) => {
       if (user.userName) {
-        updateUserFollowerCount({
-          cache,
-          type: 'decrement',
-          userName: user.userName,
-        })
+        cache.evict({ id: cache.identify(user), fieldName: 'followers' })
       }
-      updateViewerFolloweeCount({ cache, type: 'decrement' })
+
+      cache.evict({ id: cache.identify(viewer), fieldName: 'following' })
+      cache.gc()
     },
   })
 
@@ -57,18 +61,18 @@ const UnfollowUserActionButton = ({ user }: UnfollowUserActionButtonProps) => {
       text={
         <Translate
           zh_hant={`取消追蹤 ${user.displayName}`}
-          zh_hans={`取消追踪 ${user.displayName}`}
+          zh_hans={`取消关注 ${user.displayName}`}
         />
       }
-      icon={<IconRemove24 size="mdS" />}
+      icon={<Icon icon={IconCircleMinus} size={20} />}
       onClick={async () => {
         await unfollow()
 
-        toast.success({
+        toast.info({
           message: (
             <Translate
               zh_hant={`已取消追蹤 ${user.displayName}`}
-              zh_hans={`已取消追踪 ${user.displayName}`}
+              zh_hans={`已取消关注 ${user.displayName}`}
             />
           ),
         })

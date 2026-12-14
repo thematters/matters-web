@@ -1,10 +1,9 @@
+export { default as isUrl } from 'validator/lib/isURL'
+
 import { URL_COLLECTION_DETAIL } from '../enums'
 
-const pattern = /^(:?\/\/|https?:\/\/)?([^/]*@)?(.+?)(:\d{2,5})?([/?].*)?$/
-
-export const extractDomain = (url: string) => {
-  const parts = url.match(pattern) || []
-  return parts[3]
+type Sorter = {
+  [key: string]: string
 }
 
 export const parseURL = (url: string) => {
@@ -33,9 +32,10 @@ interface ToSizedImageURLProps {
   width: ToSizedImageURLSize
   height?: ToSizedImageURLSize
   ext?: 'webp'
+  enableAnimation?: boolean
 }
 
-export const changeExt = ({ key, ext }: { key: string; ext?: 'webp' }) => {
+const changeExt = ({ key, ext }: { key: string; ext?: 'webp' }) => {
   const list = key.split('.')
   const hasExt = list.length > 1
   const newExt = ext || list.slice(-1)[0] || ''
@@ -48,10 +48,11 @@ export const changeExt = ({ key, ext }: { key: string; ext?: 'webp' }) => {
 }
 
 export const toSizedImageURL = ({
-  url,
+  url = '',
   width,
   height,
   ext,
+  enableAnimation,
 }: ToSizedImageURLProps) => {
   const assetDomain = process.env.NEXT_PUBLIC_CF_IMAGE_URL
     ? `${process.env.NEXT_PUBLIC_CF_IMAGE_URL}`
@@ -76,35 +77,35 @@ export const toSizedImageURL = ({
   const hostnameless = url.replace(urlDomain, ``)
   const key = hostnameless.replace('/public', '')
   const extedUrl = changeExt({ key, ext })
-  const postfix = height
+  let postfix = height
     ? `w=${width},h=${height},fit=crop`
     : `w=${width},h=${width * 4},fit=scale-down`
+
+  if (!enableAnimation) {
+    postfix += ',anim=false'
+  }
 
   return assetDomain + extedUrl + '/' + postfix
 }
 
-export const isUrl = (key: string) => {
-  try {
-    return Boolean(new URL(key))
-  } catch (e) {
-    return false
-  }
-}
-
 export const parseSorter = (sorterStr: string) => {
-  const sorter: any = {}
+  const sorter: Sorter = {}
   if (sorterStr === '') {
     return sorter
   }
   const sorters = sorterStr.split(URL_COLLECTION_DETAIL.SORTER_SEPARATOR)
   sorters.map((s) => {
-    const [key, value] = s.split(URL_COLLECTION_DETAIL.SORTER_TYPE_SEPARATOR)
-    sorter[key] = value
+    let [key, value] = s.split(URL_COLLECTION_DETAIL.SORTER_TYPE_SEPARATOR)
+    key = (key || '').trim()
+    value = (value || '').trim()
+    if (key) {
+      sorter[key] = value
+    }
   })
   return sorter
 }
 
-export const stringifySorter = (sorter: any) => {
+export const stringifySorter = (sorter: Sorter) => {
   let sorterStr = ''
   const keys = Object.keys(sorter)
   keys.map((key, index) => {
@@ -116,4 +117,30 @@ export const stringifySorter = (sorter: any) => {
     }
   })
   return sorterStr
+}
+
+export const parseCommentHash = () => {
+  if (typeof window === 'undefined') {
+    return { parentId: undefined, descendantId: undefined }
+  }
+  const fragment = window.location.hash.replace('#', '')
+  const [parentId, descendantId] = fragment.split('-')
+  return {
+    fragment,
+    parentId: parentId || undefined,
+    descendantId: descendantId || undefined,
+  }
+}
+
+export const extractShortHashFromUrl = (url: string) => {
+  if (!url) return null
+
+  const cleanUrl = url.trim()
+
+  // Match exactly 12-character lowercase alphanumeric string
+  // Use negative lookahead/lookbehind to ensure exactly 12 characters
+  const shortHashPattern = /(?<![a-z0-9])[a-z0-9]{12}(?![a-z0-9])/
+  const match = cleanUrl.match(shortHashPattern)
+
+  return match ? match[0] : null
 }

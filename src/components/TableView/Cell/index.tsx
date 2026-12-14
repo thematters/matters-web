@@ -1,8 +1,9 @@
 import classNames from 'classnames'
 import { forwardRef } from 'react'
 
+import IconRight from '@/public/static/icons/24px/right.svg'
 import { capitalizeFirstLetter } from '~/common/utils'
-import { Card, CardProps, IconArrowRight20 } from '~/components'
+import { Card, CardProps, Icon } from '~/components'
 
 import styles from './styles.module.css'
 
@@ -15,10 +16,10 @@ type CellProps = {
   rightTextColor?: 'green' | 'greyDarker' | 'grey' | 'black'
   rightIcon?: React.ReactNode
 
-  ref?: any
+  ref?: React.Ref<HTMLDivElement>
 } & CardProps
 
-const Cell: React.FC<CellProps> = forwardRef(
+const Cell: React.FC<CellProps> = forwardRef<HTMLDivElement, CellProps>(
   (
     {
       title,
@@ -27,7 +28,7 @@ const Cell: React.FC<CellProps> = forwardRef(
       right,
       rightText,
       rightTextColor = 'greyDarker',
-      rightIcon = <IconArrowRight20 size="mdS" color="greyDarker" />,
+      rightIcon = <Icon icon={IconRight} size={20} color="greyDarker" />,
 
       ...cardProps
     },

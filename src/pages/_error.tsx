@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import { NextPage } from 'next'
 import React from 'react'
 
@@ -10,17 +11,19 @@ interface ErrorProps {
 const ErrorPage: NextPage<ErrorProps> = ({ statusCode }) => {
   return (
     <Layout.Main>
-      <Error
-        statusCode={statusCode}
-        type={statusCode === 404 ? 'not_found' : 'server'}
-      >
+      <Error type={statusCode === 404 ? 'not_found' : 'server'}>
         <BackToHomeButton />
       </Error>
     </Layout.Main>
   )
 }
 
-ErrorPage.getInitialProps = async ({ res, err }) => {
+ErrorPage.getInitialProps = async (contextData) => {
+  // In case this is running in a serverless function, await this in order to give Sentry
+  // time to send the error before the lambda exits
+  await Sentry.captureUnderscoreErrorException(contextData)
+
+  const { res, err } = contextData
   const statusCode = res ? res.statusCode : err ? err.statusCode : 404
   return { statusCode }
 }

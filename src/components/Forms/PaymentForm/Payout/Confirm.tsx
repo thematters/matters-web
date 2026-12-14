@@ -1,9 +1,10 @@
-import { useQuery } from '@apollo/react-hooks'
+import { ApolloError, useQuery } from '@apollo/client'
 import { useFormik } from 'formik'
 import _pickBy from 'lodash/pickBy'
-import { useContext, useRef } from 'react'
+import { useId, useRef } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
+import IconHelp from '@/public/static/icons/24px/help.svg'
 import {
   PAYMENT_CURRENCY as CURRENCY,
   PAYMENT_MINIMAL_PAYOUT_AMOUNT,
@@ -21,9 +22,8 @@ import {
 import {
   Dialog,
   Form,
-  IconHelp24,
-  LanguageContext,
-  Spinner,
+  Icon,
+  SpinnerBlock,
   TextIcon,
   Tooltip,
   Translate,
@@ -58,10 +58,9 @@ const BaseConfirm: React.FC<FormProps> = ({
   back,
 }: FormProps) => {
   const intl = useIntl()
-  const { lang } = useContext(LanguageContext)
-  const formId = 'payout-confirm-form'
+  const formId = useId()
 
-  const inputRef: React.RefObject<any> | null = useRef(null)
+  const inputRef: React.RefObject<HTMLInputElement> | null = useRef(null)
   const [payout] = useMutation<PayoutMutation>(PAYOUT, undefined, {
     showToast: false,
   })
@@ -89,9 +88,9 @@ const BaseConfirm: React.FC<FormProps> = ({
           min: PAYMENT_MINIMAL_PAYOUT_AMOUNT.HKD,
           max: balance,
           value: amount,
-          lang,
+          intl,
         }),
-        password: validatePaymentPassword(password, lang),
+        password: validatePaymentPassword(password, intl),
       }),
     onSubmit: async ({ amount, password }, { setSubmitting }) => {
       try {
@@ -107,7 +106,7 @@ const BaseConfirm: React.FC<FormProps> = ({
       } catch (error) {
         setSubmitting(false)
 
-        const [messages, codes] = parseFormSubmitErrors(error as any)
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
         setFieldError('password', intl.formatMessage(messages[codes[0]]))
         setFieldValue('password', '', false)
       }
@@ -130,7 +129,7 @@ const BaseConfirm: React.FC<FormProps> = ({
   return (
     <>
       <Dialog.Header
-        title="paymentPayout"
+        title={<FormattedMessage defaultMessage="Withdraw" id="PXAur5" />}
         closeDialog={closeDialog}
         leftBtn={
           back ? (
@@ -148,7 +147,7 @@ const BaseConfirm: React.FC<FormProps> = ({
           <ConfirmTable>
             <ConfirmTable.Row type="balance">
               <ConfirmTable.Col>
-                <Translate id="walletBalance" />
+                <FormattedMessage defaultMessage="Balance" id="H5+NAX" />
               </ConfirmTable.Col>
 
               <ConfirmTable.Col>
@@ -179,7 +178,7 @@ const BaseConfirm: React.FC<FormProps> = ({
 
               // remove extra left pad 0
               if (inputRef.current) {
-                inputRef.current.value = amount
+                inputRef.current.value = amount.toString()
               }
               setFieldValue('amount', amount)
             }}
@@ -217,9 +216,9 @@ const BaseConfirm: React.FC<FormProps> = ({
                 >
                   <span>
                     <TextIcon
-                      icon={<IconHelp24 />}
-                      spacing="xxtight"
-                      textPlacement="left"
+                      icon={<Icon icon={IconHelp} />}
+                      spacing={4}
+                      placement="left"
                     >
                       <Translate
                         zh_hant="服務費 (20%)"
@@ -256,7 +255,12 @@ const BaseConfirm: React.FC<FormProps> = ({
             name="password"
             value={values.password}
             error={touched.password && errors.password}
-            hint={<Translate id="hintPaymentPassword" />}
+            hint={
+              <FormattedMessage
+                defaultMessage="Enter a 6-digit payment password."
+                id="OpeFTV"
+              />
+            }
             onChange={(value) => {
               const shouldValidate = value.length === PAYMENT_PASSSWORD_LENGTH
               setTouched({ amount: true, password: true }, shouldValidate)
@@ -269,7 +273,9 @@ const BaseConfirm: React.FC<FormProps> = ({
       <Dialog.Footer
         btns={
           <Dialog.RoundedButton
-            text={<Translate id="forgetPassword" />}
+            text={
+              <FormattedMessage defaultMessage="Forget Password" id="N6PWfU" />
+            }
             color="greyDarker"
             onClick={switchToResetPassword}
           />
@@ -277,13 +283,24 @@ const BaseConfirm: React.FC<FormProps> = ({
         smUpBtns={
           <>
             <Dialog.TextButton
-              text={back ? 'back' : 'cancel'}
+              text={
+                back ? (
+                  <FormattedMessage defaultMessage="Back" id="cyR7Kh" />
+                ) : (
+                  <FormattedMessage defaultMessage="Cancel" id="47FYwb" />
+                )
+              }
               color="greyDarker"
               onClick={back || closeDialog}
             />
 
             <Dialog.TextButton
-              text={<Translate id="forgetPassword" />}
+              text={
+                <FormattedMessage
+                  defaultMessage="Forget Password"
+                  id="N6PWfU"
+                />
+              }
               color="greyDarker"
               onClick={switchToResetPassword}
             />
@@ -303,7 +320,7 @@ const Confirm = (props: Omit<FormProps, 'balance'>) => {
   const balance = data?.viewer?.wallet.balance.HKD || 0
 
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   return <BaseConfirm {...props} balance={balance} />

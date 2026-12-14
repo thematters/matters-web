@@ -1,95 +1,152 @@
 .articleEditor {
   position: relative;
-  padding-bottom: 4rem; /* bottom bar height */
+  height: calc(
+    100vh - 3rem - 4rem - var(--sp16) * 2
+  ); /* 3rem for header, 4rem for bottom bar */
 
-  @media (--lg-up) {
-    padding-bottom: 0;
+  height: calc(var(--ivh) * 100 - 3rem - 4rem - var(--sp16) * 2);
+  height: calc(100dvh - 3rem - 4rem - var(--sp16) * 2);
+  padding-bottom: 30vh;
+  overflow: hidden auto;
+  cursor: text;
+
+  @media (--md-up) {
+    height: auto;
+    overflow-x: initial;
+    overflow-y: initial;
   }
 
-  & :global(.ProseMirror),
-  & :global(.tiptap) {
-    min-height: 50vh;
-    margin-bottom: var(var(--global-nav-height));
+  /* outline */
+  &:focus {
+    outline: none;
+  }
 
-    @media (--lg-up) {
-      margin-bottom: 0;
+  /* text selection */
+  & :global(p),
+  & :global(h1),
+  & :global(h2),
+  & :global(h3),
+  & :global(h4),
+  & :global(h5),
+  & :global(h6),
+  & :global(ul),
+  & :global(ol),
+  & :global(code),
+  & :global(pre),
+  & :global(figcaption),
+  & :global(a),
+  & :global(strong),
+  & :global(b),
+  & :global(textarea),
+  & :global(input) {
+    &::selection {
+      background-color: var(--color-editor-selection);
+    }
+  }
+
+  /* horizontal rule */
+  & :global(hr.ProseMirror-selectednode) {
+    &::before {
+      background-image: radial-gradient(
+        circle,
+        var(--color-black) 0.25rem,
+        transparent 0.25rem
+      );
     }
 
-    /* outline */
-    &:focus {
-      outline: none;
-    }
-
-    /* horizontal rule */
-    & :global(hr.ProseMirror-selectednode) {
-      &::before {
-        background-image: radial-gradient(
-          circle,
-          var(--color-black) 0.25rem,
-          transparent 0.25rem
-        );
-      }
-
-      &::after {
-        position: absolute;
-        inset: 0;
-        content: '';
-        border: 1px solid var(--color-line-grey-light);
-        border-radius: 0.5rem;
-      }
-    }
-
-    /* placeholder */
-    & :global(p.is-editor-empty:first-child::before) {
-      float: left;
-      height: 0;
-      color: var(--color-grey);
-      pointer-events: none;
-      content: attr(data-placeholder);
-    }
-
-    & :global(figure.is-figure-empty::before) {
+    &::after {
       position: absolute;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      z-index: -1;
-      font-size: var(--font-size-sm-s);
-      line-height: 1.5;
+      inset: 0;
+      content: '';
+      border: 1px solid var(--color-line-grey-light);
+      border-radius: 0.5rem;
+    }
+  }
+
+  /* placeholder */
+  & :global(p.is-editor-empty:first-child::before) {
+    float: left;
+    height: 0;
+    color: var(--color-grey);
+    pointer-events: none;
+    content: attr(data-placeholder);
+  }
+
+  & :global(figure.is-figure-empty::after) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    font-size: var(--text13);
+    line-height: 1.5;
+    color: var(--color-grey);
+    white-space: pre-wrap;
+    cursor: text;
+    content: attr(data-figure-placeholder);
+  }
+
+  /* link input */
+  & :global(.figure-embed-link-input) {
+    & input {
+      display: block;
+      height: 1.875rem;
+      line-height: var(--line-height-article-base);
       color: var(--color-grey);
-      white-space: pre-wrap;
-      cursor: text;
-      content: attr(data-figure-placeholder);
-    }
 
-    /* disable interactive */
-    & a {
-      pointer-events: none;
-    }
-
-    & :global(.figure-embed-link-input) {
-      & input {
-        display: block;
-        height: 1.875rem;
-        line-height: var(--line-height-article-base);
+      &::placeholder {
         color: var(--color-grey);
-
-        &::placeholder {
-          color: var(--color-grey);
-          opacity: 1; /* Firefox */
-        }
+        opacity: 1; /* Firefox */
       }
     }
   }
 
-  &.revisedMode {
-    & figure {
-      cursor: not-allowed;
-      opacity: 0.5;
+  /* image uploader */
+  & :global(.figure-image-uploader),
+  & :global(figure) {
+    position: relative;
+    margin-bottom: var(--ar17-400);
 
-      & > * {
-        pointer-events: none;
+    & :global(input) {
+      margin-top: var(--sp12);
+      font-size: var(--text14);
+      line-height: 1.375rem;
+      color: var(--color-grey);
+      text-align: center;
+      white-space: pre-wrap;
+      background: transparent;
+
+      &::placeholder {
+        color: var(--color-grey);
+        opacity: 1; /* Firefox */
       }
     }
+  }
+
+  /* figure selected */
+  & :global(figure.ProseMirror-selectednode),
+  & :global(.figure-image-uploader.ProseMirror-selectednode) {
+    position: relative;
+
+    &::before {
+      position: absolute;
+      inset: 0;
+      content: '';
+      border: 2px solid var(--color-matters-green);
+    }
+
+    @media (--md-up) {
+      outline: 2px solid var(--color-matters-green);
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+}
+
+.indented {
+  & > p {
+    text-indent: 2.25rem;
   }
 }

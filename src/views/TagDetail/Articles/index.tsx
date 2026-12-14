@@ -1,5 +1,3 @@
-import { NetworkStatus } from 'apollo-client'
-import _some from 'lodash/some'
 import React, { useContext, useEffect, useRef } from 'react'
 
 import { REFETCH_TAG_DETAIL_ARTICLES } from '~/common/enums'
@@ -12,7 +10,7 @@ import {
   List,
   Media,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   useEventListener,
   usePublicQuery,
   ViewerContext,
@@ -23,6 +21,7 @@ import {
 } from '~/components/GQL/queries/tagArticles'
 import { TagArticlesPublicQuery, TagFragmentFragment } from '~/gql/graphql'
 
+import RecommendedAuthors from '../RecommendedAuthors'
 import RelatedTags from '../RelatedTags'
 
 interface TagArticlesProps {
@@ -34,7 +33,6 @@ const TagDetailArticles = ({ tag, feedType }: TagArticlesProps) => {
   const viewer = useContext(ViewerContext)
   const feed = useRef(feedType)
 
-  const isSelected = feedType === 'selected'
   const isHottest = feedType === 'hottest'
 
   /**
@@ -47,7 +45,6 @@ const TagDetailArticles = ({ tag, feedType }: TagArticlesProps) => {
     error,
     fetchMore,
     refetch: refetchPublic,
-    networkStatus,
     client,
   } = usePublicQuery<TagArticlesPublicQuery>(TAG_ARTICLES_PUBLIC, {
     variables: {
@@ -55,17 +52,12 @@ const TagDetailArticles = ({ tag, feedType }: TagArticlesProps) => {
       selected: feedType === 'selected',
       sortBy: feedType === 'hottest' ? 'byHottestDesc' : 'byCreatedAtDesc',
     },
-    notifyOnNetworkStatusChange: true,
   })
 
   // pagination
   const connectionPath = 'node.articles'
   const { edges, pageInfo } =
     (data?.node?.__typename === 'Tag' && data.node.articles) || {}
-  const isNewLoading =
-    [NetworkStatus.loading, NetworkStatus.setVariables].indexOf(
-      networkStatus
-    ) >= 0
 
   // private data
   const loadPrivate = (publicData?: TagArticlesPublicQuery) => {
@@ -101,11 +93,7 @@ const TagDetailArticles = ({ tag, feedType }: TagArticlesProps) => {
   }, [!!edges, loading, feedType, viewer.id])
 
   // load next page
-  const trackingType = isHottest
-    ? 'tag_detail_hottest'
-    : isSelected
-    ? 'tag_detail_selected'
-    : 'tag_detail_latest'
+  const trackingType = isHottest ? 'tag_detail_hottest' : 'tag_detail_latest'
   const loadMore = async () => {
     analytics.trackEvent('load_more', {
       type: trackingType,
@@ -154,8 +142,8 @@ const TagDetailArticles = ({ tag, feedType }: TagArticlesProps) => {
   /**
    * Render
    */
-  if (loading && (!edges || isNewLoading)) {
-    return <Spinner />
+  if (loading && !edges) {
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -166,13 +154,6 @@ const TagDetailArticles = ({ tag, feedType }: TagArticlesProps) => {
     return <EmptyTagArticles />
   }
 
-  const isEditor = _some(
-    tag?.editors || [],
-    (editor) => editor.id === viewer.id
-  )
-  const isCreator = tag?.creator?.id === viewer.id
-  const canEditTag = isEditor || isCreator || viewer.status?.role === 'admin'
-
   return (
     <Layout.Main.Spacing hasVertical={false}>
       <InfiniteScroll
@@ -181,8 +162,8 @@ const TagDetailArticles = ({ tag, feedType }: TagArticlesProps) => {
         eof
       >
         <List>
-          {(edges || []).map(({ node, cursor }, i) => (
-            <React.Fragment key={`${feedType}:${cursor}`}>
+          {(edges || []).map(({ node }, i) => (
+            <React.Fragment key={`${feedType}:${node.id}`}>
               <List.Item>
                 <ArticleDigestFeed
                   article={node}
@@ -204,27 +185,29 @@ const TagDetailArticles = ({ tag, feedType }: TagArticlesProps) => {
                   }}
                   tagDetailId={tag.id}
                   hasEdit={true}
-                  hasSetTagSelected={canEditTag && !isSelected}
-                  hasSetTagUnselected={canEditTag && isSelected}
-                  hasRemoveTag={canEditTag}
                   hasArchive={true}
                 />
               </List.Item>
 
-              {edges.length >= 4 && i === 3 && (
-                <Media lessThan="lg">
-                  <RelatedTags tagId={tag.id} />
-                </Media>
-              )}
+              <Media lessThan="lg">
+                {edges.length >= 2 && i === 0 && (
+                  <RecommendedAuthors tagId={tag.id} />
+                )}
+
+                {edges.length >= 2 && i === 1 && <RelatedTags tagId={tag.id} />}
+              </Media>
             </React.Fragment>
           ))}
         </List>
 
-        {edges.length < 4 && (
-          <Media lessThan="lg">
-            <RelatedTags tagId={tag.id} />
-          </Media>
-        )}
+        <Media lessThan="lg">
+          {edges.length < 2 && (
+            <>
+              <RecommendedAuthors tagId={tag.id} />
+              <RelatedTags tagId={tag.id} />
+            </>
+          )}
+        </Media>
       </InfiniteScroll>
     </Layout.Main.Spacing>
   )

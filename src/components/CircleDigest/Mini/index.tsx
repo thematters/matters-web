@@ -1,8 +1,9 @@
-import { VisuallyHidden } from '@reach/visually-hidden'
 import classNames from 'classnames'
 import Link from 'next/link'
 import React from 'react'
+import { useVisuallyHidden } from 'react-aria'
 
+import { TEST_ID } from '~/common/enums'
 import { toPath } from '~/common/utils'
 import { Card, CardProps, CircleAvatar } from '~/components'
 import { DigestMiniCircleFragment } from '~/gql/graphql'
@@ -26,22 +27,29 @@ const Mini = ({ circle, ...cardProps }: CircleDigestMiniProps) => {
     [styles.container]: true,
   })
 
+  const { visuallyHiddenProps } = useVisuallyHidden()
+
   return (
-    <Card {...path} spacing={[0, 0]} {...cardProps}>
+    <Card
+      {...path}
+      spacing={[0, 0]}
+      {...cardProps}
+      testId={TEST_ID.DIGEST_CIRCLE_MINI}
+    >
       <section className={containerClasses}>
-        <Link {...path} legacyBehavior>
-          <a className={styles.avatar}>
-            <VisuallyHidden>
-              <span>{circle.displayName}</span>
-            </VisuallyHidden>
-            <CircleAvatar circle={circle} size="xl" />
-          </a>
+        <Link {...path} className={styles.avatar}>
+          <span {...visuallyHiddenProps}>{circle.displayName}</span>
+          <CircleAvatar circle={circle} size={48} />
         </Link>
 
         <section className={styles.content}>
           <header className={styles.header}>
-            <Link {...path} legacyBehavior>
-              <a className={styles.name}>{displayName}</a>
+            <Link
+              {...path}
+              className={styles.name}
+              data-test-id={TEST_ID.DIGEST_CIRCLE_DISPLAY_NAME}
+            >
+              {displayName}
             </Link>
 
             <section className={styles.info}>

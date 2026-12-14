@@ -1,63 +1,85 @@
 import { ENTITY_TYPE } from '~/common/enums'
 import { toDigestTagPlaceholder } from '~/components'
 import {
-  SetCollectionProps,
+  MoreSettingsProps,
+  SetConnectionsProps,
   SetCoverProps,
   SetResponseProps,
   SetTagsProps,
-  ToggleAccessProps,
 } from '~/components/Editor'
 import BottomBar from '~/components/Editor/BottomBar'
-import SupportSettingDialog from '~/components/Editor/ToggleAccess/SupportSettingDialog'
+import SupportSettingDialog from '~/components/Editor/MoreSettings/SupportSettingDialog'
+import {
+  getSelectCampaigns,
+  SelectCampaignProps,
+} from '~/components/Editor/SelectCampaign'
+import { SidebarIndentProps } from '~/components/Editor/Sidebar/Indent'
 import {
   DigestRichCirclePublicFragment,
   EditMetaDraftFragment,
+  EditorSelectCampaignFragment,
 } from '~/gql/graphql'
 
 import {
   useEditDraftAccess,
+  useEditDraftCampaign,
   useEditDraftCanComment,
-  useEditDraftCollection,
+  useEditDraftConnections,
   useEditDraftCover,
   useEditDraftPublishISCN,
   useEditDraftSensitiveByAuthor,
   useEditDraftTags,
+  useEditIndent,
   useEditSupportSetting,
 } from './hooks'
 
 interface BottomBarProps {
   draft: EditMetaDraftFragment
   ownCircles?: DigestRichCirclePublicFragment[]
+  campaigns?: EditorSelectCampaignFragment[]
 }
 
-const EditDraftBottomBar = ({ draft, ownCircles }: BottomBarProps) => {
-  const { edit: editCollection, saving: collectionSaving } =
-    useEditDraftCollection(draft)
-  const {
-    edit: editCover,
-    saving: coverSaving,
-    refetch,
-  } = useEditDraftCover(draft)
-  const { edit: editTags, saving: tagsSaving } = useEditDraftTags(draft)
+const EditDraftBottomBar = ({
+  draft,
+  ownCircles,
+  campaigns,
+}: BottomBarProps) => {
+  const { edit: editConnections, saving: connectionsSaving } =
+    useEditDraftConnections()
+  const { edit: editCover, saving: coverSaving, refetch } = useEditDraftCover()
+  const { edit: editTags, saving: tagsSaving } = useEditDraftTags()
   const { edit: toggleContentSensitive, saving: contentSensitiveSaving } =
-    useEditDraftSensitiveByAuthor(draft)
+    useEditDraftSensitiveByAuthor()
   const { edit: togglePublishISCN, saving: iscnPublishSaving } =
-    useEditDraftPublishISCN(draft)
+    useEditDraftPublishISCN()
 
   const { edit: toggleComment, saving: toggleCommentSaving } =
-    useEditDraftCanComment(draft)
+    useEditDraftCanComment()
   const canComment = draft.canComment
 
+  const { edit: toggleIndent, saving: indentSaving } = useEditIndent()
+  const indented = draft.indentFirstLine
+
   const { edit: editAccess, saving: accessSaving } = useEditDraftAccess(
-    draft,
     ownCircles && ownCircles[0]
   )
 
-  const { edit: editSupport, saving: supportSaving } =
-    useEditSupportSetting(draft)
+  const { edit: editSupport, saving: supportSaving } = useEditSupportSetting()
+
+  const { edit: editCampaign, saving: campaignSaving } = useEditDraftCampaign()
 
   const hasOwnCircle = ownCircles && ownCircles.length >= 1
   const tags = (draft.tags || []).map(toDigestTagPlaceholder)
+
+  const {
+    campaigns: selectableCampaigns,
+    selectedCampaign,
+    selectedStage,
+  } = getSelectCampaigns({
+    applied: campaigns,
+    attached: draft.campaigns,
+    createdAt: draft.createdAt,
+  })
 
   const coverProps: SetCoverProps = {
     cover: draft.cover,
@@ -73,12 +95,15 @@ const EditDraftBottomBar = ({ draft, ownCircles }: BottomBarProps) => {
     editTags,
     tagsSaving,
   }
-  const collectionProps: SetCollectionProps = {
-    collection: draft?.collection?.edges?.map(({ node }) => node) || [],
-    editCollection,
-    collectionSaving,
+  const connectionsProps: SetConnectionsProps = {
+    connections: draft?.connections?.edges?.map(({ node }) => node) || [],
+    editConnections,
+    connectionsSaving,
   }
-  const accessProps: ToggleAccessProps & SetResponseProps = {
+  const accessProps: MoreSettingsProps &
+    SetResponseProps &
+    SidebarIndentProps &
+    Partial<SelectCampaignProps> = {
     circle: draft?.access.circle,
     accessType: draft.access.type,
     license: draft.license,
@@ -98,6 +123,15 @@ const EditDraftBottomBar = ({ draft, ownCircles }: BottomBarProps) => {
 
     canComment,
     toggleComment,
+
+    indented,
+    toggleIndent,
+    indentSaving,
+
+    campaigns: selectableCampaigns,
+    selectedCampaign,
+    selectedStage,
+    editCampaign,
   }
 
   return (
@@ -108,17 +142,18 @@ const EditDraftBottomBar = ({ draft, ownCircles }: BottomBarProps) => {
     >
       {({ openDialog }) => (
         <BottomBar
-          saving={false}
           disabled={
-            collectionSaving ||
+            connectionsSaving ||
             coverSaving ||
             tagsSaving ||
             accessSaving ||
-            toggleCommentSaving
+            toggleCommentSaving ||
+            campaignSaving ||
+            indentSaving
           }
           {...coverProps}
           {...tagsProps}
-          {...collectionProps}
+          {...connectionsProps}
           {...accessProps}
           onOpenSupportSetting={openDialog}
         />

@@ -1,31 +1,26 @@
-import { VisuallyHidden } from '@reach/visually-hidden'
-import { useContext } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { useContext, useId } from 'react'
+import { useVisuallyHidden } from 'react-aria'
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import {
   ACCEPTED_UPLOAD_MIGRATION_TYPES,
   ERROR_CODES,
+  ERROR_MESSAGES,
   OPEN_UNIVERSAL_AUTH_DIALOG,
   UPLOAD_FILE_COUNT_LIMIT,
   UPLOAD_MIGRATION_SIZE_LIMIT,
 } from '~/common/enums'
-import { translate } from '~/common/utils'
 import {
   Dialog,
-  ERROR_MESSAGES,
   LanguageContext,
   toast,
-  Translate,
   useMutation,
   ViewerContext,
 } from '~/components'
 import MIGRATION from '~/components/GQL/mutations/migration'
 import { MigrationMutation } from '~/gql/graphql'
 
-const texts: {
-  zh_hant: Record<string, string>
-  zh_hans: Record<string, string>
-} = {
+const texts = {
   zh_hant: {
     content:
       '選中想要搬家的作品檔案並上傳，目前一次最多支持上传 50 篇 HTML 档案。请特别注意区分作品档案和评论档案。搬家成功的作品會匯入你的草稿箱。',
@@ -51,13 +46,14 @@ const MigrationDialogUpload = ({
   nextStep,
   closeDialog,
 }: MigrationDialogUploadProps) => {
-  const { lang } = useContext(LanguageContext)
-
-  const { zh_hant, zh_hans } = texts
-  const acceptTypes = ACCEPTED_UPLOAD_MIGRATION_TYPES.join(',')
-
+  const intl = useIntl()
   const viewer = useContext(ViewerContext)
+  const { lang } = useContext(LanguageContext)
+  const acceptTypes = ACCEPTED_UPLOAD_MIGRATION_TYPES.join(',')
   const [migration, { loading }] = useMutation<MigrationMutation>(MIGRATION)
+  const language = lang === 'en' ? 'zh_hant' : lang
+
+  const { visuallyHiddenProps } = useVisuallyHidden()
 
   const handleChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     event.stopPropagation()
@@ -73,12 +69,7 @@ const MigrationDialogUpload = ({
 
     if (event.target.files.length > UPLOAD_FILE_COUNT_LIMIT) {
       toast.error({
-        message: (
-          <Translate
-            zh_hant={zh_hant.count_limit}
-            zh_hans={zh_hans.count_limit}
-          />
-        ),
+        message: texts[language].count_limit,
       })
       return
     }
@@ -108,36 +99,32 @@ const MigrationDialogUpload = ({
         variables: { input: { type: 'medium', files } },
       })
 
-      toast.success({
-        message: (
-          <Translate zh_hant={zh_hant.success} zh_hans={zh_hans.success} />
-        ),
+      toast.info({
+        message: texts[language].success,
       })
 
       nextStep()
-    } catch (error) {
+    } catch {
       // TODO: handle other exception
     }
   }
 
-  const fieldId = 'migration-uploader'
+  const fieldId = useId()
 
   return (
     <>
-      <Dialog.Message>
-        <p>
-          <Translate zh_hant={zh_hant.content} zh_hans={zh_hans.content} />
-        </p>
-      </Dialog.Message>
+      <Dialog.Content>
+        <Dialog.Content.Message>
+          <p>{texts[language].content}</p>
+        </Dialog.Content.Message>
+      </Dialog.Content>
 
       <label>
         <Dialog.Footer
           closeDialog={closeDialog}
           btns={
             <Dialog.RoundedButton
-              text={
-                <Translate zh_hant={zh_hant.upload} zh_hans={zh_hans.upload} />
-              }
+              text={texts[language].upload}
               loading={loading}
               onClick={() => {
                 const element = document.getElementById(fieldId)
@@ -149,9 +136,7 @@ const MigrationDialogUpload = ({
           }
           smUpBtns={
             <Dialog.TextButton
-              text={
-                <Translate zh_hant={zh_hant.upload} zh_hans={zh_hans.upload} />
-              }
+              text={texts[language].upload}
               loading={loading}
               onClick={() => {
                 const element = document.getElementById(fieldId)
@@ -163,22 +148,19 @@ const MigrationDialogUpload = ({
           }
         />
 
-        <VisuallyHidden>
-          <input
-            id={fieldId}
-            type="file"
-            name="file"
-            aria-label={translate({
-              zh_hant: '上傳檔案',
-              zh_hans: '上传档案',
-              en: 'Upload file',
-              lang,
-            })}
-            accept={acceptTypes}
-            multiple
-            onChange={handleChange}
-          />
-        </VisuallyHidden>
+        <input
+          id={fieldId}
+          type="file"
+          name="file"
+          aria-label={intl.formatMessage({
+            defaultMessage: 'Upload file',
+            id: '6oOCCL',
+          })}
+          accept={acceptTypes}
+          multiple
+          onChange={handleChange}
+          {...visuallyHiddenProps}
+        />
       </label>
     </>
   )

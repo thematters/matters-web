@@ -1,28 +1,35 @@
 import classNames from 'classnames'
 import gql from 'graphql-tag'
 
-import ICON_AVATAR_DEFAULT from '@/public/static/icons/72px/avatar-default.svg'
-import IMAGE_MATTERS_ARCHITECT_RING from '@/public/static/icons/architect-ring.svg'
-import IMAGE_CIVIC_LIKER_MATTERS_ARCHITECT_RING from '@/public/static/icons/civic-liker-architect-ring.svg'
-import IMAGE_CIVIC_LIKER_RING from '@/public/static/icons/civic-liker-ring.svg'
+import IMAGE_MATTERS_ARCHITECT_RING from '@/public/static/icons/architect-ring.svg?url'
+import IMAGE_AVATAR_DEFAULT from '@/public/static/icons/avatar-default.svg?url'
+import IMAGE_CIVIC_LIKER_MATTERS_ARCHITECT_RING from '@/public/static/icons/civic-liker-architect-ring.svg?url'
+import IMAGE_CIVIC_LIKER_RING from '@/public/static/icons/civic-liker-ring.svg?url'
+import IconLogbook from '@/public/static/icons/logbook.svg'
 import LOGBOOK from '@/public/static/images/logbook.gif'
-import { IconLogbookBadge16, ResponsiveImage, Tooltip } from '~/components'
+import { TEST_ID } from '~/common/enums'
+import { Icon, ResponsiveImage, Tooltip } from '~/components'
 import { AvatarUserFragment, AvatarUserLogbookFragment } from '~/gql/graphql'
 
+import { Placeholder } from './Placeholder'
 import styles from './styles.module.css'
 
 export type AvatarSize =
-  | 'xs'
-  | 'sm'
-  | 'md'
-  | 'mdS'
-  | 'lg'
-  | 'xl'
-  | 'xxl'
-  | 'xxxl'
-  | 'xxxlm'
-  | 'xxxll'
-  | 'xxxxl'
+  | 16
+  | 20
+  | 22
+  | 24
+  | 26
+  | 30
+  | 32
+  | 40
+  | 48
+  | 56
+  | 64
+  | 72
+  | 76
+  | 88
+  | 120
 
 export type AvatarLogbook = PartialDeep<AvatarUserLogbookFragment>
 
@@ -32,6 +39,7 @@ export interface AvatarProps {
   src?: string | null
   inEditor?: boolean
   inProfile?: boolean
+  showLogbook?: boolean
   title?: string
 }
 
@@ -63,30 +71,44 @@ const fragments = {
 }
 
 export const Avatar = (props: AvatarProps) => {
-  const { user, size = 'default', src, title, inEditor, inProfile } = props
-  const source = src || user?.avatar || ICON_AVATAR_DEFAULT
+  const {
+    user,
+    size = 40,
+    src,
+    title,
+    inEditor,
+    inProfile,
+    showLogbook = true,
+  } = props
+  const source = src || user?.avatar || IMAGE_AVATAR_DEFAULT.src
+
   const isFallback =
     (!src && !user?.avatar) || source.indexOf('data:image') >= 0
   const isCivicLiker = user?.liker.civicLiker
   const badges = user?.info?.badges || []
   const hasArchitectBadge = badges.some((b) => b.type === 'architect')
-  const hasLogbook = !!user?.info?.cryptoWallet?.hasNFTs
+  const hasLogbook = showLogbook && !!user?.info?.cryptoWallet?.hasNFTs
   const avatarClasses = classNames({
     [styles.avatar]: true,
     avatar: true, // global selector for overwirting
-    [styles[size]]: true,
+    [styles[`size${size}`]]: true,
     [styles.hasRing]: isCivicLiker || hasArchitectBadge,
     [styles.hasBadge]: hasLogbook,
   })
 
   const style = {
-    '--avatar-ring-civic-liker': `url(${IMAGE_CIVIC_LIKER_RING})`,
-    '--avatar-ring-architect': `url(${IMAGE_MATTERS_ARCHITECT_RING})`,
-    '--avatar-ring-civic-architect': `url(${IMAGE_CIVIC_LIKER_MATTERS_ARCHITECT_RING})`,
+    '--avatar-ring-civic-liker': `url(${IMAGE_CIVIC_LIKER_RING.src})`,
+    '--avatar-ring-architect': `url(${IMAGE_MATTERS_ARCHITECT_RING.src})`,
+    '--avatar-ring-civic-architect': `url(${IMAGE_CIVIC_LIKER_MATTERS_ARCHITECT_RING.src})`,
   } as React.CSSProperties
 
   return (
-    <div className={avatarClasses} style={style} title={title}>
+    <div
+      className={avatarClasses}
+      style={style}
+      title={title}
+      data-test-id={TEST_ID.AVATAR}
+    >
       <ResponsiveImage
         url={source}
         width={152}
@@ -94,19 +116,29 @@ export const Avatar = (props: AvatarProps) => {
         smUpWidth={240}
         smUpHeight={240}
         disabled={isFallback || inEditor}
+        enableAnimation
       />
 
       {isCivicLiker && !hasArchitectBadge && (
-        <span className={[styles.ring, styles.civicLiker].join(' ')} />
+        <span
+          data-test-id={TEST_ID.AVATAR_CIVIC_LIKER}
+          className={[styles.ring, styles.civicLiker].join(' ')}
+        />
       )}
       {hasArchitectBadge && !isCivicLiker && (
-        <span className={[styles.ring, styles.architect].join(' ')} />
+        <span
+          data-test-id={TEST_ID.AVATAR_ARCHITECT}
+          className={[styles.ring, styles.architect].join(' ')}
+        />
       )}
       {hasArchitectBadge && isCivicLiker && (
-        <span className={[styles.ring, styles.civicRrchitect].join(' ')} />
+        <span
+          data-test-id={TEST_ID.AVATAR_CIVIC_ARCHITECT}
+          className={[styles.ring, styles.civicRrchitect].join(' ')}
+        />
       )}
       {hasLogbook && (
-        <section className={styles.badge}>
+        <section className={styles.badge} data-test-id={TEST_ID.AVATAR_LOGBOOK}>
           {inProfile ? (
             <Tooltip content="Logbook">
               <img
@@ -116,7 +148,7 @@ export const Avatar = (props: AvatarProps) => {
               />
             </Tooltip>
           ) : (
-            <IconLogbookBadge16 />
+            <Icon icon={IconLogbook} />
           )}
         </section>
       )}
@@ -125,3 +157,4 @@ export const Avatar = (props: AvatarProps) => {
 }
 
 Avatar.fragments = fragments
+Avatar.Placeholder = Placeholder

@@ -1,47 +1,52 @@
 import { ENTITY_TYPE } from '~/common/enums'
 import { toDigestTagPlaceholder } from '~/components'
+import SupportSettingDialog from '~/components/Editor/MoreSettings/SupportSettingDialog'
+import { getSelectCampaigns } from '~/components/Editor/SelectCampaign'
 import Sidebar from '~/components/Editor/Sidebar'
-import SupportSettingDialog from '~/components/Editor/ToggleAccess/SupportSettingDialog'
 import {
   DigestRichCirclePublicFragment,
   EditMetaDraftFragment,
+  EditorSelectCampaignFragment,
 } from '~/gql/graphql'
 
 import {
   useEditDraftAccess,
+  useEditDraftCampaign,
   useEditDraftCanComment,
-  useEditDraftCollection,
+  useEditDraftConnections,
   useEditDraftCover,
   useEditDraftPublishISCN,
   useEditDraftSensitiveByAuthor,
   useEditDraftTags,
+  useEditIndent,
   useEditSupportSetting,
 } from '../hooks'
 import styles from './styles.module.css'
 
 interface BaseSidebarProps {
   draft: EditMetaDraftFragment
+  campaigns?: EditorSelectCampaignFragment[]
   ownCircles?: DigestRichCirclePublicFragment[]
 }
 
 type SidebarProps = BaseSidebarProps & { disabled: boolean }
 
 const EditDraftCollection = ({ draft, disabled }: SidebarProps) => {
-  const { edit, saving } = useEditDraftCollection(draft)
-  const articles = draft?.collection?.edges?.map(({ node }) => node) || []
+  const { edit, saving } = useEditDraftConnections()
+  const articles = draft?.connections?.edges?.map(({ node }) => node) || []
 
   return (
-    <Sidebar.Collection
-      collection={articles}
-      editCollection={edit}
-      collectionSaving={saving}
+    <Sidebar.Connections
+      connections={articles}
+      editConnections={edit}
+      connectionsSaving={saving}
       disabled={disabled}
     />
   )
 }
 
 const EditDraftCover = ({ draft, disabled }: SidebarProps) => {
-  const { edit, refetch, saving } = useEditDraftCover(draft)
+  const { edit, refetch, saving } = useEditDraftCover()
 
   return (
     <Sidebar.Cover
@@ -58,7 +63,7 @@ const EditDraftCover = ({ draft, disabled }: SidebarProps) => {
 }
 
 const EditDraftTags = ({ draft, disabled }: SidebarProps) => {
-  const { edit, saving } = useEditDraftTags(draft)
+  const { edit, saving } = useEditDraftTags()
   const tags = (draft.tags || []).map(toDigestTagPlaceholder)
 
   return (
@@ -72,19 +77,15 @@ const EditDraftTags = ({ draft, disabled }: SidebarProps) => {
 }
 
 const EditDraftCircle = ({ draft, ownCircles }: SidebarProps) => {
-  const { edit, saving } = useEditDraftAccess(
-    draft,
-    ownCircles && ownCircles[0]
-  )
+  const { edit, saving } = useEditDraftAccess(ownCircles && ownCircles[0])
 
-  const { edit: editSupport, saving: supportSaving } =
-    useEditSupportSetting(draft)
+  const { edit: editSupport, saving: supportSaving } = useEditSupportSetting()
 
   const { edit: togglePublishISCN, saving: iscnPublishSaving } =
-    useEditDraftPublishISCN(draft)
+    useEditDraftPublishISCN()
 
   const { edit: toggleContentSensitive, saving: contentSensitiveSaving } =
-    useEditDraftSensitiveByAuthor(draft)
+    useEditDraftSensitiveByAuthor()
 
   const hasOwnCircle = ownCircles && ownCircles.length >= 1
 
@@ -119,11 +120,47 @@ const EditDraftCircle = ({ draft, ownCircles }: SidebarProps) => {
 }
 
 const EditDraftResponse = ({ draft }: SidebarProps) => {
-  const { edit: toggleComment } = useEditDraftCanComment(draft)
+  const { edit: toggleComment } = useEditDraftCanComment()
   const canComment = draft.canComment
 
   return (
     <Sidebar.Response canComment={canComment} toggleComment={toggleComment} />
+  )
+}
+
+const EditDraftIndent = ({ draft }: SidebarProps) => {
+  const { edit: toggleIndent, saving: indentSaving } = useEditIndent()
+  const indented = draft.indentFirstLine
+
+  return (
+    <Sidebar.Indent
+      indented={indented}
+      toggleIndent={toggleIndent}
+      indentSaving={indentSaving}
+    />
+  )
+}
+
+const EditDraftCampaign = ({ draft, campaigns }: SidebarProps) => {
+  const { edit } = useEditDraftCampaign()
+
+  const {
+    campaigns: selectableCampaigns,
+    selectedCampaign,
+    selectedStage,
+  } = getSelectCampaigns({
+    applied: campaigns,
+    attached: draft.campaigns,
+    createdAt: draft.createdAt,
+  })
+
+  return (
+    <Sidebar.Campaign
+      campaigns={selectableCampaigns}
+      selectedCampaign={selectedCampaign}
+      selectedStage={selectedStage}
+      editCampaign={edit}
+    />
   )
 }
 
@@ -134,8 +171,10 @@ const EditDraftSidebar = (props: BaseSidebarProps) => {
 
   return (
     <section className={styles.sidebar}>
-      <EditDraftTags {...props} disabled={disabled} />
+      <EditDraftCampaign {...props} disabled={disabled} />
       <EditDraftCover {...props} disabled={disabled} />
+      <EditDraftIndent {...props} disabled={disabled} />
+      <EditDraftTags {...props} disabled={disabled} />
       <EditDraftCollection {...props} disabled={disabled} />
       <EditDraftResponse {...props} disabled={disabled} />
       <EditDraftCircle {...props} disabled={disabled} />

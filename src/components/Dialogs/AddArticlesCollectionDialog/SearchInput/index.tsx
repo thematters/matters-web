@@ -1,15 +1,15 @@
-import { VisuallyHidden } from '@reach/visually-hidden'
 import { Formik } from 'formik'
-import { useContext } from 'react'
+import { useId } from 'react'
+import { useVisuallyHidden } from 'react-aria'
 import { useIntl } from 'react-intl'
 
-import { translate } from '~/common/utils'
-import { IconClose20, IconSearch20, LanguageContext } from '~/components'
+import IconNavSearch from '@/public/static/icons/24px/nav-search.svg'
+import IconTimes from '@/public/static/icons/24px/times.svg'
+import { Icon } from '~/components'
 
 import styles from './styles.module.css'
 
 export interface SearchInputProps {
-  value: string
   onChange: (value: string) => void
   onFocus?: () => void
   onBlur?: () => void
@@ -17,19 +17,19 @@ export interface SearchInputProps {
 }
 
 const SearchInput: React.FC<SearchInputProps> = ({
-  value,
   onChange,
   onFocus,
   onBlur,
   autoFocus,
 }) => {
-  const fieldId = `search-input`
+  const fieldId = useId()
   const intl = useIntl()
   const searchCopy = intl.formatMessage({
     defaultMessage: 'Search',
     id: 'xmcVZ0',
   })
-  const { lang } = useContext(LanguageContext)
+
+  const { visuallyHiddenProps } = useVisuallyHidden()
 
   return (
     <Formik initialValues={{ q: '' }} enableReinitialize onSubmit={() => {}}>
@@ -42,9 +42,9 @@ const SearchInput: React.FC<SearchInputProps> = ({
             autoComplete="off"
             action=""
           >
-            <VisuallyHidden>
-              <label htmlFor={fieldId}>{searchCopy}</label>
-            </VisuallyHidden>
+            <label htmlFor={fieldId} {...visuallyHiddenProps}>
+              {searchCopy}
+            </label>
 
             <input
               id={fieldId}
@@ -60,28 +60,31 @@ const SearchInput: React.FC<SearchInputProps> = ({
                 onChange(e.target.value)
               }}
               onFocus={() => {
-                onFocus && onFocus()
+                onFocus?.()
               }}
               onBlur={() => {
-                onBlur && onBlur()
+                onBlur?.()
               }}
             />
 
             <button className={styles.search} aria-label={searchCopy}>
-              <IconSearch20 color="greyDark" />
+              <Icon icon={IconNavSearch} color="greyDark" />
             </button>
 
             {values.q !== '' && (
               <button
                 className={styles.clear}
                 type="button"
-                aria-label={translate({ id: 'clear', lang })}
+                aria-label={intl.formatMessage({
+                  defaultMessage: 'Clear',
+                  id: '/GCoTA',
+                })}
                 onClick={() => {
                   onChange('')
                   setValues({ q: '' })
                 }}
               >
-                <IconClose20 color="greyDark" />
+                <Icon icon={IconTimes} color="greyDark" />
               </button>
             )}
           </form>

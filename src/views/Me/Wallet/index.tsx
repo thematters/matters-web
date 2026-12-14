@@ -1,7 +1,8 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import _find from 'lodash/find'
 import _matchesProperty from 'lodash/matchesProperty'
 import { useContext } from 'react'
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import {
   PATHS,
@@ -12,11 +13,11 @@ import {
   Button,
   Head,
   Layout,
-  Spinner,
+  SpinnerBlock,
   TableView,
   TextIcon,
-  Translate,
   ViewerContext,
+  WithdrawVaultUSDTDialog,
 } from '~/components'
 import EXCHANGE_RATES from '~/components/GQL/queries/exchangeRates'
 import WALLET_BALANCE from '~/components/GQL/queries/walletBalance'
@@ -24,12 +25,12 @@ import { ExchangeRatesQuery, WalletBalanceQuery } from '~/gql/graphql'
 
 import { FiatCurrencyBalance, LikeCoinBalance, USDTBalance } from './Balance'
 import PaymentPassword from './PaymentPassword'
-import PaymentPointer from './PaymentPointer'
 import styles from './styles.module.css'
 import ViewStripeAccount from './ViewStripeAccount'
 import ViewStripeCustomerPortal from './ViewStripeCustomerPortal'
 
 const Wallet = () => {
+  const intl = useIntl()
   const viewer = useContext(ViewerContext)
 
   const currency = viewer.settings.currency
@@ -69,8 +70,14 @@ const Wallet = () => {
   if (exchangeRateLoading || loading) {
     return (
       <Layout.Main>
-        <Layout.Header left={<Layout.Header.Title id="myWallet" />} />
-        <Spinner />
+        <Layout.Header
+          left={
+            <Layout.Header.Title>
+              <FormattedMessage defaultMessage="Wallet" id="3yk8fB" />
+            </Layout.Header.Title>
+          }
+        />
+        <SpinnerBlock />
       </Layout.Main>
     )
   }
@@ -78,25 +85,31 @@ const Wallet = () => {
   return (
     <Layout.Main>
       <Layout.Header
-        left={<Layout.Header.Title id="myWallet" />}
+        left={
+          <Layout.Header.Title>
+            <FormattedMessage defaultMessage="Wallet" id="3yk8fB" />
+          </Layout.Header.Title>
+        }
         right={
           <>
             <span />
             <Button
-              spacing={[0, 'tight']}
+              spacing={[0, 12]}
               size={[null, '2rem']}
-              bgColor="green"
+              borderColor="green"
               href={PATHS.ME_WALLET_TRANSACTIONS}
             >
-              <TextIcon color="white" weight="md">
-                <Translate id="paymentTransactions" />
+              <TextIcon color="green" weight="medium">
+                <FormattedMessage defaultMessage="Transactions" id="/jJLYy" />
               </TextIcon>
             </Button>
           </>
         }
       />
 
-      <Head title={{ id: 'myWallet' }} />
+      <Head
+        title={intl.formatMessage({ defaultMessage: 'Wallet', id: '3yk8fB' })}
+      />
 
       <section className={styles.assetsContainer}>
         <FiatCurrencyBalance
@@ -106,29 +119,27 @@ const Wallet = () => {
           currency={currency}
           exchangeRate={exchangeRateHKD?.rate || 0}
         />
-        <LikeCoinBalance
-          currency={currency}
-          exchangeRate={exchangeRateLIKE?.rate || 0}
-        />
         <USDTBalance
           currency={currency}
           exchangeRate={exchangeRateUSDT?.rate || 0}
+        />
+        <LikeCoinBalance
+          currency={currency}
+          exchangeRate={exchangeRateLIKE?.rate || 0}
         />
       </section>
 
       <Layout.Main.Spacing>
         <TableView spacingX={0}>
-          {hasPaymentPassword && (
-            <>
-              <PaymentPassword />
-              <hr className={styles.dashedLine} />
-            </>
-          )}
+          {hasPaymentPassword && <PaymentPassword />}
+
           <ViewStripeCustomerPortal />
+
           {hasStripeAccount && <ViewStripeAccount />}
-          <PaymentPointer />
         </TableView>
       </Layout.Main.Spacing>
+
+      <WithdrawVaultUSDTDialog />
     </Layout.Main>
   )
 }

@@ -1,7 +1,8 @@
+import Link from 'next/link'
 import React from 'react'
 
 import { toPath } from '~/common/utils'
-import { Card, CircleAvatar, DateTime, LinkWrapper } from '~/components'
+import { Card, CircleAvatar, DateTime } from '~/components'
 import { FollowingFeedCircleFragment } from '~/gql/graphql'
 
 import DropdownActions, { DropdownActionsControls } from '../DropdownActions'
@@ -12,7 +13,7 @@ export type CircleDigestFeedProps = {
   circle: FollowingFeedCircleFragment
   header?: React.ReactNode
   date: Date | string | number
-  onClick?: () => any
+  onClick?: () => void
 } & DropdownActionsControls
 
 const FeedCircle = ({
@@ -35,22 +36,22 @@ const FeedCircle = ({
 
       <Card
         href={path.href}
-        spacing={['base', 'base']}
+        spacing={[16, 16]}
         bgColor="greyLighter"
         borderRadius="xtight"
         {...rest}
       >
         <section className={styles.content}>
           <h3 className={styles.title}>
-            <LinkWrapper {...path} textActiveColor="green">
+            <Link {...path} className="u-link-active-green">
               {displayName}
-            </LinkWrapper>
+            </Link>
           </h3>
 
           {description && <p className={styles.description}>{description}</p>}
 
           <section className={styles.avatar}>
-            <CircleAvatar circle={circle} size="xl" />
+            <CircleAvatar circle={circle} size={48} />
           </section>
         </section>
       </Card>

@@ -1,9 +1,10 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
 import { FormattedMessage } from 'react-intl'
 
-import { PATHS } from '~/common/enums'
-import { Spinner, Switch, TableView, useMutation } from '~/components'
+// FEATURE IS SUNSETTING: circle notifications entry is hidden
+// import { PATHS } from '~/common/enums'
+import { SpinnerBlock, Switch, TableView, useMutation } from '~/components'
 import {
   UpdateViewerNotificationsGeneralMutation,
   ViewerNotificationsGeneralSettingsQuery,
@@ -21,10 +22,9 @@ const VIEWER_NOTIFICATIONS_GENERAL_SETTINGS = gql`
           email
           mention
           userNewFollower
-          articleNewComment
-          articleNewAppreciation
+          newComment
+          newLike
           articleNewSubscription
-          articleCommentPinned
           articleNewCollected
         }
       }
@@ -44,10 +44,9 @@ const UPDATE_VIEWER_NOTIFICATIONS_GENERAL = gql`
           email
           mention
           userNewFollower
-          articleNewComment
-          articleNewAppreciation
+          newComment
+          newLike
           articleNewSubscription
-          articleCommentPinned
           articleNewCollected
         }
       }
@@ -66,7 +65,7 @@ const NotificationsGeneralSettings = () => {
   const id = data?.viewer?.id
 
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (!id || !settings) {
@@ -107,7 +106,7 @@ const NotificationsGeneralSettings = () => {
           }
           right={
             <Switch
-              name="nofitication-new-followers"
+              name="notification-new-followers"
               label={
                 <FormattedMessage
                   defaultMessage="New followers"
@@ -132,7 +131,7 @@ const NotificationsGeneralSettings = () => {
           }
           right={
             <Switch
-              name="nofitication-new-likes"
+              name="notification-new-likes"
               label={
                 <FormattedMessage
                   defaultMessage="New likes"
@@ -140,8 +139,8 @@ const NotificationsGeneralSettings = () => {
                   description="src/views/Me/Settings/Notifications/GeneralSettings/index.tsx"
                 />
               }
-              checked={settings.articleNewAppreciation}
-              onChange={() => toggle('articleNewAppreciation')}
+              checked={settings.newLike}
+              onChange={() => toggle('newLike')}
             />
           }
         />
@@ -157,7 +156,7 @@ const NotificationsGeneralSettings = () => {
           }
           right={
             <Switch
-              name="nofitication-new-comments-and-replies"
+              name="notification-new-comments-and-replies"
               label={
                 <FormattedMessage
                   defaultMessage="Comments and replies"
@@ -165,8 +164,8 @@ const NotificationsGeneralSettings = () => {
                   description="src/views/Me/Settings/Notifications/GeneralSettings/index.tsx"
                 />
               }
-              checked={settings.articleNewComment}
-              onChange={() => toggle('articleNewComment')}
+              checked={settings.newComment}
+              onChange={() => toggle('newComment')}
             />
           }
         />
@@ -182,7 +181,7 @@ const NotificationsGeneralSettings = () => {
           }
           right={
             <Switch
-              name="nofitication-meniton-me"
+              name="notification-mention-me"
               label={
                 <FormattedMessage
                   defaultMessage="Mention me"
@@ -200,18 +199,18 @@ const NotificationsGeneralSettings = () => {
         <TableView.Cell
           title={
             <FormattedMessage
-              defaultMessage="Articles has been bookmarked"
-              id="Wg0ZvI"
+              defaultMessage="Articles have been bookmarked"
+              id="SIgm0x"
               description="src/views/Me/Settings/Notifications/GeneralSettings/index.tsx"
             />
           }
           right={
             <Switch
-              name="nofitication-articles-bookmarked"
+              name="notification-articles-bookmarked"
               label={
                 <FormattedMessage
-                  defaultMessage="Articles has been bookmarked"
-                  id="Wg0ZvI"
+                  defaultMessage="Articles have been bookmarked"
+                  id="SIgm0x"
                   description="src/views/Me/Settings/Notifications/GeneralSettings/index.tsx"
                 />
               }
@@ -221,22 +220,22 @@ const NotificationsGeneralSettings = () => {
           }
         />
 
-        {/* Articles has been collected */}
+        {/* Articles have been collected */}
         <TableView.Cell
           title={
             <FormattedMessage
-              defaultMessage="Articles has been collected"
-              id="l02bPO"
+              defaultMessage="Articles have been collected"
+              id="hgtWIO"
               description="src/views/Me/Settings/Notifications/GeneralSettings/index.tsx"
             />
           }
           right={
             <Switch
-              name="nofitication-article-collected"
+              name="notification-article-collected"
               label={
                 <FormattedMessage
-                  defaultMessage="Articles has been collected"
-                  id="l02bPO"
+                  defaultMessage="Articles have been collected"
+                  id="hgtWIO"
                   description="src/views/Me/Settings/Notifications/GeneralSettings/index.tsx"
                 />
               }
@@ -245,37 +244,13 @@ const NotificationsGeneralSettings = () => {
             />
           }
         />
-
-        {/* Comments has been pinned */}
-        <TableView.Cell
-          title={
-            <FormattedMessage
-              defaultMessage="Comments has been pinned"
-              id="gW/KWu"
-              description="src/views/Me/Settings/Notifications/GeneralSettings/index.tsx"
-            />
-          }
-          right={
-            <Switch
-              name="nofitication-comment-pinned"
-              label={
-                <FormattedMessage
-                  defaultMessage="Comments has been pinned"
-                  id="gW/KWu"
-                  description="src/views/Me/Settings/Notifications/GeneralSettings/index.tsx"
-                />
-              }
-              checked={settings.articleCommentPinned}
-              onChange={() => toggle('articleCommentPinned')}
-            />
-          }
-        />
       </TableView>
 
       <Email toggle={toggle} settings={settings} />
 
       {/* Entry: circle notifications */}
-      <TableView
+      {/* FEATURE IS SUNSETTING: circle notifications entry is hidden */}
+      {/* <TableView
         groupName={
           <FormattedMessage
             defaultMessage="Circle"
@@ -296,7 +271,7 @@ const NotificationsGeneralSettings = () => {
           }
           href={PATHS.ME_SETTINGS_NOTIFICATIONS_CIRCLE}
         />
-      </TableView>
+      </TableView> */}
     </>
   )
 }

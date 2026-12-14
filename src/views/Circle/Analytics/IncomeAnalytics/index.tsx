@@ -1,11 +1,16 @@
-import { useQuery } from '@apollo/react-hooks'
-import _get from 'lodash/get'
+import { useQuery } from '@apollo/client'
 import { FormattedMessage } from 'react-intl'
 
-import { ReactComponent as IconAnalyticsIncome24 } from '@/public/static/icons/24px/analytics-income.svg'
+import IconAnalyticsIncome24 from '@/public/static/icons/24px/analytics-income.svg'
 import { CHART_COLOR } from '~/common/enums'
 import { formatAmount } from '~/common/utils'
-import { QueryError, Spinner, StackedAreaChart, useRoute } from '~/components'
+import {
+  type Datum,
+  QueryError,
+  SpinnerBlock,
+  StackedAreaChart,
+  useRoute,
+} from '~/components'
 import { CircleIncomeAnalyticsQuery } from '~/gql/graphql'
 
 import InfoTiles from '../InfoTiles'
@@ -27,7 +32,7 @@ const Content = () => {
   const income = data?.circle?.analytics.income
 
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -114,8 +119,10 @@ const Content = () => {
                 />
                 <StackedAreaChart.Tooltip
                   {...props}
-                  formatter={(datum: any) =>
-                    `<span>${formatAmount(datum.value, 0)} HKD</span>`
+                  formatter={(datum: Datum) =>
+                    typeof datum.value === 'number'
+                      ? `<span>${formatAmount(datum.value, 0)} HKD</span>`
+                      : ''
                   }
                 />
               </>

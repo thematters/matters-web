@@ -1,33 +1,83 @@
 import gql from 'graphql-tag'
-import _isEmpty from 'lodash/isEmpty'
-import _pickBy from 'lodash/pickBy'
+import dynamic from 'next/dynamic'
 import { useContext } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
+import IconMore from '@/public/static/icons/24px/more.svg'
+import IconShare from '@/public/static/icons/24px/share.svg'
 import {
   Button,
   Dropdown,
   EditProfileDialog,
-  IconMore16,
-  IconMore22,
-  IconRss20,
-  IconShare20,
+  Icon,
   Menu,
-  RssFeedDialog,
   ShareDialog,
-  Translate,
+  ShareDialogProps,
+  SpinnerBlock,
   ViewerContext,
+  withDialog,
 } from '~/components'
 import { BlockUser } from '~/components/BlockUser'
+import { BlockUserDialogProps } from '~/components/BlockUser/Dialog'
 import {
-  AuthorRssFeedFragment,
   DropdownActionsUserPrivateFragment,
   DropdownActionsUserPublicFragment,
 } from '~/gql/graphql'
 
+import type { ArchiveUserDialogProps } from './ArchiveUser/Dialog'
+import { ModerateUser } from './ModerateUser'
+import type {
+  ModerateUserDialogProps,
+  OpenModerateUserDialogWithProps,
+} from './ModerateUser/Dialog'
+import type {
+  OpenToggleCommunityWatchDialogWithProps,
+  ToggleCommunityWatchDialogProps,
+} from './ToggleCommunityWatch/Dialog'
+import type {
+  OpenToggleFreezeUserDialogWithProps,
+  ToggleFreezeUserDialogProps,
+} from './ToggleFreezeUser/Dialog'
+import type {
+  OpenToggleRestrictUserDialogWithProps,
+  ToggleRestrictUserDialogProps,
+} from './ToggleRestrictUser/Dialog'
+
+const isAdminView = process.env.NEXT_PUBLIC_ADMIN_VIEW === 'true'
+
+const DynamicToggleFreezeUserButton = dynamic(
+  () => import('./ToggleFreezeUser/Button'),
+  { loading: () => <SpinnerBlock /> }
+)
+const DynamicToggleFreezeUserDialog = dynamic(
+  () => import('./ToggleFreezeUser/Dialog'),
+  { loading: () => <SpinnerBlock /> }
+)
+const DynamicToggleRestrictUserButton = dynamic(
+  () => import('./ToggleRestrictUser/Button'),
+  { loading: () => <SpinnerBlock /> }
+)
+const DynamicToggleRestrictUserDialog = dynamic(
+  () => import('./ToggleRestrictUser/Dialog'),
+  { loading: () => <SpinnerBlock /> }
+)
+const DynamicArchiveUserButton = dynamic(() => import('./ArchiveUser/Button'), {
+  loading: () => <SpinnerBlock />,
+})
+const DynamicArchiveUserDialog = dynamic(() => import('./ArchiveUser/Dialog'), {
+  loading: () => <SpinnerBlock />,
+})
+const DynamicToggleCommunityWatchButton = dynamic(
+  () => import('./ToggleCommunityWatch/Button'),
+  { loading: () => <SpinnerBlock /> }
+)
+const DynamicToggleCommunityWatchDialog = dynamic(
+  () => import('./ToggleCommunityWatch/Dialog'),
+  { loading: () => <SpinnerBlock /> }
+)
+
 interface DropdownActionsProps {
   user: DropdownActionsUserPublicFragment &
-    AuthorRssFeedFragment &
     Partial<DropdownActionsUserPrivateFragment>
   isMe: boolean
   isInAside?: boolean
@@ -35,17 +85,31 @@ interface DropdownActionsProps {
 
 interface DialogProps {
   openBlockUserDialog: () => void
-  openRssFeedDialog: () => void
   openShareDialog: () => void
+  openModerateUserDialog: (props: OpenModerateUserDialogWithProps) => void
 }
 
 interface Controls {
   hasEditProfile: boolean
   hasBlockUser: boolean
-  hasRssFeed: boolean
+  hasModerateUser: boolean
 }
 
-type BaseDropdownActionsProps = DropdownActionsProps & DialogProps & Controls
+interface AdminProps {
+  openToggleCommunityWatchDialog: (
+    props: OpenToggleCommunityWatchDialogWithProps
+  ) => void
+  openToggleFreezeDialog: (props: OpenToggleFreezeUserDialogWithProps) => void
+  openToggleRestrictDialog: (
+    props: OpenToggleRestrictUserDialogWithProps
+  ) => void
+  openArchiveDialog: () => void
+}
+
+type BaseDropdownActionsProps = DropdownActionsProps &
+  DialogProps &
+  Controls &
+  AdminProps
 
 const fragments = {
   user: {
@@ -74,13 +138,21 @@ const BaseDropdownActions = ({
   isInAside = false,
 
   hasBlockUser,
-  hasRssFeed,
+  hasModerateUser,
 
   openBlockUserDialog,
-  openRssFeedDialog,
   openShareDialog,
+  openModerateUserDialog,
+
+  // admin
+  openToggleCommunityWatchDialog,
+  openToggleFreezeDialog,
+  openToggleRestrictDialog,
+  openArchiveDialog,
 }: BaseDropdownActionsProps) => {
+  const viewer = useContext(ViewerContext)
   const intl = useIntl()
+
   const Content = () => (
     <Menu>
       <Menu.Item
@@ -88,24 +160,38 @@ const BaseDropdownActions = ({
         ariaHasPopup="dialog"
         textColor="greyDarker"
         textActiveColor="black"
-        spacing={['xtight', 'base']}
+        spacing={[8, 16]}
         text={<FormattedMessage defaultMessage="Share" id="OKhRC6" />}
-        icon={<IconShare20 size="mdS" />}
+        icon={<Icon icon={IconShare} size={20} />}
       />
-      {hasRssFeed && (
-        <Menu.Item
-          onClick={openRssFeedDialog}
-          ariaHasPopup="dialog"
-          textColor="greyDarker"
-          textActiveColor="black"
-          spacing={['xtight', 'base']}
-          text={<Translate id="subscriptions" />}
-          icon={<IconRss20 size="mdS" />}
-        />
-      )}
 
       {hasBlockUser && (
         <BlockUser.Button user={user} openDialog={openBlockUserDialog} />
+      )}
+
+      {/* renders nothing unless the viewer is an account moderator */}
+      {hasModerateUser && (
+        <ModerateUser.Button id={user.id} openDialog={openModerateUserDialog} />
+      )}
+
+      {/* admin */}
+      {isAdminView && viewer.isAdmin && (
+        <>
+          <Menu.Divider />
+          <DynamicToggleCommunityWatchButton
+            id={user.id}
+            openDialog={openToggleCommunityWatchDialog}
+          />
+          <DynamicToggleRestrictUserButton
+            id={user.id}
+            openDialog={openToggleRestrictDialog}
+          />
+          <DynamicToggleFreezeUserButton
+            id={user.id}
+            openDialog={openToggleFreezeDialog}
+          />
+          <DynamicArchiveUserButton openDialog={openArchiveDialog} />
+        </>
       )}
     </Menu>
   )
@@ -126,12 +212,12 @@ const BaseDropdownActions = ({
                 onClick={openDropdown}
                 ref={ref}
               >
-                <IconMore22 size="mdM" />
+                <Icon icon={IconMore} size={22} />
               </Button>
             )}
             {isInAside && !isMe && (
               <Button
-                spacing={['xtight', 'xtight']}
+                spacing={[8, 8]}
                 textColor="greyDarker"
                 textActiveColor="black"
                 borderWidth="md"
@@ -144,12 +230,12 @@ const BaseDropdownActions = ({
                 onClick={openDropdown}
                 ref={ref}
               >
-                <IconMore22 size="mdM" />
+                <Icon icon={IconMore} size={22} />
               </Button>
             )}
             {!isInAside && (
               <Button
-                spacing={['xtight', 'xtight']}
+                spacing={[8, 8]}
                 textColor="greyDarker"
                 textActiveColor="black"
                 borderWidth="md"
@@ -162,7 +248,7 @@ const BaseDropdownActions = ({
                 onClick={openDropdown}
                 ref={ref}
               >
-                <IconMore16 />
+                <Icon icon={IconMore} />
               </Button>
             )}
           </>
@@ -178,38 +264,92 @@ const DropdownActions = ({ user, isMe, isInAside }: DropdownActionsProps) => {
   const controls = {
     hasEditProfile: isMe,
     hasBlockUser: !!viewer.id && !isMe,
-    hasRssFeed: user?.articles.totalCount > 0 && !!user?.info.ipnsKey,
+    hasModerateUser: viewer.isActive && !isMe,
   }
 
-  if (_isEmpty(_pickBy(controls))) {
-    return null
-  }
-
-  return (
-    <ShareDialog
-      tags={[user.displayName, user.userName].filter(Boolean) as string[]}
-    >
-      {({ openDialog: openShareDialog }) => (
-        <RssFeedDialog user={user}>
-          {({ openDialog: openRssFeedDialog }) => (
-            <BlockUser.Dialog user={user}>
-              {({ openDialog: openBlockUserDialog }) => (
-                <BaseDropdownActions
-                  user={user}
-                  isMe={isMe}
-                  isInAside={isInAside}
-                  {...controls}
-                  openBlockUserDialog={openBlockUserDialog}
-                  openRssFeedDialog={openRssFeedDialog}
-                  openShareDialog={openShareDialog}
-                />
-              )}
-            </BlockUser.Dialog>
-          )}
-        </RssFeedDialog>
-      )}
-    </ShareDialog>
+  const WithShare = withDialog<Omit<ShareDialogProps, 'children'>>(
+    BaseDropdownActions as React.ComponentType<object>,
+    ShareDialog,
+    { title: user.displayName ? `${user.displayName} - Matters` : '' },
+    ({ openDialog }) => ({
+      user,
+      isMe,
+      isInAside,
+      ...controls,
+      openShareDialog: openDialog,
+    })
   )
+  const WithBlockUser = withDialog<Omit<BlockUserDialogProps, 'children'>>(
+    WithShare,
+    BlockUser.Dialog,
+    { user },
+    ({ openDialog }) => ({ openBlockUserDialog: openDialog })
+  )
+  const WithModerateUser = withDialog<
+    Omit<ModerateUserDialogProps, 'children'>
+  >(
+    WithBlockUser,
+    ModerateUser.Dialog as React.ComponentType<
+      Omit<ModerateUserDialogProps, 'children'> & {
+        children: (props: { openDialog: () => void }) => React.ReactNode
+      }
+    >,
+    { id: user.id, userName: user.userName! },
+    ({ openDialog }) => ({ openModerateUserDialog: openDialog })
+  )
+
+  // exclude admin code on build
+  if (!isAdminView || !viewer.isAdmin) {
+    return <WithModerateUser />
+  }
+
+  /**
+   * ADMIN ONLY
+   */
+  const WithToggleCommunityWatch = withDialog<
+    Omit<ToggleCommunityWatchDialogProps, 'children'>
+  >(
+    WithModerateUser,
+    DynamicToggleCommunityWatchDialog as React.ComponentType<
+      Omit<ToggleCommunityWatchDialogProps, 'children'> & {
+        children: (props: { openDialog: () => void }) => React.ReactNode
+      }
+    >,
+    { id: user.id, userName: user.userName! },
+    ({ openDialog }) => ({ openToggleCommunityWatchDialog: openDialog })
+  )
+  const WithToggleFreeze = withDialog<
+    Omit<ToggleFreezeUserDialogProps, 'children'>
+  >(
+    WithToggleCommunityWatch,
+    DynamicToggleFreezeUserDialog as React.ComponentType<
+      Omit<ToggleFreezeUserDialogProps, 'children'> & {
+        children: (props: { openDialog: () => void }) => React.ReactNode
+      }
+    >,
+    { id: user.id, userName: user.userName! },
+    ({ openDialog }) => ({ openToggleFreezeDialog: openDialog })
+  )
+  const WithToggleRestrict = withDialog<
+    Omit<ToggleRestrictUserDialogProps, 'children'>
+  >(
+    WithToggleFreeze,
+    DynamicToggleRestrictUserDialog as React.ComponentType<
+      Omit<ToggleRestrictUserDialogProps, 'children'> & {
+        children: (props: { openDialog: () => void }) => React.ReactNode
+      }
+    >,
+    { id: user.id, userName: user.userName! },
+    ({ openDialog }) => ({ openToggleRestrictDialog: openDialog })
+  )
+  const WithArchiveUser = withDialog<Omit<ArchiveUserDialogProps, 'children'>>(
+    WithToggleRestrict,
+    DynamicArchiveUserDialog,
+    { id: user.id, userName: user.userName! },
+    ({ openDialog }) => ({ openArchiveDialog: openDialog })
+  )
+
+  return <WithArchiveUser />
 }
 
 DropdownActions.fragments = fragments

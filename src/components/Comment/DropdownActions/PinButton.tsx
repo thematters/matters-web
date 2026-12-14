@@ -1,24 +1,25 @@
 import gql from 'graphql-tag'
 import { FormattedMessage } from 'react-intl'
 
-import { REFETCH_CIRCLE_DETAIL } from '~/common/enums'
+import IconPin from '@/public/static/icons/24px/pin.svg'
+import IconUnpin from '@/public/static/icons/24px/unpin.svg'
 import {
-  CommentFormType,
-  IconPin24,
-  IconUnPin24,
+  CommentThreadCommentType,
+  Icon,
   Menu,
+  toast,
   useMutation,
 } from '~/components'
-import { updateCircleBroadcast } from '~/components/GQL'
-import TOGGLE_PIN_COMMENT from '~/components/GQL/mutations/togglePinComment'
+import { updateArticleComments } from '~/components/GQL'
+import { TOGGLE_ARTICLE_PIN_COMMENT } from '~/components/GQL/mutations/togglePinComment'
 import {
-  PinButtonCommentFragment,
-  TogglePinCommentMutation,
+  CommentPinButtonCommentFragment,
+  ToggleArticlePinCommentMutation,
 } from '~/gql/graphql'
 
 const fragments = {
   comment: gql`
-    fragment PinButtonComment on Comment {
+    fragment CommentPinButtonComment on Comment {
       id
       pinned
       node {
@@ -26,30 +27,24 @@ const fragments = {
           id
           pinCommentLeft
         }
-        ... on Circle {
-          id
-          name
-        }
       }
     }
   `,
 }
 
 const PinButton = ({
-  type,
   comment,
+  pinnedComment,
 }: {
-  type: CommentFormType
-  comment: PinButtonCommentFragment
+  comment: CommentPinButtonCommentFragment
+  pinnedComment?: CommentThreadCommentType
 }) => {
   const article =
     comment.node.__typename === 'Article' ? comment.node : undefined
-  const circle = comment.node.__typename === 'Circle' ? comment.node : undefined
-  const canPin = !!circle || (article?.pinCommentLeft || 0) > 0
-  const isCircleBroadcast = type === 'circleBroadcast'
+  const canPin = !pinnedComment
 
-  const [unpinComment] = useMutation<TogglePinCommentMutation>(
-    TOGGLE_PIN_COMMENT,
+  const [unpinComment] = useMutation<ToggleArticlePinCommentMutation>(
+    TOGGLE_ARTICLE_PIN_COMMENT,
     {
       variables: { id: comment.id, enabled: false },
       optimisticResponse: {
@@ -61,21 +56,21 @@ const PinButton = ({
         },
       },
       update: (cache) => {
-        if (!circle || !isCircleBroadcast) {
+        if (!article) {
           return
         }
 
-        updateCircleBroadcast({
+        updateArticleComments({
           cache,
           commentId: comment.id,
-          name: circle.name,
+          articleId: article.id,
           type: 'unpin',
         })
       },
     }
   )
-  const [pinComment] = useMutation<TogglePinCommentMutation>(
-    TOGGLE_PIN_COMMENT,
+  const [pinComment] = useMutation<ToggleArticlePinCommentMutation>(
+    TOGGLE_ARTICLE_PIN_COMMENT,
     {
       variables: { id: comment.id, enabled: true },
       optimisticResponse: {
@@ -87,14 +82,14 @@ const PinButton = ({
         },
       },
       update: (cache) => {
-        if (!circle || !isCircleBroadcast) {
+        if (!article) {
           return
         }
 
-        updateCircleBroadcast({
+        updateArticleComments({
           cache,
           commentId: comment.id,
-          name: circle.name,
+          articleId: article.id,
           type: 'pin',
         })
       },
@@ -105,24 +100,15 @@ const PinButton = ({
     return (
       <Menu.Item
         text={
-          circle ? (
-            <FormattedMessage
-              defaultMessage="Unpin Broadcast"
-              id="RFzVUD"
-              description="src/components/Comment/DropdownActions/PinButton.tsx"
-            />
-          ) : (
-            <FormattedMessage
-              defaultMessage="Unpin Comment"
-              id="X+Xvgq"
-              description="src/components/Comment/DropdownActions/PinButton.tsx"
-            />
-          )
+          <FormattedMessage
+            defaultMessage="Unpin"
+            id="/kUr1+"
+            description="src/components/ArticleComment/DropdownActions/PinButton.tsx"
+          />
         }
-        icon={<IconUnPin24 size="mdS" />}
+        icon={<Icon icon={IconUnpin} size={20} />}
         onClick={async () => {
           await unpinComment()
-          window.dispatchEvent(new CustomEvent(REFETCH_CIRCLE_DETAIL))
         }}
       />
     )
@@ -131,28 +117,26 @@ const PinButton = ({
   return (
     <Menu.Item
       text={
-        circle ? (
-          <FormattedMessage
-            defaultMessage="Pin Broadcast"
-            id="AGcU5J"
-            description="src/components/Comment/DropdownActions/PinButton.tsx"
-          />
-        ) : (
-          <FormattedMessage
-            defaultMessage="Pin Comment"
-            id="jJ1Brc"
-            description="src/components/Comment/DropdownActions/PinButton.tsx"
-          />
-        )
+        <FormattedMessage
+          defaultMessage="Pin"
+          id="ddJbkg"
+          description="src/components/ArticleComment/DropdownActions/PinButton.tsx"
+        />
       }
-      icon={<IconPin24 size="mdS" />}
+      icon={<Icon icon={IconPin} size={20} />}
       onClick={
         canPin
-          ? async () => {
-              await pinComment()
-              window.dispatchEvent(new CustomEvent(REFETCH_CIRCLE_DETAIL))
-            }
-          : undefined
+          ? () => pinComment()
+          : () =>
+              toast.info({
+                message: (
+                  <FormattedMessage
+                    defaultMessage="Only one comment can be pinned to the top"
+                    id="qTHZmd"
+                    description="src/components/ArticleComment/DropdownActions/PinButton.tsx"
+                  />
+                ),
+              })
       }
     />
   )

@@ -1,7 +1,7 @@
-import { useApolloClient } from '@apollo/react-hooks'
+import { useApolloClient } from '@apollo/client'
 import { useFormik } from 'formik'
 import _pickBy from 'lodash/pickBy'
-import React, { useContext, useEffect } from 'react'
+import React, { useContext, useEffect, useId } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import {
@@ -10,7 +10,7 @@ import {
   MIN_USER_NAME_LENGTH,
 } from '~/common/enums'
 import { normalizeUserName, validateUserName } from '~/common/utils'
-import { DialogBeta, Form, LanguageContext, ViewerContext } from '~/components'
+import { Dialog, Form, ViewerContext } from '~/components'
 
 import Field from '../../Form/Field'
 import { QUERY_USER_NAME } from './gql'
@@ -26,19 +26,21 @@ interface FormValues {
 }
 
 const InputStep: React.FC<Props> = ({ userName, gotoConfirm }) => {
-  const { lang } = useContext(LanguageContext)
   const viewer = useContext(ViewerContext)
 
   const client = useApolloClient()
 
   const maxUsername = MAX_USER_NAME_LENGTH
-  const formId = 'edit-user-name-input'
+  const formId = useId()
   const isLegacyUserConfirm = !!(
     viewer.userName && viewer.info.userNameEditable
   )
 
   useEffect(() => {
-    setFieldValue('mattersID', userName)
+    setFieldValue(
+      'mattersID',
+      isLegacyUserConfirm ? userName.toLowerCase() : userName
+    )
   }, [userName])
 
   const intl = useIntl()
@@ -53,13 +55,13 @@ const InputStep: React.FC<Props> = ({ userName, gotoConfirm }) => {
     isSubmitting,
   } = useFormik<FormValues>({
     initialValues: {
-      mattersID: userName,
+      mattersID: isLegacyUserConfirm ? userName.toLowerCase() : userName,
     },
     validateOnBlur: false,
     validateOnChange: true,
     validate: ({ mattersID }) =>
       _pickBy({
-        mattersID: validateUserName(mattersID, lang),
+        mattersID: validateUserName(mattersID, intl),
       }),
     onSubmit: async ({ mattersID }, { setSubmitting, setFieldError }) => {
       if (isLegacyUserConfirm && viewer.userName === mattersID) {
@@ -75,7 +77,7 @@ const InputStep: React.FC<Props> = ({ userName, gotoConfirm }) => {
         })
         setSubmitting(false)
 
-        if (!!data.user) {
+        if (!!data.user && data.user.id !== viewer.id) {
           setFieldError(
             'mattersID',
             intl.formatMessage({
@@ -88,7 +90,7 @@ const InputStep: React.FC<Props> = ({ userName, gotoConfirm }) => {
         } else {
           gotoConfirm(mattersID)
         }
-      } catch (error) {
+      } catch {
         setSubmitting(false)
       }
     },
@@ -106,11 +108,10 @@ const InputStep: React.FC<Props> = ({ userName, gotoConfirm }) => {
         type="text"
         // Why not use userName, userName will trigger auto fill feature in safari
         name="mattersID"
-        required
         autoFocus
         placeholder={intl.formatMessage({
-          defaultMessage: 'English letters, numbers, and underscores',
-          id: 'kf5NAv',
+          defaultMessage: 'Lowercase letters, numbers and underscores',
+          id: '6+eeJ4',
           description: 'src/components/Dialogs/SetUserNameDialog/Content.tsx',
         })}
         value={values.mattersID}
@@ -119,17 +120,13 @@ const InputStep: React.FC<Props> = ({ userName, gotoConfirm }) => {
         // onBlur={handleBlur}
         onChange={handleChange}
         onKeyDown={(e) => {
-          if (e.key.toLocaleLowerCase() === KEYVALUE.enter) {
+          if (e.key.toLowerCase() === KEYVALUE.enter) {
             e.stopPropagation()
           }
         }}
-        onPaste={(e) => {
-          e.preventDefault()
-          return false
-        }}
         onKeyUp={() => {
           const v = normalizeUserName(values.mattersID)
-          setFieldValue('userName', v.slice(0, maxUsername))
+          setFieldValue('mattersID', v.slice(0, maxUsername))
         }}
         leftButton={<span className={styles.atFlag}>@</span>}
         hasFooter={false}
@@ -155,13 +152,14 @@ const InputStep: React.FC<Props> = ({ userName, gotoConfirm }) => {
   )
 
   const SubmitButton = (
-    <DialogBeta.TextButton
+    <Dialog.TextButton
       type="submit"
       form={formId}
       disabled={
         isSubmitting ||
         values.mattersID.length < MIN_USER_NAME_LENGTH ||
-        values.mattersID.length > MAX_USER_NAME_LENGTH
+        values.mattersID.length > MAX_USER_NAME_LENGTH ||
+        !!errors.mattersID
       }
       text={<FormattedMessage defaultMessage="Confirm" id="N2IrpM" />}
       loading={isSubmitting}
@@ -170,7 +168,7 @@ const InputStep: React.FC<Props> = ({ userName, gotoConfirm }) => {
 
   return (
     <>
-      <DialogBeta.Header
+      <Dialog.Header
         title={
           isLegacyUserConfirm ? (
             <FormattedMessage
@@ -187,8 +185,9 @@ const InputStep: React.FC<Props> = ({ userName, gotoConfirm }) => {
           )
         }
       />
-      <DialogBeta.Content>
-        <DialogBeta.Content.Message spacingBottom>
+
+      <Dialog.Content>
+        <Dialog.Content.Message spacingBottom>
           <p>
             {isLegacyUserConfirm ? (
               <FormattedMessage
@@ -204,14 +203,14 @@ const InputStep: React.FC<Props> = ({ userName, gotoConfirm }) => {
               />
             )}
           </p>
-        </DialogBeta.Content.Message>
+        </Dialog.Content.Message>
         {InnerForm}
-      </DialogBeta.Content>
+      </Dialog.Content>
 
-      <DialogBeta.Footer
+      <Dialog.Footer
         btns={
           <>
-            <DialogBeta.RoundedButton
+            <Dialog.RoundedButton
               type="submit"
               color="green"
               form={formId}

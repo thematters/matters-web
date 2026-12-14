@@ -1,6 +1,7 @@
 import gql from 'graphql-tag'
+import { FormattedMessage } from 'react-intl'
 
-import { Translate } from '~/components'
+import { TEST_ID } from '~/common/enums'
 import { UserDigest } from '~/components/UserDigest'
 import { ReplyToUserFragment } from '~/gql/graphql'
 
@@ -21,15 +22,15 @@ const fragments = {
   `,
 }
 const ReplyTo = ({ user }: ReplyToProps) => (
-  <section className={styles.container}>
+  <section className={styles.container} data-test-id={TEST_ID.COMMENT_REPLY_TO}>
     <span className={styles.replyTo}>
-      <Translate id="reply" />
+      <FormattedMessage defaultMessage="Reply" id="9HU8vw" />
     </span>
 
     <UserDigest.Mini
       user={user}
-      textSize="sm"
-      textWeight="md"
+      textSize={14}
+      textWeight="medium"
       hasDisplayName
       hasUserName
     />

@@ -1,8 +1,13 @@
 import { CardElement } from '@stripe/react-stripe-js'
-import { StripeCardElementChangeEvent } from '@stripe/stripe-js'
+import type {
+  StripeCardElementChangeEvent,
+  StripeCardElementOptions,
+} from '@stripe/stripe-js'
 import React, { useContext } from 'react'
+import { FormattedMessage } from 'react-intl'
 
-import { Form, LanguageContext, Translate } from '~/components'
+import { FIELD_ID_STRIPE_CHECKOUT } from '~/common/enums'
+import { Form, LanguageContext, Spacer } from '~/components'
 
 import styles from './styles.module.css'
 
@@ -13,14 +18,14 @@ interface StripeCheckoutProps {
 
 const FONT_FAMILY = {
   zh_hant:
-    '-apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, Arial, "PingFang TC", "Microsoft YaHei", "Source Han Sans TC", "Noto Sans CJK TC", "WenQuanYi Micro Hei", sans-serif',
+    '-apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, Arial, "PingFang TC", "PingFang SC", "Microsoft JhengHei", "Microsoft YaHei", "WenQuanYi Micro Hei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
   zh_hans:
-    '-apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, Arial, "PingFang TC", "Microsoft YaHei", "Source Han Sans TC", "Noto Sans CJK TC", "WenQuanYi Micro Hei", sans-serif',
+    '-apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, Arial, "PingFang SC", "PingFang TC", "Microsoft YaHei", "Microsoft JhengHei", "WenQuanYi Micro Hei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
 }
 
 const StripeCheckout: React.FC<StripeCheckoutProps> = ({ error, onChange }) => {
   const { lang } = useContext(LanguageContext)
-  const options = {
+  const options: StripeCardElementOptions = {
     style: {
       base: {
         color: '#333',
@@ -41,19 +46,20 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({ error, onChange }) => {
     },
     hidePostalCode: true,
   }
-  const fieldId = 'field-checkout'
-  const fieldMsgId = 'field-msg-checkout'
+  const fieldId = FIELD_ID_STRIPE_CHECKOUT
+  const fieldMsgId = `${fieldId}-msg-checkout`
 
   return (
     <>
       <Form.Field>
         <Form.Field.Header
           htmlFor={fieldId}
+          hasLabel
           label={
-            <Translate
-              zh_hant="Visa / Mastercard / American Express 支付"
-              zh_hans="Visa / Mastercard / American Express 支付"
-              en="Visa / Mastercard / American Express payment"
+            <FormattedMessage
+              defaultMessage="Visa / Mastercard / American Express payment"
+              description="src/components/Forms/PaymentForm/StripeCheckout/index.tsx"
+              id="wicnP9"
             />
           }
         />
@@ -64,16 +70,17 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({ error, onChange }) => {
           </section>
         </Form.Field.Content>
 
+        <Form.Field.Footer fieldMsgId={fieldMsgId} error={error} />
+        <Spacer size="sp16" />
         <Form.Field.Footer
           fieldMsgId={fieldMsgId}
           hint={
-            <Translate
-              zh_hant="付款信息由 Stripe 處理，不會被 Matters 儲存。"
-              zh_hans="付款信息由 Stripe 处理，不会被 Matters 储存。"
-              en="Your payment information will be processed by Stripe, and won't be stored by Matters."
+            <FormattedMessage
+              defaultMessage="Payment will be processed by Stripe, allowing your support to be unrestricted by region."
+              description="src/components/Forms/PaymentForm/StripeCheckout/index.tsx"
+              id="dQhNbF"
             />
           }
-          error={error}
         />
       </Form.Field>
     </>

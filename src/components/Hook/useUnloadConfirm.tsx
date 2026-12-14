@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { useIntl } from 'react-intl'
 
+import { PATHS } from '~/common/enums'
+
 import { useRoute } from './useRoute'
 
 export const useUnloadConfirm = ({
@@ -10,7 +12,7 @@ export const useUnloadConfirm = ({
   block: boolean
   hint?: string
 }) => {
-  const blockRef = useRef<boolean>()
+  const blockRef = useRef<boolean>(false)
   const { router } = useRoute()
   const intl = useIntl()
 
@@ -22,6 +24,11 @@ export const useUnloadConfirm = ({
     })
 
   const onRouteChange = () => {
+    const currentUrl = router.asPath
+    if (currentUrl.includes(PATHS.ME_DRAFT_NEW)) {
+      return null
+    }
+
     if (!blockRef.current) {
       return null
     }
@@ -33,14 +40,14 @@ export const useUnloadConfirm = ({
     throw "Abort route change by user's confirmation."
   }
 
-  const onBeforeUnload = (event: any) => {
+  const onBeforeUnload = (event: Event) => {
     if (!blockRef.current) {
       return null
     }
 
     // legacy browsers
     if (event) {
-      event.returnValue = hint
+      event.returnValue = !!hint
     }
 
     // modern browsers (ignore text)

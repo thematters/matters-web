@@ -1,5 +1,5 @@
 import { useContext, useEffect } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { useIntl } from 'react-intl'
 
 import { analytics, mergeConnections } from '~/common/utils'
 import {
@@ -8,7 +8,7 @@ import {
   InfiniteScroll,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   usePublicQuery,
   useRoute,
   ViewerContext,
@@ -22,6 +22,7 @@ const MembersDialogContent = () => {
   const viewer = useContext(ViewerContext)
   const { getQuery } = useRoute()
   const name = getQuery('name')
+  const intl = useIntl()
 
   /**
    * Public data fetching
@@ -81,7 +82,7 @@ const MembersDialogContent = () => {
    * Render
    */
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -91,23 +92,21 @@ const MembersDialogContent = () => {
   if (!data || !circle || !edges || edges.length <= 0 || !pageInfo) {
     return (
       <EmptyWarning
-        description={
-          <FormattedMessage
-            defaultMessage="No members yet"
-            id="FOOymB"
-            description="src/views/Circle/Profile/MembersDialog/Content.tsx"
-          />
-        }
+        description={intl.formatMessage({
+          defaultMessage: 'No members yet',
+          id: 'FOOymB',
+          description: 'src/views/Circle/Profile/MembersDialog/Content.tsx',
+        })}
       />
     )
   }
 
   return (
-    <Dialog.Content>
+    <Dialog.Content noSpacing>
       <InfiniteScroll hasNextPage={pageInfo.hasNextPage} loadMore={loadMore}>
         <List hasBorder={false}>
-          {edges.map(({ node, cursor }, i) => (
-            <List.Item key={cursor}>
+          {edges.map(({ node }, i) => (
+            <List.Item key={node.user.id}>
               <UserDigest.Rich
                 user={node.user}
                 onClick={() =>

@@ -1,39 +1,21 @@
+.container {
+  & article {
+    padding: var(--sp16) 0;
+  }
+}
+
 .descendants {
-  padding-left: 2.5rem;
+  & > li {
+    @mixin border-left-grey-light;
+    @mixin transition;
 
-  & li {
-    margin: var(--spacing-base) 0;
-
-    & + li {
-      padding-top: var(--spacing-xx-tight);
-    }
-
-    &:last-child {
-      margin-bottom: 0;
-    }
-
-    &:not(:last-child) :global(article) {
-      position: relative;
-      padding: 0;
-
-      &::before {
-        position: absolute;
-        top: calc(1.5rem + var(--spacing-x-tight));
-        left: calc(1.5rem / 2);
-        width: 1px;
-        height: 0;
-        height: calc(
-          100% - var(--spacing-base) - var(--spacing-x-tight) +
-            var(--spacing-xx-tight)
-        );
-        content: '';
-        background-color: var(--color-line-grey-light);
-      }
-    }
+    padding-left: var(--sp16);
+    margin-left: var(--sp8);
+    border-left-style: dashed;
+    transition-property: background-color;
   }
+}
 
-  & .contentContainer {
-    padding-left: var(--spacing-x-loose);
-    margin-top: var(--spacing-x-tight);
-  }
+.lastDescendant {
+  margin-bottom: var(--sp16);
 }

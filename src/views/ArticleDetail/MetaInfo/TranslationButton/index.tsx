@@ -1,52 +1,116 @@
-import { FC } from 'react'
+import { FC, useContext } from 'react'
+import { FormattedMessage } from 'react-intl'
 
+import IconTranslate from '@/public/static/icons/24px/translate.svg'
 import { CONTENT_LANG_TEXT_MAP } from '~/common/enums'
 import { analytics } from '~/common/utils'
-import { Button, IconTranslate16, TextIcon, Translate } from '~/components'
+import { Button, Icon, LanguageContext, TextIcon } from '~/components'
+import { TranslationModel } from '~/gql/graphql'
+
+import styles from '../styles.module.css'
 
 const TranslationButton: FC<{
   translated: boolean
+  translating: boolean
   toggleTranslate: () => void
   originalLanguage: string
-}> = ({ translated, toggleTranslate, originalLanguage }) => {
+  model?: TranslationModel | null
+}> = ({
+  translated,
+  translating,
+  toggleTranslate,
+  originalLanguage,
+  model,
+}) => {
+  const { lang } = useContext(LanguageContext)
   const originalLang = {
-    zh_hant: '',
-    zh_hans: '',
-    en: '',
+    zh_hant:
+      originalLanguage in CONTENT_LANG_TEXT_MAP.zh_hant
+        ? `${CONTENT_LANG_TEXT_MAP.zh_hant[originalLanguage as keyof typeof CONTENT_LANG_TEXT_MAP.zh_hant]}`
+        : '',
+    zh_hans:
+      originalLanguage in CONTENT_LANG_TEXT_MAP.zh_hans
+        ? `${CONTENT_LANG_TEXT_MAP.zh_hans[originalLanguage as keyof typeof CONTENT_LANG_TEXT_MAP.zh_hans]}`
+        : '',
+    en:
+      originalLanguage in CONTENT_LANG_TEXT_MAP.en
+        ? `${CONTENT_LANG_TEXT_MAP.en[originalLanguage as keyof typeof CONTENT_LANG_TEXT_MAP.en]}`
+        : '',
   }
-  Object.entries(CONTENT_LANG_TEXT_MAP.zh_hant).forEach(([k, v]) => {
-    if (k === originalLanguage) originalLang.zh_hant = `（${v}）`
-  })
-  Object.entries(CONTENT_LANG_TEXT_MAP.zh_hans).forEach(([k, v]) => {
-    if (k === originalLanguage) originalLang.zh_hans = `（${v}）`
-  })
-  Object.entries(CONTENT_LANG_TEXT_MAP.en).forEach(([k, v]) => {
-    if (k === originalLanguage) originalLang.en = ` (${v})`
-  })
+  const targetLang = {
+    zh_hant: CONTENT_LANG_TEXT_MAP[lang].zh_hant,
+    zh_hans: CONTENT_LANG_TEXT_MAP[lang].zh_hans,
+    en: CONTENT_LANG_TEXT_MAP[lang].en,
+  }
+  const modelText = {
+    [TranslationModel.GoogleGemini_2_0Flash]: 'Gemini',
+    [TranslationModel.GoogleGemini_2_5Flash]: 'Gemini',
+    [TranslationModel.GoogleTranslationV2]: 'Google Translate',
+    [TranslationModel.Opencc]: 'OpenCC',
+  }
+
+  const isTranslated = translated && !translating
+
+  if (isTranslated) {
+    return (
+      <span className={styles.translated}>
+        <Icon icon={IconTranslate} />
+        <span className={styles.target}>
+          {targetLang[lang]} (via{' '}
+          {modelText[model || TranslationModel.GoogleTranslationV2]})
+        </span>
+        <Button
+          className={styles.origin}
+          onClick={() => {
+            toggleTranslate()
+            analytics.trackEvent('click_button', {
+              type: 'translation',
+              pageType: 'article_detail',
+              note: JSON.stringify({
+                type: 'revert',
+                from: lang,
+                to: originalLanguage,
+              }),
+            })
+          }}
+        >
+          <FormattedMessage
+            defaultMessage="Show Original ({originalLang})"
+            id="r9fhGr"
+            values={{ originalLang: originalLang[lang] }}
+          />
+        </Button>
+      </span>
+    )
+  }
 
   return (
     <Button
       onClick={() => {
         toggleTranslate()
-        analytics.trackEvent('click_button', { type: 'translation' })
+
+        analytics.trackEvent('click_button', {
+          type: 'translation',
+          pageType: 'article_detail',
+          note: JSON.stringify({
+            type: 'translate',
+            from: originalLanguage,
+            to: lang,
+          }),
+        })
       }}
-      spacing={['xxtight', 'xtight']}
-      bgColor="greenLighter"
+      disabled={translating}
     >
       <TextIcon
-        icon={<IconTranslate16 color="green" />}
-        size="xs"
-        spacing="xxtight"
-        color="green"
+        icon={<Icon icon={IconTranslate} color="black" />}
+        size={12}
+        spacing={2}
+        color="black"
       >
-        {translated ? (
-          <Translate
-            zh_hant={`原文${originalLang.zh_hant}`}
-            zh_hans={`原文${originalLang.zh_hans}`}
-            en={`Original${originalLang.en}`}
-          />
+        {translating ? (
+          <FormattedMessage defaultMessage="Translating..." id="2C42E7" />
         ) : (
-          <Translate zh_hant="翻譯" zh_hans="翻译" en="Translate" />
+          <FormattedMessage defaultMessage="Translate" id="wCy/Tc" />
         )}
       </TextIcon>
     </Button>

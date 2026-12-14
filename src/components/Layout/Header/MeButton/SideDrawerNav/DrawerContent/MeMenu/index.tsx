@@ -1,32 +1,37 @@
+import { useRouter } from 'next/router'
 import { useContext } from 'react'
+import baseToast from 'react-hot-toast'
 import { FormattedMessage } from 'react-intl'
+import { useAccount, useDisconnect } from 'wagmi'
 
-import { COOKIE_TOKEN_NAME, COOKIE_USER_GROUP, PATHS } from '~/common/enums'
-import { toPath } from '~/common/utils'
-import { redirectToTarget, removeCookies } from '~/common/utils'
+// FEATURE IS SUNSETTING: circle entry in side drawer me menu is hidden
+// import IconCircle from '@/public/static/icons/24px/circle.svg'
+import IconData from '@/public/static/icons/24px/data.svg'
+import IconDraft from '@/public/static/icons/24px/draft.svg'
+import IconHistory from '@/public/static/icons/24px/history.svg'
+import IconLogout from '@/public/static/icons/24px/logout.svg'
+import IconProfile from '@/public/static/icons/24px/profile.svg'
+import IconSave from '@/public/static/icons/24px/save.svg'
+import IconSettings from '@/public/static/icons/24px/settings.svg'
+import IconWallet from '@/public/static/icons/24px/wallet.svg'
+import IconWorld from '@/public/static/icons/24px/world.svg'
 import {
-  IconAnalytics24,
-  IconBookmark24,
-  IconCircle24,
-  IconDraft24,
-  IconHistory24,
-  IconLogout24,
-  IconProfile24,
-  IconSettings24,
-  IconWallet24,
-  Menu,
-  toast,
-  useMutation,
-  ViewerContext,
-} from '~/components'
+  COOKIE_TOKEN_NAME,
+  COOKIE_USER_GROUP,
+  PATHS,
+  PROTECTED_ROUTES,
+} from '~/common/enums'
+import { toPath } from '~/common/utils'
+import { removeCookies } from '~/common/utils'
+import { Icon, Menu, toast, useMutation, ViewerContext } from '~/components'
 import USER_LOGOUT from '~/components/GQL/mutations/userLogout'
 import type { MenuItemProps } from '~/components/Menu/Item'
 import { UserLogoutMutation } from '~/gql/graphql'
 
 const menuItemProps = {
-  spacing: ['base', 'loose'],
+  spacing: [16, 24],
   textColor: 'black',
-  size: 'xm',
+  size: 18,
 } as MenuItemProps
 
 const Top: React.FC = () => {
@@ -36,20 +41,21 @@ const Top: React.FC = () => {
     userName: viewer.userName || '',
   })
 
-  const circle = viewer.ownCircles && viewer.ownCircles[0]
-  const circlePath =
-    circle &&
-    toPath({
-      page: 'circleDetail',
-      circle,
-    })
+  // FEATURE IS SUNSETTING: circle entry in side drawer me menu is hidden
+  // const circle = viewer.ownCircles && viewer.ownCircles[0]
+  // const circlePath =
+  //   circle &&
+  //   toPath({
+  //     page: 'circleDetail',
+  //     circle,
+  //   })
 
   return (
     <Menu>
       <Menu.Item
         {...menuItemProps}
         text={<FormattedMessage defaultMessage="Profile" id="itPgxd" />}
-        icon={<IconProfile24 size="md" />}
+        icon={<Icon icon={IconProfile} size={24} />}
         {...viewerPath}
         is="link"
       />
@@ -57,7 +63,7 @@ const Top: React.FC = () => {
       <Menu.Item
         {...menuItemProps}
         text={<FormattedMessage defaultMessage="History" id="djJp6c" />}
-        icon={<IconHistory24 size="md" />}
+        icon={<Icon icon={IconHistory} size={24} />}
         href={PATHS.ME_HISTORY}
         is="link"
       />
@@ -65,33 +71,34 @@ const Top: React.FC = () => {
       <Menu.Item
         {...menuItemProps}
         text={<FormattedMessage defaultMessage="Bookmarks" id="nGBrvw" />}
-        icon={<IconBookmark24 size="md" />}
-        href={PATHS.ME_BOOKMARKS}
+        icon={<Icon icon={IconSave} size={24} />}
+        href={PATHS.ME_BOOKMARKS_ARTICLES}
         is="link"
       />
 
       <Menu.Item
         {...menuItemProps}
-        text={<FormattedMessage defaultMessage="Drafts" id="2atspc" />}
-        icon={<IconDraft24 size="md" />}
+        text={<FormattedMessage defaultMessage="My Works" id="ai7kS4" />}
+        icon={<Icon icon={IconDraft} size={24} />}
         href={PATHS.ME_DRAFTS}
         is="link"
       />
 
-      {circlePath && (
+      {/* FEATURE IS SUNSETTING: circle entry in side drawer me menu is hidden */}
+      {/* {circlePath && (
         <Menu.Item
           {...menuItemProps}
           text={<FormattedMessage defaultMessage="Circle" id="vH8sCb" />}
-          icon={<IconCircle24 size="md" />}
+          icon={<Icon icon={IconCircle} size={24} />}
           href={circlePath.href}
           is="link"
         />
-      )}
+      )} */}
 
       <Menu.Item
         {...menuItemProps}
         text={<FormattedMessage defaultMessage="Wallet" id="3yk8fB" />}
-        icon={<IconWallet24 size="md" />}
+        icon={<Icon icon={IconWallet} size={24} />}
         href={PATHS.ME_WALLET}
         is="link"
       />
@@ -99,8 +106,16 @@ const Top: React.FC = () => {
       <Menu.Item
         {...menuItemProps}
         text={<FormattedMessage defaultMessage="Stats" id="U86B6w" />}
-        icon={<IconAnalytics24 size="md" />}
+        icon={<Icon icon={IconData} size={24} />}
         href={PATHS.ME_ANALYTICS}
+        is="link"
+      />
+
+      <Menu.Item
+        {...menuItemProps}
+        text={<FormattedMessage defaultMessage="Fediverse" id="R6sMIX" />}
+        icon={<Icon icon={IconWorld} size={24} />}
+        href={PATHS.ME_FEDIVERSE}
         is="link"
       />
     </Menu>
@@ -108,23 +123,39 @@ const Top: React.FC = () => {
 }
 
 const Bottom = () => {
-  const [logout] = useMutation<UserLogoutMutation>(USER_LOGOUT, undefined, {
-    showToast: false,
-  })
+  const router = useRouter()
+  const { address } = useAccount()
+  const { disconnect } = useDisconnect()
+
+  const [logout, { client }] = useMutation<UserLogoutMutation>(
+    USER_LOGOUT,
+    {
+      onCompleted: () => {
+        // If the user is on a protected route, redirect to the homepage
+        const protectedRoute = PROTECTED_ROUTES.find(
+          (route) => route.pathname === router.pathname
+        )
+        if (protectedRoute) {
+          router.push('/')
+        }
+
+        client?.resetStore()
+
+        baseToast.dismiss()
+      },
+    },
+    { showToast: false }
+  )
   const onClickLogout = async () => {
     try {
       await logout()
 
       removeCookies([COOKIE_TOKEN_NAME, COOKIE_USER_GROUP])
 
-      // toast.success({
-      //   message: <FormattedMessage defaultMessage="Logged out successfully" />,
-      // })
-
-      // await clearPersistCache()
-
-      redirectToTarget()
-    } catch (e) {
+      if (address) {
+        disconnect()
+      }
+    } catch {
       toast.error({
         message: (
           <FormattedMessage
@@ -141,7 +172,7 @@ const Bottom = () => {
       <Menu.Item
         {...menuItemProps}
         text={<FormattedMessage defaultMessage="Settings" id="D3idYv" />}
-        icon={<IconSettings24 size="md" />}
+        icon={<Icon icon={IconSettings} size={24} />}
         href={PATHS.ME_SETTINGS}
         is="link"
       />
@@ -149,7 +180,7 @@ const Bottom = () => {
       <Menu.Item
         {...menuItemProps}
         text={<FormattedMessage defaultMessage="Log Out" id="H0JBH6" />}
-        icon={<IconLogout24 size="md" />}
+        icon={<Icon icon={IconLogout} size={24} />}
         onClick={onClickLogout}
       />
     </Menu>

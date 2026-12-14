@@ -6,4 +6,9 @@ export const KEYVALUE = {
   arrowUp: 'arrowup',
   arrowDown: 'arrowdown',
   space: 'space',
+  pageDown: 'pagedown',
+  pageUp: 'pageup',
+  slash: '/',
+  keyC: 'keyc',
+  keyD: 'keyd',
 }

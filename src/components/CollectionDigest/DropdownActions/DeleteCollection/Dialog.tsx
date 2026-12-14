@@ -2,6 +2,7 @@ import gql from 'graphql-tag'
 import { useContext, useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 
+import { TEST_ID } from '~/common/enums'
 import { toPath } from '~/common/utils'
 import {
   Dialog,
@@ -11,7 +12,6 @@ import {
   useRoute,
   ViewerContext,
 } from '~/components'
-import { updateUserArticles, updateUserCollections } from '~/components/GQL'
 import {
   DeleteCollectionCollectionFragment,
   DeleteCollectionMutation,
@@ -50,50 +50,40 @@ const DeleteCollectionDialog = ({
   children,
 }: DeleteCollectionDialogProps) => {
   const viewer = useContext(ViewerContext)
-  const { show, openDialog, closeDialog: cd } = useDialogSwitch(true)
+  const {
+    show,
+    openDialog,
+    closeDialog: baseCloseDialog,
+  } = useDialogSwitch(true)
   const { isInPath, router } = useRoute()
   const isInUserCollectionDetail = isInPath('USER_COLLECTION_DETAIL')
   const [step, setStep] = useState<Step>('delete')
   const isInDelete = step === 'delete'
   const isInConfirmDelete = step === 'confirmDelete'
   const closeDialog = () => {
-    cd()
+    baseCloseDialog()
     setTimeout(() => {
       setStep('delete')
     }, 1000)
   }
-  const { USER_PROFILE_PUBLIC } = require('~/views/User/UserProfile/gql')
   const [deleteCollection, { loading, client }] =
     useMutation<DeleteCollectionMutation>(DELETE_COLLECTION, {
       variables: { id: collection.id },
       update: (cache) => {
-        updateUserArticles({
-          cache,
-          targetId: collection.id,
-          userName: collection.author.userName!,
-          type: 'unpin',
+        cache.evict({
+          id: cache.identify(viewer),
+          fieldName: 'collections',
         })
-        updateUserCollections({
-          cache,
-          collectionIds: [collection.id],
-          userName: collection.author.userName!,
-          type: 'delete',
+        cache.evict({
+          id: cache.identify(viewer),
+          fieldName: 'pinnedWorks',
         })
-
-        // FIXME: Why not update user profile tab collection count?
-        // const result = updateUserProfile({
-        //   cache,
-        //   userName: collection.author.userName!,
-        //   type: 'decreaseCollection',
-        // })
+        cache.gc()
         onEmptyCollection()
       },
-      refetchQueries: [
-        {
-          query: USER_PROFILE_PUBLIC,
-          variables: { userName: collection.author.userName },
-        },
-      ],
+      onQueryUpdated(observableQuery) {
+        return observableQuery.refetch()
+      },
     })
 
   const onEmptyCollection = async () => {
@@ -114,7 +104,7 @@ const DeleteCollectionDialog = ({
   const onDelete = async () => {
     await deleteCollection()
 
-    toast.success({
+    toast.info({
       message: (
         <FormattedMessage
           defaultMessage="Collection is deleted"
@@ -137,41 +127,47 @@ const DeleteCollectionDialog = ({
     <>
       {children({ openDialog })}
 
-      <Dialog isOpen={show} onDismiss={closeDialog}>
+      <Dialog
+        isOpen={show}
+        onDismiss={closeDialog}
+        testId={TEST_ID.DIALOG_DELETE_COLLECTION}
+      >
         <Dialog.Header
           title={
             <FormattedMessage defaultMessage="Delete collection" id="m4GG4b" />
           }
         />
 
-        <Dialog.Message>
-          {isInDelete && (
-            <p>
-              <FormattedMessage
-                defaultMessage="Are you sure you want to delete this collection ‘{collection}’?"
-                id="T9oZC8"
-                values={{
-                  collection: (
-                    <span className="u-highlight">{collection.title}</span>
-                  ),
-                }}
-              />
-              <br />
-              <FormattedMessage
-                defaultMessage="(Articles in this collection will not be deleted)"
-                id="a/xacb"
-              />
-            </p>
-          )}
-          {isInConfirmDelete && (
-            <p>
-              <FormattedMessage
-                defaultMessage="This action cannot be undone. Are you sure you want to delete this collection?"
-                id="Xi40U9"
-              />
-            </p>
-          )}
-        </Dialog.Message>
+        <Dialog.Content>
+          <Dialog.Content.Message>
+            {isInDelete && (
+              <p>
+                <FormattedMessage
+                  defaultMessage="Are you sure you want to delete this collection ‘{collection}’?"
+                  id="T9oZC8"
+                  values={{
+                    collection: (
+                      <span className="u-highlight">{collection.title}</span>
+                    ),
+                  }}
+                />
+                <br />
+                <FormattedMessage
+                  defaultMessage="(Articles in this collection will not be deleted)"
+                  id="a/xacb"
+                />
+              </p>
+            )}
+            {isInConfirmDelete && (
+              <p>
+                <FormattedMessage
+                  defaultMessage="This action cannot be undone. Are you sure you want to delete this collection?"
+                  id="Xi40U9"
+                />
+              </p>
+            )}
+          </Dialog.Content.Message>
+        </Dialog.Content>
 
         {isInDelete && (
           <Dialog.Footer

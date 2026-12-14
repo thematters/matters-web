@@ -1,11 +1,13 @@
 .container {
   @mixin inline-flex-center-all;
 
-  font-size: var(--font-size-sm);
+  font-size: var(--text14);
   line-height: 1;
-  color: var(--color-grey-darker);
+  color: var(--color-grey);
+}
 
-  & b {
-    color: var(--color-black);
-  }
+.dot {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 var(--sp4);
 }

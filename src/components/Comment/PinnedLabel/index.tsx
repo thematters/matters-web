@@ -1,9 +1,10 @@
 import gql from 'graphql-tag'
+import { FormattedMessage } from 'react-intl'
 
-import { IconPin24, TextIcon, Translate } from '~/components'
+import IconPin from '@/public/static/icons/24px/pin.svg'
+import { TEST_ID } from '~/common/enums'
+import { Icon, TextIcon } from '~/components'
 import { PinnedLabelCommentFragment } from '~/gql/graphql'
-
-import styles from './styles.module.css'
 
 const fragments = {
   comment: gql`
@@ -14,7 +15,7 @@ const fragments = {
         ... on Article {
           id
         }
-        ... on Circle {
+        ... on Moment {
           id
         }
       }
@@ -27,20 +28,15 @@ const PinnedLabel = ({ comment }: { comment: PinnedLabelCommentFragment }) => {
     return null
   }
 
-  const circle = comment.node.__typename === 'Circle' ? comment.node : undefined
-
-  if (circle) {
-    return (
-      <TextIcon icon={<IconPin24 />} size="sm" color="grey" weight="md">
-        <Translate id="pinned" />
-      </TextIcon>
-    )
-  }
-
   return (
-    <span className={styles.label}>
-      <Translate zh_hant="作者精選" zh_hans="作者精选" en="Featured" />
-    </span>
+    <TextIcon
+      icon={<Icon icon={IconPin} data-test-id={TEST_ID.COMMENT_PINNED_LABEL} />}
+      color="grey"
+      size={12}
+      spacing={4}
+    >
+      <FormattedMessage defaultMessage="Pinned" id="fWZYP5" />
+    </TextIcon>
   )
 }
 

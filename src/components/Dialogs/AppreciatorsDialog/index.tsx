@@ -1,10 +1,11 @@
 import gql from 'graphql-tag'
 import dynamic from 'next/dynamic'
 
-import { Dialog, Spinner, useDialogSwitch } from '~/components'
+import { TEST_ID } from '~/common/enums'
+import { Dialog, SpinnerBlock, useDialogSwitch } from '~/components'
 import { AppreciatorsDialogArticleFragment } from '~/gql/graphql'
 
-interface AppreciatorsDialogProps {
+export interface AppreciatorsDialogProps {
   article: AppreciatorsDialogArticleFragment
   children: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
 }
@@ -20,7 +21,9 @@ const fragments = {
   `,
 }
 
-const DynamicContent = dynamic(() => import('./Content'), { loading: Spinner })
+const DynamicContent = dynamic(() => import('./Content'), {
+  loading: () => <SpinnerBlock />,
+})
 
 const BaseAppreciatorsDialog = ({
   article,
@@ -32,7 +35,11 @@ const BaseAppreciatorsDialog = ({
     <>
       {children({ openDialog })}
 
-      <Dialog isOpen={show} onDismiss={closeDialog}>
+      <Dialog
+        isOpen={show}
+        onDismiss={closeDialog}
+        testId={TEST_ID.DIALOG_APPRECIATORS}
+      >
         <DynamicContent id={article.id} closeDialog={closeDialog} />
       </Dialog>
     </>

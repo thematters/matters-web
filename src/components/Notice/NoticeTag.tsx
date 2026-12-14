@@ -1,8 +1,8 @@
 import gql from 'graphql-tag'
+import Link from 'next/link'
 
 import { toPath } from '~/common/utils'
-import { LinkWrapper } from '~/components'
-import { Tag } from '~/components/Tag'
+import { ListTag } from '~/components/Tag'
 import { NoticeTagFragment } from '~/gql/graphql'
 
 import styles from './styles.module.css'
@@ -20,11 +20,11 @@ const NoticeTag = ({ tag }: { tag: NoticeTagFragment | null }) => {
   })
 
   return (
-    <LinkWrapper {...path}>
+    <Link {...path}>
       <span className={styles.tagContent}>
         <span>#{tagName}</span>
       </span>
-    </LinkWrapper>
+    </Link>
   )
 }
 
@@ -34,7 +34,7 @@ NoticeTag.fragments = {
       id
       ...DigestTag
     }
-    ${Tag.fragments.tag}
+    ${ListTag.fragments.tag}
   `,
 }
 

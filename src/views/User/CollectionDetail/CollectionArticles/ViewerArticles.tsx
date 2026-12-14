@@ -3,19 +3,22 @@ import { useEffect, useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 import { arrayMove, List as DnDList } from 'react-movable'
 
+import IconDrag from '@/public/static/icons/24px/drag.svg'
+import IconPlus from '@/public/static/icons/24px/plus.svg'
+import IconDot from '@/public/static/icons/dot.svg'
+import { MAX_COLLECTION_ARTICLES_COUNT } from '~/common/enums'
 import { analytics } from '~/common/utils'
 import {
   AddArticlesCollectionDialog,
   ArticleDigestFeed,
   DateTime,
-  IconAdd20,
-  IconHandle24,
+  Icon,
   TextIcon,
   Tooltip,
   useMutation,
 } from '~/components'
 import DropdownActions from '~/components/CollectionDigest/DropdownActions'
-import EndOfResults from '~/components/Interaction/InfiniteScroll/EndOfResults'
+import EndOfResults from '~/components/Interaction/EndOfResults'
 import {
   ArticleState,
   CollectionArticlesCollectionFragment,
@@ -37,15 +40,6 @@ const REORDER_COLLECTION_ARTICLES = gql`
       }
     ) {
       id
-      articles(input: { first: 100 }) {
-        edges {
-          cursor
-          node {
-            id
-            title
-          }
-        }
-      }
     }
   }
 `
@@ -55,80 +49,96 @@ interface ViewerArticlesProps {
 }
 
 const ViewerArticles = ({ collection }: ViewerArticlesProps) => {
-  const [update] = useMutation<ReorderCollectionArticlesMutation>(
+  const [reorder] = useMutation<ReorderCollectionArticlesMutation>(
     REORDER_COLLECTION_ARTICLES
   )
-
-  const [hasReset, setHasReset] = useState(false)
 
   const { id, articleList: articles, updatedAt } = collection
 
   // filter out inactive articles for local updating
   // at ArchiveArticle/Dialog.tsx
-  let articleEdges = articles.edges?.filter(
+  const articleEdges = articles.edges?.filter(
     ({ node }) => node.articleState === ArticleState.Active
   )
   const [items, setItems] = useState(articleEdges)
 
   useEffect(() => {
-    if (hasReset) {
-      setItems(articleEdges)
-    }
-  }, [articles.edges])
+    setItems(articleEdges)
+  }, [articles.edges?.map(({ node }) => node.id).join(',')])
 
   return (
     <>
       <section className={styles.midMenu}>
-        <section className={styles.updatedDate}>
-          <FormattedMessage
-            defaultMessage="Updated {date}"
-            id="h+punE"
-            description="src/views/User/CollectionDetail/Content.tsx"
-            values={{
-              date: <DateTime date={updatedAt} color="grey" size="sm" />,
-            }}
-          />
-        </section>
+        <div className={styles.updatedDate}>
+          <section>
+            <FormattedMessage
+              defaultMessage="{articleCount} articles"
+              id="RnKPVm"
+              values={{
+                articleCount: articles.totalCount,
+              }}
+            />
+          </section>
+          <TextIcon
+            icon={<Icon icon={IconDot} color="grey" size={14} />}
+            placement="right"
+            spacing={4}
+          >
+            <section>
+              <FormattedMessage
+                defaultMessage="Updated {date}"
+                id="h+punE"
+                description="src/views/User/CollectionDetail/Content.tsx"
+                values={{
+                  date: <DateTime date={updatedAt} color="grey" size="sm" />,
+                }}
+              />
+            </section>
+          </TextIcon>
+        </div>
 
         <section>
           <DropdownActions collection={collection} />
         </section>
       </section>
-      {collection.articles.totalCount >= 100 && (
+
+      {articles.totalCount >= MAX_COLLECTION_ARTICLES_COUNT && (
         <Tooltip
           content={
             <FormattedMessage
-              defaultMessage="Collections allow up to 100 articles currently"
-              id="yJsERg"
+              defaultMessage="Collections allow up to {count} articles currently"
+              id="LETb4b"
               description="src/views/User/CollectionDetail/CollectionArticles/ViewerArticles.tsx"
+              values={{
+                count: MAX_COLLECTION_ARTICLES_COUNT,
+              }}
             />
           }
           placement="top"
         >
           <section className={styles.disableAddArticles}>
-            <TextIcon icon={<IconAdd20 size="mdS" />}>
+            <TextIcon icon={<Icon icon={IconPlus} size={20} />}>
               <FormattedMessage defaultMessage="Add Articles" id="k97/u7" />
             </TextIcon>
           </section>
         </Tooltip>
       )}
-      {collection.articles.totalCount < 100 && (
-        <AddArticlesCollectionDialog
-          collection={collection}
-          onUpdate={() => setHasReset(true)}
-        >
+
+      {articles.totalCount < MAX_COLLECTION_ARTICLES_COUNT && (
+        <AddArticlesCollectionDialog collection={collection}>
           {({ openDialog: openAddArticlesCollection }) => (
             <section
               className={styles.addArticles}
               onClick={openAddArticlesCollection}
             >
-              <TextIcon icon={<IconAdd20 size="mdS" />}>
+              <TextIcon icon={<Icon icon={IconPlus} size={20} />}>
                 <FormattedMessage defaultMessage="Add Articles" id="k97/u7" />
               </TextIcon>
             </section>
           )}
         </AddArticlesCollectionDialog>
       )}
+
       <section className={styles.feed}>
         {items && items.length === 1 && (
           <section className={styles.digestFeed}>
@@ -140,7 +150,6 @@ const ViewerArticles = ({ collection }: ViewerArticlesProps) => {
               hasRemoveCollection={true}
               collectionId={id}
               collectionArticleCount={articles.totalCount}
-              onRemoveCollection={() => setHasReset(true)}
               onClick={() =>
                 analytics.trackEvent('click_feed', {
                   type: 'collection_article',
@@ -152,6 +161,7 @@ const ViewerArticles = ({ collection }: ViewerArticlesProps) => {
             />
           </section>
         )}
+
         {items && items.length > 1 && (
           <DnDList
             values={items}
@@ -159,9 +169,8 @@ const ViewerArticles = ({ collection }: ViewerArticlesProps) => {
             onChange={async ({ oldIndex, newIndex }) => {
               const collectionId = collection.id
               const articleId = items[oldIndex].node.id
-              setHasReset(false)
               setItems(arrayMove(items, oldIndex, newIndex))
-              await update({
+              await reorder({
                 variables: {
                   collectionId,
                   articleId,
@@ -180,7 +189,7 @@ const ViewerArticles = ({ collection }: ViewerArticlesProps) => {
               >
                 <section className={styles.dragContainer}>
                   <button data-movable-handle className={styles.handle}>
-                    <IconHandle24 size="md" color="greyDark" />
+                    <Icon icon={IconDrag} size={24} color="greyDark" />
                   </button>
                   <section className={styles.digestFeed}>
                     <ArticleDigestFeed
@@ -193,9 +202,6 @@ const ViewerArticles = ({ collection }: ViewerArticlesProps) => {
                       hasSetBottomCollection={true}
                       collectionId={id}
                       collectionArticleCount={articles.totalCount}
-                      onSetTopCollection={() => setHasReset(true)}
-                      onSetBottomCollection={() => setHasReset(true)}
-                      onRemoveCollection={() => setHasReset(true)}
                       onClick={() =>
                         analytics.trackEvent('click_feed', {
                           type: 'collection_article',
@@ -209,8 +215,9 @@ const ViewerArticles = ({ collection }: ViewerArticlesProps) => {
                 </section>
               </section>
             )}
-          ></DnDList>
+          />
         )}
+
         {items && items.length > 0 && <EndOfResults message={true} />}
       </section>
     </>

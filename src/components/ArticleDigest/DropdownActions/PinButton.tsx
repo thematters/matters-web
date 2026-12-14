@@ -1,9 +1,10 @@
 import gql from 'graphql-tag'
 import { FormattedMessage } from 'react-intl'
 
+import IconPin from '@/public/static/icons/24px/pin.svg'
+import IconUnpin from '@/public/static/icons/24px/unpin.svg'
 import { ERROR_CODES } from '~/common/enums'
-import { IconPin20, IconUnPin20, Menu, toast, useMutation } from '~/components'
-import { updateUserArticles } from '~/components/GQL'
+import { Icon, Menu, toast, useMutation } from '~/components'
 import { PinButtonArticleFragment, TogglePinMutation } from '~/gql/graphql'
 
 type PinButtonProps = { article: PinButtonArticleFragment }
@@ -43,15 +44,30 @@ const PinButton = ({ article }: PinButtonProps) => {
       //   },
       // },
       update: (cache) => {
-        updateUserArticles({
-          cache,
-          targetId: article.id,
-          userName: article.author.userName!,
-          type: article.pinned ? 'unpin' : 'pin',
+        cache.modify({
+          id: cache.identify({ __typename: 'User', id: article.author.id }),
+          fields: {
+            pinnedWorks(existingPinnedWorks, { readField }) {
+              if (article.pinned) {
+                // Unpin: remove from pinnedWorks
+                return existingPinnedWorks.filter(
+                  (work: PinButtonArticleFragment) =>
+                    readField('id', work) !== article.id
+                )
+              } else {
+                // Pin: add to pinnedWorks
+                const articleRef = cache.writeFragment({
+                  data: article,
+                  fragment: fragments.article,
+                })
+                return [...existingPinnedWorks, articleRef]
+              }
+            },
+          },
         })
       },
       onCompleted: () => {
-        toast.success({
+        toast.info({
           message: article.pinned ? (
             <FormattedMessage
               defaultMessage="Unpinned from profile"
@@ -64,7 +80,7 @@ const PinButton = ({ article }: PinButtonProps) => {
       },
     },
     {
-      toastType: 'success',
+      toastType: 'info',
       customErrors: {
         [ERROR_CODES.ACTION_LIMIT_EXCEEDED]: (
           <FormattedMessage
@@ -94,7 +110,11 @@ const PinButton = ({ article }: PinButtonProps) => {
         )
       }
       icon={
-        article.pinned ? <IconUnPin20 size="mdS" /> : <IconPin20 size="mdS" />
+        article.pinned ? (
+          <Icon icon={IconUnpin} size={20} />
+        ) : (
+          <Icon icon={IconPin} size={20} />
+        )
       }
       onClick={togglePin}
     />

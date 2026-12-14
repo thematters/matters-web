@@ -1,8 +1,9 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
 import { useEffect } from 'react'
+import { FormattedMessage } from 'react-intl'
 
-import { Dialog, Spinner, Translate } from '~/components'
+import { Dialog, SpinnerBlock } from '~/components'
 import { ViewerLikerIdQuery } from '~/gql/graphql'
 
 interface Props {
@@ -57,47 +58,49 @@ const Binding: React.FC<Props> = ({ prevStep, nextStep, windowRef }) => {
 
   return (
     <>
-      <Dialog.Header title="setupLikeCoin" />
+      <Dialog.Header
+        title={<FormattedMessage defaultMessage="Liker ID" id="iEJeQH" />}
+      />
 
-      <Dialog.Message
-        align="center"
-        smUpAlign="center"
-        type={error ? 'error' : undefined}
-      >
-        {error ? (
-          <h3>
-            <Translate
-              zh_hant="哎呀，設置失敗了。"
-              zh_hans="哎呀，设置失败了。"
-              en="Oops! Setup failed."
-            />
-          </h3>
-        ) : (
-          <>
-            <Spinner />
-
-            <p>
-              <Translate
-                zh_hant="請在新頁面完成綁定，不要關閉本窗口"
-                zh_hans="请在新页面完成绑定，不要关闭本窗口"
-                en="Processing... Don't leave the page."
+      <Dialog.Content>
+        <Dialog.Content.Message
+          align="center"
+          smUpAlign="center"
+          type={error ? 'error' : undefined}
+        >
+          {error ? (
+            <h3>
+              <FormattedMessage
+                defaultMessage="Oops! Setup failed."
+                id="7Y9hwb"
               />
-            </p>
-          </>
-        )}
-      </Dialog.Message>
+            </h3>
+          ) : (
+            <>
+              <SpinnerBlock />
+
+              <p>
+                <FormattedMessage
+                  defaultMessage="Processing... Don't leave the page."
+                  id="mThL4h"
+                />
+              </p>
+            </>
+          )}
+        </Dialog.Content.Message>
+      </Dialog.Content>
 
       <Dialog.Footer
         btns={
           <Dialog.RoundedButton
-            text={<Translate id="retry" />}
+            text={<FormattedMessage defaultMessage="Retry" id="62nsdy" />}
             disabled={!error}
             onClick={prevStep}
           />
         }
         smUpBtns={
           <Dialog.TextButton
-            text={<Translate id="retry" />}
+            text={<FormattedMessage defaultMessage="Retry" id="62nsdy" />}
             disabled={!error}
             onClick={prevStep}
           />

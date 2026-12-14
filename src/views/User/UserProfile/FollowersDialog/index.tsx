@@ -1,7 +1,7 @@
 import dynamic from 'next/dynamic'
 import { FormattedMessage } from 'react-intl'
 
-import { Dialog, Spinner, Translate, useDialogSwitch } from '~/components'
+import { Dialog, SpinnerBlock, Translate, useDialogSwitch } from '~/components'
 import { UserProfileUserPublicQuery } from '~/gql/graphql'
 
 interface FollowersDialogProps {
@@ -9,7 +9,9 @@ interface FollowersDialogProps {
   children: ({ openDialog }: { openDialog: () => void }) => React.ReactNode
 }
 
-const DynamicContent = dynamic(() => import('./Content'), { loading: Spinner })
+const DynamicContent = dynamic(() => import('./Content'), {
+  loading: () => <SpinnerBlock />,
+})
 
 const BaseFollowersDialog = ({ user, children }: FollowersDialogProps) => {
   const { show, openDialog, closeDialog } = useDialogSwitch(true)
@@ -23,7 +25,7 @@ const BaseFollowersDialog = ({ user, children }: FollowersDialogProps) => {
           title={
             <Translate
               zh_hant={`${user.displayName} 的追蹤者`}
-              zh_hans={`${user.displayName} 的追踪者`}
+              zh_hans={`${user.displayName} 的关注者`}
               en={`Followers of ${user.displayName}`}
             />
           }

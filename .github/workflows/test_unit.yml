@@ -1,0 +1,43 @@
+name: Test Unit
+
+on: push
+
+jobs:
+  unit:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@master
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Cache NPM dependencies
+        uses: actions/cache@v4
+        id: node_modules_cache
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-v22-npm-v4-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Dependencies
+        if: steps.node_modules_cache.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Generate Types (Develop)
+        if: github.base_ref != 'master' && github.base_ref != 'main'
+        run: npm run gen:type:ci
+
+      - name: Generate Types (production)
+        if: github.base_ref == 'master' || github.base_ref == 'main'
+        run: npm run gen:type:prod
+
+      - name: Compile i18n
+        run: |
+          npm run i18n
+
+      - name: Run unit tests
+        run: cp .env.dev .env.local && npm run test:unit

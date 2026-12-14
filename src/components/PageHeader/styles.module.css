@@ -1,6 +1,4 @@
 .header {
-  padding-bottom: var(--spacing-x-tight);
-
   &.hasBorder {
     @mixin border-bottom-grey;
   }
@@ -10,4 +8,16 @@
   @mixin flex-center-space-between;
 
   flex-wrap: wrap;
+}
+
+.spacingBottom8 {
+  padding-bottom: var(--sp8);
+}
+
+.spacingBottom12 {
+  padding-bottom: var(--sp12);
+}
+
+.spacingBottom16 {
+  padding-bottom: var(--sp16);
 }

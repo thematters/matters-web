@@ -7,29 +7,47 @@ type TabProps = {
   href?: string
   selected?: boolean
   count?: number
+  textSize?: 14 | 16
   onClick?: () => void
+  disabled?: boolean
 }
 
 const Tab: React.FC<React.PropsWithChildren<TabProps>> = ({
   href,
   selected,
   count,
+  textSize = 14,
   children,
   onClick,
+  disabled = false,
 }) => {
   const classes = classNames({
     [styles.item]: true,
-    [styles.selected]: selected,
+    [styles.selected]: !disabled && selected,
+    [styles.disabled]: disabled,
+    [styles[`textSize${textSize}`]]: !!textSize,
   })
+
+  if (disabled) {
+    return (
+      <li role="tab" aria-selected={selected} className={classes}>
+        {children}
+        {count && <span className={styles.count}>&nbsp;{count}</span>}
+      </li>
+    )
+  }
 
   if (href) {
     return (
-      <li role="tab" aria-selected={selected} className={classes}>
-        <Link href={href || ''} legacyBehavior>
-          <a>
-            {children}
-            {count && <span className={styles.count}>&nbsp;{count}</span>}
-          </a>
+      <li
+        role="tab"
+        aria-selected={selected}
+        className={classes}
+        onClick={onClick}
+      >
+        <Link href={href || ''}>
+          {children}
+          {count && <span className={styles.count}>&nbsp;{count}</span>}
         </Link>
       </li>
     )

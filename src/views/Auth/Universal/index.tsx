@@ -1,47 +1,24 @@
 import classNames from 'classnames'
-import dynamic from 'next/dynamic'
 import { useContext, useEffect, useState } from 'react'
+import { useIntl } from 'react-intl'
 
+import IMAGE_INTRO from '@/public/static/images/intro.jpg'
 import { PATHS } from '~/common/enums'
-import { WalletType } from '~/common/utils'
+import { analytics, redirectToTarget, WalletType } from '~/common/utils'
 import {
   AuthFeedType,
+  EmailLoginForm,
+  EmailSignUpForm,
   Head,
-  LanguageSwitch,
-  ReCaptchaProvider,
-  Spinner,
+  SelectAuthMethodForm,
   useRoute,
   useStep,
   VerificationLinkSent,
   ViewerContext,
+  WalletAuthForm,
 } from '~/components'
 
 import styles from './styles.module.css'
-
-const DynamicSelectAuthMethodForm = dynamic<any>(
-  () =>
-    import('~/components/Forms/SelectAuthMethodForm').then(
-      (mod) => mod.SelectAuthMethodForm
-    ),
-  { ssr: true }
-)
-
-const DynamicEmailLoginForm = dynamic<any>(
-  () =>
-    import('~/components/Forms/EmailLoginForm').then(
-      (mod) => mod.EmailLoginForm
-    ),
-  { ssr: false, loading: Spinner }
-)
-const DynamicEmailSignUpFormInit = dynamic(
-  () => import('~/components/Forms/EmailSignUpForm/Init'),
-  { ssr: false, loading: Spinner }
-)
-
-const DynamicWalletAuthFormConnect = dynamic(
-  () => import('~/components/Forms/WalletAuthForm/Connect'),
-  { ssr: false, loading: Spinner }
-)
 
 type Step =
   | 'select-login-method'
@@ -54,9 +31,20 @@ type Step =
 
 const UniversalAuth = () => {
   const viewer = useContext(ViewerContext)
+  const intl = useIntl()
   const { router, isInPath } = useRoute()
 
   const isInSignup = isInPath('SIGNUP')
+  const authTitle = isInSignup
+    ? intl.formatMessage({
+        defaultMessage: 'Sign Up',
+        id: '39AHJm',
+      })
+    : intl.formatMessage({
+        defaultMessage: 'Sign In',
+        id: '3Tg548',
+        description: 'src/components/Forms/SelectAuthMethodForm/AuthTabs.tsx',
+      })
 
   const { currStep, forward } = useStep<Step>(
     isInSignup ? 'email-sign-up-init' : 'select-login-method'
@@ -76,21 +64,40 @@ const UniversalAuth = () => {
   useEffect(() => {
     if (!viewer.id) return
 
-    router.push(PATHS.HOME)
+    redirectToTarget({ fallback: 'homepage' })
   }, [viewer.id])
 
   useEffect(() => {
     setFirstRender(false)
   }, [])
 
+  useEffect(() => {
+    const track = (url: string) => {
+      const as = window?.history?.state?.as
+      if (url === as || url === PATHS.HOME) {
+        analytics.trackEvent('authenticate', {
+          step:
+            currStep === 'email-verification-sent'
+              ? 'leaveVerificationSent'
+              : 'leave',
+        })
+      }
+    }
+    router.events.on('routeChangeStart', track)
+    return () => {
+      router.events.off('routeChangeStart', track)
+    }
+  }, [currStep])
+
   return (
     <>
-      <Head />
+      <Head image={IMAGE_INTRO.src} title={authTitle} noindex />
+
       <section className={styles.wrapper}>
         <section className={containerClasses}>
           {currStep === 'select-login-method' && (
             <>
-              <DynamicSelectAuthMethodForm
+              <SelectAuthMethodForm
                 purpose="page"
                 gotoWalletConnect={(type: WalletType) => {
                   setWalletType(type)
@@ -102,31 +109,26 @@ const UniversalAuth = () => {
                 setAuthFeedType={setAuthFeedType}
                 checkWallet={firstRender}
               />
-              <section className={styles.footer}>
-                <LanguageSwitch />
-              </section>
             </>
           )}
 
           {/* Wallet */}
           {currStep === 'wallet-connect' && (
-            <ReCaptchaProvider>
-              <DynamicWalletAuthFormConnect
-                type="login"
-                purpose="page"
-                walletType={walletType}
-                back={() => forward('select-login-method')}
-                gotoSignInTab={() => {
-                  setAuthFeedType('normal')
-                  forward('select-login-method')
-                }}
-              />
-            </ReCaptchaProvider>
+            <WalletAuthForm.Connect
+              type="login"
+              purpose="page"
+              walletType={walletType}
+              back={() => forward('select-login-method')}
+              gotoSignInTab={() => {
+                setAuthFeedType('normal')
+                forward('select-login-method')
+              }}
+            />
           )}
 
           {/* Email */}
           {currStep === 'email-login' && (
-            <DynamicEmailLoginForm
+            <EmailLoginForm
               purpose="page"
               gotoEmailSignup={() => forward('email-sign-up-init')}
               gotoWalletConnect={(type: WalletType) => {
@@ -140,22 +142,20 @@ const UniversalAuth = () => {
           )}
 
           {currStep === 'email-sign-up-init' && (
-            <ReCaptchaProvider>
-              <DynamicEmailSignUpFormInit
-                purpose="page"
-                submitCallback={(email: string) => {
-                  setEmail(email)
-                  forward('email-verification-sent')
-                }}
-                gotoWalletConnect={(type) => {
-                  setWalletType(type)
-                  forward('wallet-connect')
-                }}
-                authFeedType={authFeedType}
-                setAuthFeedType={setAuthFeedType}
-                back={() => forward('select-login-method')}
-              />
-            </ReCaptchaProvider>
+            <EmailSignUpForm.Init
+              purpose="page"
+              submitCallback={(email: string) => {
+                setEmail(email)
+                forward('email-verification-sent')
+              }}
+              gotoWalletConnect={(type) => {
+                setWalletType(type)
+                forward('wallet-connect')
+              }}
+              authFeedType={authFeedType}
+              setAuthFeedType={setAuthFeedType}
+              back={() => forward('select-login-method')}
+            />
           )}
           {currStep === 'email-verification-sent' && (
             <VerificationLinkSent

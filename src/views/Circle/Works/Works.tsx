@@ -9,7 +9,7 @@ import {
   Layout,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   Throw404,
   useEventListener,
   usePublicQuery,
@@ -107,7 +107,7 @@ const CircleDetailWorks = () => {
     return (
       <>
         <CircleDetailTabs />
-        <Spinner />
+        <SpinnerBlock />
       </>
     )
   }
@@ -150,8 +150,8 @@ const CircleDetailWorks = () => {
           eof
         >
           <List>
-            {(edges || []).map(({ node, cursor }, i) => (
-              <List.Item key={cursor}>
+            {(edges || []).map(({ node }, i) => (
+              <List.Item key={node.id}>
                 <ArticleDigestFeed
                   article={node}
                   hasCircle={false}

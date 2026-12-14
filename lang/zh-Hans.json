@@ -52,6 +52,10 @@
   "+So1dD": {
     "defaultMessage": "取消成功"
   },
+  "+VOH8b": {
+    "defaultMessage": "在 Matters 上搜索与“{q}”相符的文章、用户与标签",
+    "description": "src/views/Search/index.tsx"
+  },
   "+a+2ug": {
     "defaultMessage": "成员"
   },
@@ -207,6 +211,10 @@
   "0iyH+q": {
     "defaultMessage": "最近 7 日",
     "description": "src/views/Me/Analytics/SelectPeriod/index.tsx"
+  },
+  "0j9k1n": {
+    "defaultMessage": "找不到页面",
+    "description": "src/pages/404.tsx"
   },
   "0jvbdb": {
     "defaultMessage": "服务器错误，请稍候重试",
@@ -410,7 +418,7 @@
     "defaultMessage": "贴上 JSFiddle 或 CodePen 链接后，Enter 进行新增"
   },
   "3KNMbJ": {
-    "defaultMessage": "写文章"
+    "defaultMessage": "作品"
   },
   "3MZvMF": {
     "defaultMessage": "希望将作品推荐到频道：{channelName}？"
@@ -530,6 +538,10 @@
     "defaultMessage": "标签名称已被使用",
     "description": "DUPLICATE_TAG"
   },
+  "5PISh2": {
+    "defaultMessage": "去中心化写作社区",
+    "description": "src/views/Home/index.tsx"
+  },
   "5RPoaZ": {
     "defaultMessage": "喜欢你已删除的动态",
     "description": "src/components/Notice/MomentNotice/MomentLiked.tsx"
@@ -561,6 +573,9 @@
   },
   "5mu8HJ": {
     "defaultMessage": "动态已删除"
+  },
+  "5nCuEt": {
+    "defaultMessage": "确认要删除草稿「{title}」吗？"
   },
   "5q3qC0": {
     "defaultMessage": "下载"
@@ -785,6 +800,10 @@
   "8t6Cs8": {
     "defaultMessage": "Matters 日报",
     "description": "src/views/Me/Settings/Notifications/Email.tsx"
+  },
+  "8ta4QE": {
+    "defaultMessage": "在 Matters 上搜索文章、用户与标签",
+    "description": "src/views/Search/index.tsx"
   },
   "8tczzy": {
     "defaultMessage": "热文",
@@ -1131,9 +1150,6 @@
   },
   "DjIpR6": {
     "defaultMessage": "选择封面"
-  },
-  "DnOjES": {
-    "defaultMessage": "關閉"
   },
   "DoOt1q": {
     "defaultMessage": "你的频道建议已被编辑采纳，感谢你对 Matters 的支持～",
@@ -1791,9 +1807,6 @@
     "defaultMessage": "支持者数量",
     "description": "src/components/ArticleDigest/Published/FooterActions/index.tsx"
   },
-  "Nl6BeH": {
-    "defaultMessage": "确认要删除草稿「{title}」吗？"
-  },
   "NlX31w": {
     "defaultMessage": "确认删除后，{commentType}会立即消失。",
     "description": "src/components/CircleComment/DropdownActions/DeleteComment/Dialog.tsx"
@@ -1877,6 +1890,9 @@
     "defaultMessage": "评论",
     "description": "src/views/ArticleDetail/index.tsx"
   },
+  "OvzONl": {
+    "defaultMessage": "关闭"
+  },
   "OwMuXW": {
     "defaultMessage": "取消定时发布"
   },
@@ -1951,7 +1967,7 @@
     "defaultMessage": "包含色情、暴力、血腥等内容"
   },
   "Q8Qw5B": {
-    "defaultMessage": "个人简介"
+    "defaultMessage": "描述"
   },
   "Q8g2+W": {
     "defaultMessage": "全部已讀"
@@ -2198,6 +2214,10 @@
   "TcTp+J": {
     "defaultMessage": "图片上传成功"
   },
+  "Te3XpI": {
+    "defaultMessage": "切换语言",
+    "description": "src/components/Buttons/LanguageSwitch/index.tsx"
+  },
   "TgU+Mf": {
     "defaultMessage": "Optimism 是独立运行的区块链，若你在其他链上已有 USDT 货币，需要将它们转移到 Optimism 网络才能使用，详情参考 {tutorial}.",
     "description": "src/components/Forms/PaymentForm/SwitchNetwork/index.tsx"
@@ -2421,6 +2441,9 @@
     "defaultMessage": "在你的围炉广播中留言提及你",
     "description": "src/components/Notice/CircleNotice/CircleNewBroadcastComments.tsx"
   },
+  "XQe+ss": {
+    "defaultMessage": "公开作品会自动发送，远程站点可能保留副本"
+  },
   "XTRqqT": {
     "defaultMessage": "投稿活动"
   },
@@ -2550,7 +2573,7 @@
     "defaultMessage": "喜欢你的评论"
   },
   "ZUPQzl": {
-    "defaultMessage": " 的评论",
+    "defaultMessage": "回复了你",
     "description": "src/components/Notice/CommentCommentNotice/CommentNewReplyNotice.tsx"
   },
   "ZVoJan": {
@@ -2562,6 +2585,9 @@
   },
   "ZgRE5H": {
     "defaultMessage": "选择或上传大于 120×120px 的正方形图片"
+  },
+  "Zh+5A6": {
+    "defaultMessage": "开启"
   },
   "ZjDH42": {
     "defaultMessage": "关于我们"
@@ -2675,6 +2701,10 @@
     "defaultMessage": "新增邀请",
     "description": "src/views/Circle/Settings/ManageInvitation/AddButton/index.tsx"
   },
+  "b9nFZ7": {
+    "defaultMessage": "换一批",
+    "description": "src/components/Buttons/Shuffle.tsx"
+  },
   "bBYO6x": {
     "defaultMessage": "取消屏蔽",
     "description": "src/components/BlockUser/Button/index.tsx"
@@ -2746,9 +2776,6 @@
   "cQYXjl": {
     "defaultMessage": "汇率币别",
     "description": "src/views/Me/Settings/Misc/Currency/index.tsx"
-  },
-  "cY80V3": {
-    "defaultMessage": "公开作品会自动发送，远程站点可能保留副本"
   },
   "cYvIpp": {
     "defaultMessage": "无需重复订阅此围炉",
@@ -2996,7 +3023,7 @@
   },
   "g//2O2": {
     "defaultMessage": "取消折叠",
-    "description": "src/components/CircleComment/DropdownActions/UncollapseButton.tsx"
+    "description": "src/components/CircleComment/DropdownActions/取消折叠Button.tsx"
   },
   "g/IDCs": {
     "defaultMessage": "动态",
@@ -3123,7 +3150,7 @@
     "defaultMessage": "封面"
   },
   "hrgo+E": {
-    "defaultMessage": "隐藏"
+    "defaultMessage": "归档"
   },
   "hv1iYZ": {
     "defaultMessage": "读者数量",
@@ -3137,6 +3164,10 @@
   },
   "iEJeQH": {
     "defaultMessage": "设置 Liker ID"
+  },
+  "iHjSj7": {
+    "defaultMessage": "“{q}”的搜索结果",
+    "description": "src/views/Search/index.tsx"
   },
   "iII6Ry": {
     "defaultMessage": "方形 1:1"
@@ -3409,11 +3440,8 @@
     "defaultMessage": "取消收藏",
     "description": "src/components/Buttons/TagBookmark/Unbookmark.tsx"
   },
-  "mMji02": {
-    "defaultMessage": "開啟"
-  },
   "mPe6DK": {
-    "defaultMessage": " 订阅了你的围炉",
+    "defaultMessage": "订阅了你的围炉",
     "description": "src/components/Notice/CircleNotice/CircleNewUserNotice.tsx"
   },
   "mSAY3/": {
@@ -3766,6 +3794,10 @@
   "sFJ/Is": {
     "defaultMessage": "确认清空当前编辑的内容吗？"
   },
+  "sIFAEV": {
+    "defaultMessage": "在 Matters 探索标签为 {tag} 的文章与动态",
+    "description": "src/views/TagDetail/index.tsx"
+  },
   "sPgUkN": {
     "defaultMessage": "本月营收",
     "description": "src/views/Circle/Analytics/IncomeAnalytics/index.tsx"
@@ -3853,9 +3885,6 @@
   "tZKvnZ": {
     "defaultMessage": "取消喜欢动态"
   },
-  "tsUFZX": {
-    "defaultMessage": "分享到聯邦宇宙"
-  },
   "tzq2+W": {
     "defaultMessage": "寄出邀请",
     "description": "src/views/Circle/Settings/ManageInvitation/AddInvitationDialog/PreSend.tsx"
@@ -3911,6 +3940,9 @@
   },
   "ucxFlV": {
     "defaultMessage": "提现流程已启动"
+  },
+  "uhBX8g": {
+    "defaultMessage": "分享到联邦宇宙"
   },
   "uhiBn9": {
     "defaultMessage": "引用、链接相关作品，可延伸策展或主题式阅读功能"
@@ -4297,4 +4329,3 @@
     "description": "src/views/Circle/Analytics/SubscriberAnalytics/index.tsx"
   }
 }
-

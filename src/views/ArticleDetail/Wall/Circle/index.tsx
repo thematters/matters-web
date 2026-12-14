@@ -1,8 +1,10 @@
+import { FormattedMessage } from 'react-intl'
+
 import IMAGE_WALL_BACKGROUND_MD from '@/public/static/images/circle-wall-background-md.jpg'
 import IMAGE_WALL_BACKGROUND_SM from '@/public/static/images/circle-wall-background-sm.jpg'
-import { analytics } from '~/common/utils'
-import { Translate } from '~/components'
-import { CircleDigest } from '~/components/CircleDigest'
+// FEATURE IS SUNSETTING: circle wall is no longer clickable
+// import Link from 'next/link'
+// import { toPath } from '~/common/utils'
 import {
   CircleWallCirclePrivateFragment,
   CircleWallCirclePublicFragment,
@@ -16,33 +18,27 @@ interface CircleWallProps {
     Partial<CircleWallCirclePrivateFragment>
 }
 
-const CircleWall = ({ circle }: CircleWallProps) => {
+const CircleWall = ({}: CircleWallProps) => {
   const style = {
-    '--circle-wall-bg-sm': `url(${IMAGE_WALL_BACKGROUND_SM})`,
-    '--circle-wall-bg-md': `url(${IMAGE_WALL_BACKGROUND_MD})`,
+    '--circle-wall-bg-sm': `url(${IMAGE_WALL_BACKGROUND_SM.src})`,
+    '--circle-wall-bg-md': `url(${IMAGE_WALL_BACKGROUND_MD.src})`,
   } as React.CSSProperties
+
+  // FEATURE IS SUNSETTING: circle wall is no longer clickable
+  // const path = toPath({
+  //   page: 'circleDetail',
+  //   circle,
+  // })
 
   return (
     <section className={styles.container} style={style}>
       <section className={styles.message}>
-        \\&nbsp;
-        <Translate zh_hans="订阅围炉看更多" zh_hant="訂閱圍爐看更多" />
-        &nbsp;//
+        <FormattedMessage
+          defaultMessage="Circle locked work"
+          id="hifvI7"
+          description="src/views/ArticleDetail/Wall/Circle/index.tsx"
+        />
       </section>
-
-      <CircleDigest.Rich
-        borderRadius="xtight"
-        borderColor="lineGreyLight"
-        circle={circle}
-        hasFooter
-        hasPrice
-        onClickPrice={() => {
-          analytics.trackEvent('click_button', {
-            type: 'subscribe_circle_price',
-            pageType: 'article_detail',
-          })
-        }}
-      />
     </section>
   )
 }

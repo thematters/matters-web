@@ -1,6 +1,12 @@
+import { useApolloClient } from '@apollo/client'
 import { useContext, useEffect, useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 
+import IconGoogle2 from '@/public/static/icons/24px/google2.svg'
+// temporarily hidden: Threads bind/unbind
+// import IconThreads from '@/public/static/icons/24px/threads.svg'
+import IconTimes from '@/public/static/icons/24px/times.svg'
+import IconX2 from '@/public/static/icons/24px/x2.svg'
 import {
   OAUTH_STORAGE_BIND_STATE,
   OAUTH_STORAGE_BIND_STATE_FAILURE,
@@ -8,46 +14,48 @@ import {
   OAUTH_STORAGE_BIND_STATE_UNAVAILABLE,
 } from '~/common/enums'
 import {
-  facebookOauthUrl,
+  // analytics,
   googleOauthUrl,
+  isSafari,
+  sleep,
   storage,
+  // threadsOauthUrl,
   twitterOauthUrl,
 } from '~/common/utils'
 import {
-  IconClose20,
-  IconFacebook22,
-  IconGoogle22,
-  IconSpinner16,
-  IconX22,
+  Icon,
   RemoveSocialLoginDialog,
+  Spinner,
   TableView,
   TextIcon,
   toast,
   useRoute,
   ViewerContext,
 } from '~/components'
+import { OAUTH_REQUEST_TOKEN } from '~/components/GQL/queries/oauthRequestToken'
 import { SocialAccountType } from '~/gql/graphql'
 
 import { SettingsButton } from '../../Button'
 
 const Socials = () => {
   const viewer = useContext(ViewerContext)
+  const client = useApolloClient()
 
   const googleId = viewer.info.socialAccounts.find(
     (s) => s.type === SocialAccountType.Google
   )?.email
-  const facebookId = viewer.info.socialAccounts.find(
-    (s) => s.type === SocialAccountType.Facebook
-  )?.userName
   const twitterId = viewer.info.socialAccounts.find(
     (s) => s.type === SocialAccountType.Twitter
   )?.userName
+  // const threadsId = viewer.info.socialAccounts.find(
+  //   (s) => s.type === SocialAccountType.Threads
+  // )?.userName
 
   const { router } = useRoute()
   const [loadingState, setLoadingState] = useState('')
   const isGoogleLoading = loadingState === 'Google'
   const isTwitterLoading = loadingState === 'Twitter'
-  const isFacebookLoading = loadingState === 'Facebook'
+  // const isThreadsLoading = loadingState === 'Threads'
 
   const oauthType = 'bind'
 
@@ -59,25 +67,46 @@ const Socials = () => {
 
   const gotoTwitter = async () => {
     setLoadingState('Twitter')
-    const url = await twitterOauthUrl(oauthType)
-    router.push(url)
+    try {
+      const response = await client.query({
+        query: OAUTH_REQUEST_TOKEN,
+        fetchPolicy: 'network-only',
+      })
+      const oauthRequestToken = response.data.oauthRequestToken
+      if (!oauthRequestToken) {
+        throw new Error('failed to get oauth request token')
+      }
+      const url = await twitterOauthUrl(oauthType, oauthRequestToken)
+      router.push(url)
+    } catch {
+      await sleep(3 * 1000)
+      gotoTwitter()
+    }
   }
 
-  const gotoFacebook = async () => {
-    setLoadingState('Facebook')
-    const url = await facebookOauthUrl(oauthType)
-    router.push(url)
-  }
+  // const gotoThreads = async () => {
+  //   analytics.trackEvent('click_button', { type: 'bind_threads' })
+  //   setLoadingState('Threads')
+  //   const url = await threadsOauthUrl(oauthType)
+  //   router.push(url)
+  // }
 
   useEffect(() => {
-    const bindResult = storage.remove(OAUTH_STORAGE_BIND_STATE)
+    const bindResult = storage.remove<{
+      type: SocialAccountType
+      state:
+        | typeof OAUTH_STORAGE_BIND_STATE_SUCCESS
+        | typeof OAUTH_STORAGE_BIND_STATE_FAILURE
+        | typeof OAUTH_STORAGE_BIND_STATE_UNAVAILABLE
+    }>(OAUTH_STORAGE_BIND_STATE)
     if (!bindResult) {
       return
     }
     const state = bindResult.state
+    const delay = isSafari() ? 2 * 1000 : 0
     if (state === OAUTH_STORAGE_BIND_STATE_SUCCESS) {
       setTimeout(() => {
-        toast.success({
+        toast.info({
           message: (
             <FormattedMessage
               defaultMessage="Connected to {type}"
@@ -89,7 +118,7 @@ const Socials = () => {
             />
           ),
         })
-      })
+      }, delay)
       return
     }
 
@@ -107,7 +136,7 @@ const Socials = () => {
             />
           ),
         })
-      })
+      }, delay)
       return
     }
 
@@ -122,7 +151,7 @@ const Socials = () => {
             />
           ),
         })
-      })
+      }, delay)
       return
     }
   }, [])
@@ -135,14 +164,17 @@ const Socials = () => {
           return (
             <TableView.Cell
               title={
-                <TextIcon icon={<IconGoogle22 size="mdM" />} spacing="tight">
+                <TextIcon
+                  icon={<Icon icon={IconGoogle2} size={22} />}
+                  spacing={12}
+                >
                   Google
                 </TextIcon>
               }
               rightText={googleId}
               rightIcon={
                 googleId ? (
-                  <IconClose20 size="mdS" color="greyDarker" />
+                  <Icon icon={IconTimes} size={20} color="greyDarker" />
                 ) : undefined
               }
               onClick={googleId ? () => openDialog() : undefined}
@@ -157,9 +189,7 @@ const Socials = () => {
                         />
                       </SettingsButton>
                     )}
-                    {isGoogleLoading && (
-                      <IconSpinner16 color="greyLight" size="mdS" />
-                    )}
+                    {isGoogleLoading && <Spinner color="greyLight" size={20} />}
                   </>
                 )
               }
@@ -174,14 +204,14 @@ const Socials = () => {
           return (
             <TableView.Cell
               title={
-                <TextIcon icon={<IconX22 size="mdM" />} spacing="tight">
-                  Twitter
+                <TextIcon icon={<Icon icon={IconX2} size={22} />} spacing={12}>
+                  X
                 </TextIcon>
               }
               rightText={twitterId ? `@${twitterId}` : undefined}
               rightIcon={
                 twitterId ? (
-                  <IconClose20 size="mdS" color="greyDarker" />
+                  <Icon icon={IconTimes} size={20} color="greyDarker" />
                 ) : undefined
               }
               onClick={twitterId ? () => openDialog() : undefined}
@@ -197,7 +227,7 @@ const Socials = () => {
                       </SettingsButton>
                     )}
                     {isTwitterLoading && (
-                      <IconSpinner16 color="greyLight" size="mdS" />
+                      <Spinner color="greyLight" size={20} />
                     )}
                   </>
                 )
@@ -207,36 +237,40 @@ const Socials = () => {
         }}
       </RemoveSocialLoginDialog>
 
-      {/* Facebook */}
-      <RemoveSocialLoginDialog type={SocialAccountType.Facebook}>
+      {/* Threads */}
+      {/*
+      <RemoveSocialLoginDialog type={SocialAccountType.Threads}>
         {({ openDialog }) => {
           return (
             <TableView.Cell
               title={
-                <TextIcon icon={<IconFacebook22 size="mdM" />} spacing="tight">
-                  Facebook
+                <TextIcon
+                  icon={<Icon icon={IconThreads} size={22} />}
+                  spacing={12}
+                >
+                  Threads
                 </TextIcon>
               }
-              rightText={facebookId ? `@${facebookId}` : undefined}
+              rightText={threadsId ? `@${threadsId}` : undefined}
               rightIcon={
-                facebookId ? (
-                  <IconClose20 size="mdS" color="greyDarker" />
+                threadsId ? (
+                  <Icon icon={IconTimes} size={20} color="greyDarker" />
                 ) : undefined
               }
-              onClick={facebookId ? () => openDialog() : undefined}
+              onClick={threadsId ? () => openDialog() : undefined}
               right={
-                facebookId ? undefined : (
+                threadsId ? undefined : (
                   <>
-                    {!isFacebookLoading && (
-                      <SettingsButton onClick={gotoFacebook}>
+                    {!isThreadsLoading && (
+                      <SettingsButton onClick={gotoThreads}>
                         <FormattedMessage
                           defaultMessage="Connect"
                           id="+vVZ/G"
                         />
                       </SettingsButton>
                     )}
-                    {isFacebookLoading && (
-                      <IconSpinner16 color="greyLight" size="mdS" />
+                    {isThreadsLoading && (
+                      <Spinner color="greyLight" size={20} />
                     )}
                   </>
                 )
@@ -245,6 +279,7 @@ const Socials = () => {
           )
         }}
       </RemoveSocialLoginDialog>
+      */}
     </>
   )
 }

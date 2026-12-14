@@ -5,7 +5,9 @@ html {
   font-size: var(--sizing-root);
   font-weight: var(--font-weight-base);
   line-height: var(--line-height-base);
+  /* stylelint-disable-next-line declaration-property-value-keyword-no-deprecated */
   word-break: break-word;
+  overflow-wrap: break-word;
   background-color: var(--color-white);
   text-size-adjust: 100%;
   -ms-overflow-style: -ms-autohiding-scrollbar;
@@ -34,8 +36,14 @@ button {
 
   &:disabled,
   &[aria-disabled='true'] {
-    opacity: 0.5;
+    cursor: not-allowed;
+    opacity: 0.4;
   }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-matters-green);
+  outline-offset: 2px;
 }
 
 a {
@@ -83,11 +91,11 @@ pre {
 code,
 kbd,
 samp {
-  padding: var(--spacing-xx-tight);
+  padding: var(--sp4);
 }
 
 pre {
-  padding: var(--spacing-x-tight) var(--spacing-base);
+  padding: var(--sp12) var(--sp16);
 }
 
 .grecaptcha-badge {

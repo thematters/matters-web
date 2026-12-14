@@ -1,21 +1,23 @@
 import { Editor } from '@matters/matters-editor'
-import { VisuallyHidden } from '@reach/visually-hidden'
 import classNames from 'classnames'
-import { useContext, useState } from 'react'
+import { useId, useState } from 'react'
+import { useVisuallyHidden } from 'react-aria'
+import { useIntl } from 'react-intl'
 
-import { ReactComponent as IconEditorMenuAudio } from '@/public/static/icons/32px/editor-menu-audio.svg'
+import IconEditorAudio from '@/public/static/icons/editor-audio.svg'
 import {
   ACCEPTED_UPLOAD_AUDIO_TYPES,
   ASSET_TYPE,
+  BREAKPOINTS,
   UPLOAD_AUDIO_SIZE_LIMIT,
 } from '~/common/enums'
-import { translate } from '~/common/utils'
 import {
-  IconSpinner16,
-  LanguageContext,
+  Icon,
+  Spinner,
   toast,
+  Tooltip,
   Translate,
-  withIcon,
+  useMediaQuery,
 } from '~/components'
 
 import styles from './styles.module.css'
@@ -23,7 +25,7 @@ import styles from './styles.module.css'
 export type UploadAudioButtonProps = {
   editor: Editor
   upload: (input: {
-    file?: any
+    file?: File
     url?: string
     type?: ASSET_TYPE.embed | ASSET_TYPE.embedaudio
   }) => Promise<{
@@ -36,11 +38,14 @@ const UploadAudioButton: React.FC<UploadAudioButtonProps> = ({
   editor,
   upload,
 }) => {
-  const { lang } = useContext(LanguageContext)
+  const intl = useIntl()
+  const isMdUp = useMediaQuery(`(min-width: ${BREAKPOINTS.LG}px)`)
   const [uploading, setUploading] = useState(false)
 
   const acceptTypes = ACCEPTED_UPLOAD_AUDIO_TYPES.join(',')
-  const fieldId = 'editor-audio-upload-form'
+  const fieldId = useId()
+
+  const { visuallyHiddenProps } = useVisuallyHidden()
 
   const handleChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     event.stopPropagation()
@@ -78,7 +83,7 @@ const UploadAudioButton: React.FC<UploadAudioButtonProps> = ({
         .setFigureAudio({ src: path, title: fileName })
         .run()
 
-      toast.success({
+      toast.info({
         message: (
           <Translate
             zh_hant="音訊上傳成功"
@@ -87,7 +92,7 @@ const UploadAudioButton: React.FC<UploadAudioButtonProps> = ({
           />
         ),
       })
-    } catch (e) {
+    } catch {
       toast.error({
         message: (
           <Translate
@@ -108,37 +113,36 @@ const UploadAudioButton: React.FC<UploadAudioButtonProps> = ({
   })
 
   return (
-    <label
-      className={labelClasses}
-      htmlFor={fieldId}
-      title={translate({
-        zh_hant: '插入音訊',
-        zh_hans: '插入音频',
-        en: 'Insert audio',
-        lang,
+    <Tooltip
+      content={intl.formatMessage({
+        defaultMessage: 'Audio',
+        id: '6mbNSp',
+        description: 'src/components/Editor',
       })}
+      placement="top"
+      disabled={!isMdUp}
     >
-      {!uploading && withIcon(IconEditorMenuAudio)({ size: 'lg' })}
-      {uploading && <IconSpinner16 size="lg" color="greyLight" />}
+      <label className={labelClasses} htmlFor={fieldId}>
+        {!uploading && <Icon icon={IconEditorAudio} size={32} />}
+        {uploading && <Spinner size={32} color="greyLight" />}
 
-      <VisuallyHidden>
         <input
           id={fieldId}
           type="file"
           name="file"
-          aria-label={translate({
-            zh_hant: '插入音訊',
-            zh_hans: '插入音频',
-            en: 'Insert audio',
-            lang,
+          aria-label={intl.formatMessage({
+            defaultMessage: 'Audio',
+            id: '6mbNSp',
+            description: 'src/components/Editor',
           })}
           disabled={uploading}
           accept={acceptTypes}
           multiple={false}
           onChange={handleChange}
+          {...visuallyHiddenProps}
         />
-      </VisuallyHidden>
-    </label>
+      </label>
+    </Tooltip>
   )
 }
 

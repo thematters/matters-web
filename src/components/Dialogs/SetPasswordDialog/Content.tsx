@@ -1,7 +1,8 @@
+import { ApolloError } from '@apollo/client'
 import { useFormik } from 'formik'
 import gql from 'graphql-tag'
 import _pickBy from 'lodash/pickBy'
-import React, { useContext } from 'react'
+import React, { useId } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import { KEYVALUE } from '~/common/enums'
@@ -10,14 +11,7 @@ import {
   parseFormSubmitErrors,
   validatePassword,
 } from '~/common/utils'
-import {
-  DialogBeta,
-  Form,
-  LanguageContext,
-  Spacer,
-  toast,
-  useMutation,
-} from '~/components'
+import { Dialog, Form, Spacer, toast, useMutation } from '~/components'
 import { SetPasswordMutation } from '~/gql/graphql'
 
 interface FormProps {
@@ -44,14 +38,11 @@ const SET_PASSWORD = gql`
 
 const SetPasswordDialogContent: React.FC<FormProps> = ({ closeDialog }) => {
   const intl = useIntl()
-
   const [set] = useMutation<SetPasswordMutation>(SET_PASSWORD, undefined, {
     showToast: false,
   })
 
-  const { lang } = useContext(LanguageContext)
-
-  const formId = 'edit-password-form'
+  const formId = useId()
 
   const {
     values,
@@ -70,14 +61,14 @@ const SetPasswordDialogContent: React.FC<FormProps> = ({ closeDialog }) => {
     validateOnChange: false,
     validate: ({ password }) =>
       _pickBy({
-        email: validatePassword(password, lang),
+        email: validatePassword(password, intl),
       }),
     onSubmit: async ({ password }, { setSubmitting, setFieldError }) => {
       try {
         await set({ variables: { input: { password } } })
 
         // toast
-        toast.success({
+        toast.info({
           message: (
             <FormattedMessage
               defaultMessage="Set password succeed"
@@ -90,7 +81,7 @@ const SetPasswordDialogContent: React.FC<FormProps> = ({ closeDialog }) => {
         setSubmitting(false)
         closeDialog()
       } catch (error) {
-        const [messages, codes] = parseFormSubmitErrors(error as any)
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
         codes.forEach((code) => {
           setFieldError('password', intl.formatMessage(messages[code]))
         })
@@ -115,7 +106,7 @@ const SetPasswordDialogContent: React.FC<FormProps> = ({ closeDialog }) => {
         // onBlur={handleBlur}
         onChange={handleChange}
         onKeyDown={(e) => {
-          if (e.key.toLocaleLowerCase() === KEYVALUE.enter) {
+          if (e.key.toLowerCase() === KEYVALUE.enter) {
             e.stopPropagation()
           }
         }}
@@ -128,7 +119,7 @@ const SetPasswordDialogContent: React.FC<FormProps> = ({ closeDialog }) => {
   )
 
   const SubmitButton = (
-    <DialogBeta.TextButton
+    <Dialog.TextButton
       type="submit"
       form={formId}
       disabled={isSubmitting || values.password.length < 8}
@@ -139,7 +130,7 @@ const SetPasswordDialogContent: React.FC<FormProps> = ({ closeDialog }) => {
 
   return (
     <>
-      <DialogBeta.Header
+      <Dialog.Header
         title={
           <FormattedMessage
             defaultMessage="Login password"
@@ -151,8 +142,8 @@ const SetPasswordDialogContent: React.FC<FormProps> = ({ closeDialog }) => {
         rightBtn={SubmitButton}
       />
 
-      <DialogBeta.Content>
-        <DialogBeta.Content.Message>
+      <Dialog.Content>
+        <Dialog.Content.Message>
           <p>
             <FormattedMessage
               defaultMessage="Password must be at least 8 characters long, support letter, numbers and symbols."
@@ -160,15 +151,15 @@ const SetPasswordDialogContent: React.FC<FormProps> = ({ closeDialog }) => {
               description="src/components/Dialogs/SetPasswordDialog/Content.tsx"
             />
           </p>
-          <Spacer size="base" />
-        </DialogBeta.Content.Message>
+          <Spacer size="sp16" />
+        </Dialog.Content.Message>
         {InnerForm}
-      </DialogBeta.Content>
+      </Dialog.Content>
 
-      <DialogBeta.Footer
+      <Dialog.Footer
         smUpBtns={
           <>
-            <DialogBeta.TextButton
+            <Dialog.TextButton
               text={<FormattedMessage defaultMessage="Cancel" id="47FYwb" />}
               color="greyDarker"
               onClick={closeDialog}

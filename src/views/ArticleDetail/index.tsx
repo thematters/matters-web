@@ -1,114 +1,118 @@
-import { useLazyQuery, useQuery } from '@apollo/react-hooks'
-import { md2html } from '@matters/matters-editor'
-import formatISO from 'date-fns/formatISO'
+import { useLazyQuery } from '@apollo/client'
+import { formatISO } from 'date-fns'
 import dynamic from 'next/dynamic'
 import { useContext, useEffect, useState } from 'react'
-import { Waypoint } from 'react-waypoint'
+import { FormattedMessage } from 'react-intl'
 
-import { URL_QS } from '~/common/enums'
-import { normalizeTag, toGlobalId, toPath } from '~/common/utils'
+import IMAGE_INTRO from '@/public/static/images/intro.jpg'
+import {
+  ERROR_CODES,
+  ERROR_MESSAGES,
+  MAX_META_SUMMARY_LENGTH,
+  OPEN_COMMENT_DETAIL_DIALOG,
+  OPEN_COMMENT_LIST_DRAWER,
+} from '~/common/enums'
+import {
+  analytics,
+  makeSummary,
+  normalizeTag,
+  parseCommentHash,
+  toPath,
+} from '~/common/utils'
 import {
   BackToHomeButton,
+  CommentEditorProvider,
   EmptyLayout,
   Error,
+  getErrorCodes,
   Head,
   LanguageContext,
   Layout,
   Media,
   QueryError,
-  Spinner,
+  Spacer,
+  SpinnerBlock,
   Throw404,
-  Title,
   toast,
-  Translate,
+  useEventListener,
   useFeatures,
+  useIntersectionObserver,
   usePublicQuery,
   useRoute,
   ViewerContext,
 } from '~/components'
-import CLIENT_PREFERENCE from '~/components/GQL/queries/clientPreference'
-import { UserDigest } from '~/components/UserDigest'
 import {
   ArticleAccessType,
   ArticleAvailableTranslationsQuery,
   ArticleDetailPublicQuery,
   ArticleTranslationQuery,
-  ClientPreferenceQuery,
   UserLanguage,
+  UserState,
 } from '~/gql/graphql'
 
+import { AuthorSidebar } from './AuthorSidebar'
+import Channel from './Channel'
+import type { CommentDrawerStep } from './CommentDrawer'
+import { CommentsDialog } from './Comments/CommentsDialog'
+import { Placeholder as CommentsPlaceholder } from './Comments/Placeholder'
 import Content from './Content'
 import CustomizedSummary from './CustomizedSummary'
+import FediverseInteractions from './FediverseInteractions'
 import {
   ARTICLE_AVAILABLE_TRANSLATIONS,
-  ARTICLE_AVAILABLE_TRANSLATIONS_BY_NODE_ID,
   ARTICLE_DETAIL_PRIVATE,
   ARTICLE_DETAIL_PUBLIC,
-  ARTICLE_DETAIL_PUBLIC_BY_NODE_ID,
   ARTICLE_TRANSLATION,
 } from './gql'
+import Header from './Header'
 import License from './License'
 import MetaInfo from './MetaInfo'
-import RelatedArticles from './RelatedArticles'
-import State from './State'
+import Placeholder from './Placeholder'
+import StickyTopBanner from './StickyTopBanner'
 import styles from './styles.module.css'
 import TagList from './TagList'
-import Toolbar from './Toolbar'
-import TranslationToast from './TranslationToast'
+import DesktopToolbar from './Toolbar/DesktopToolbar'
+import FixedToolbar from './Toolbar/FixedToolbar'
+import FloatToolbar from './Toolbar/FloatToolbar'
 
-const DynamicSupportWidget = dynamic(() => import('./SupportWidget'), {
+const DynamicSupportWidget = dynamic(() => import('./Support/SupportWidget'), {
   ssr: true, // enable for first screen
-  loading: Spinner,
+  loading: () => <SpinnerBlock />,
 })
 const DynamicCollection = dynamic(() => import('./Collection'), {
   ssr: false,
-  loading: Spinner,
+  loading: () => <SpinnerBlock />,
 })
-const DynamicResponse = dynamic(() => import('./Responses'), {
+const DynamicComments = dynamic(() => import('./Comments'), {
   ssr: false,
-  loading: Spinner,
-})
-const DynamicEditMode = dynamic(() => import('./EditMode'), {
-  ssr: false,
-  loading: () => (
-    <EmptyLayout>
-      <Spinner />
-    </EmptyLayout>
-  ),
-})
-const DynamicVisitorWall = dynamic(() => import('./Wall/Visitor'), {
-  ssr: false,
+  loading: () => <CommentsPlaceholder />,
 })
 const DynamicCircleWall = dynamic(() => import('./Wall/Circle'), {
   ssr: true, // enable for first screen
-  loading: Spinner,
+  loading: () => <SpinnerBlock />,
 })
-
 const DynamicSensitiveWall = dynamic(() => import('./Wall/Sensitive'), {
   ssr: true, // enable for first screen
-  loading: Spinner,
+  loading: () => <SpinnerBlock />,
 })
-
-const DynamicSubscribeCircleDialog = dynamic(
-  () =>
-    import('~/components/Dialogs/SubscribeCircleDialog').then(
-      (mod) => mod.SubscribeCircleDialog
-    ),
-  { ssr: false }
+const DynamicCommentDrawer = dynamic(
+  () => import('./CommentDrawer').then((mod) => mod.CommentDrawer),
+  {
+    ssr: false,
+  }
+)
+const DynamicSupportDrawer = dynamic(
+  () => import('./Support/SupportDrawer').then((mod) => mod.SupportDrawer),
+  {
+    ssr: false,
+  }
 )
 
-const isMediaHashPossiblyValid = (mediaHash?: string | null) => {
-  // is there a better way to detect valid?
-  // a valid mediaHash, should have length 49 or 59 chars
-  // 'zdpuAsCXC87Tm1fFvAbysV7HVt7J8aV6chaTKeJZ5ryLALK3Z'
-  // 'bafyreief6bryqsa4byabnmx222jvo4khlodvpypw27af43frecbumn6ocq'
-
-  return (
-    mediaHash &&
-    ((mediaHash?.length === 49 && mediaHash.startsWith('zdpu')) ||
-      (mediaHash?.length === 59 && mediaHash.startsWith('bafy')))
-  )
-}
+const restrictedAuthorStates = new Set<string>([
+  UserState.Archived,
+  UserState.Banned,
+  UserState.Frozen,
+])
 
 const BaseArticleDetail = ({
   article,
@@ -117,18 +121,46 @@ const BaseArticleDetail = ({
   article: NonNullable<ArticleDetailPublicQuery['article']>
   privateFetched: boolean
 }) => {
-  const { getQuery, routerLang } = useRoute()
-  const mediaHash = getQuery('mediaHash')
+  const { parentId } = parseCommentHash()
+
+  const { routerLang } = useRoute()
   const viewer = useContext(ViewerContext)
 
   const features = useFeatures()
-  const [fixedWall, setFixedWall] = useState(false)
+
   const [isSensitive, setIsSensitive] = useState<boolean>(
     article.sensitiveByAuthor || article.sensitiveByAdmin
   )
 
+  // Float toolbar
+  const { isIntersecting: hideFloatToolbar, ref: desktopToolbarRef } =
+    useIntersectionObserver()
+
+  // Comment toolbar
+  const { isIntersecting: showCommentToolbar, ref: commentsRef } =
+    useIntersectionObserver()
+
+  // Comment
+  const [commentDrawerStep, setCommentDrawerStep] = useState<CommentDrawerStep>(
+    !!parentId ? 'commentDetail' : 'commentList'
+  )
+  const [isOpenComment, setIsOpenComment] = useState(false)
+  const toggleCommentDrawer = () => {
+    setIsOpenComment((prevState) => !prevState)
+  }
+
+  // Quote comment from Text Selection Popover
+  useEventListener(OPEN_COMMENT_LIST_DRAWER, () => {
+    setCommentDrawerStep('commentList')
+    setIsOpenComment(true)
+  })
+  // Donation
+  const [isOpenDonationDrawer, setIsOpenDonationDrawer] = useState(false)
+  const toggleDonationDrawer = () => {
+    setIsOpenDonationDrawer((prevState) => !prevState)
+  }
+
   const authorId = article.author?.id
-  const paymentPointer = article.author?.paymentPointer
   const collectionCount = article.collection?.totalCount || 0
   const isAuthor = viewer.id === authorId
   const circle = article.access.circle
@@ -138,14 +170,6 @@ const BaseArticleDetail = ({
     circle.isMember ||
     article.access.type === ArticleAccessType.Public
   )
-
-  // wall
-  const { data: clientPreferenceData } = useQuery<ClientPreferenceQuery>(
-    CLIENT_PREFERENCE,
-    { variables: { id: 'local' } }
-  )
-  const { wall } = clientPreferenceData?.clientPreference || { wall: true }
-  const shouldShowWall = !viewer.isAuthed && wall
 
   // translation
   const [autoTranslation] = useState(article.translation) // cache initial article data since it will be overwrote by newly's if URL is shadow replaced
@@ -160,47 +184,51 @@ const BaseArticleDetail = ({
   const [getTranslation, { data: translationData, loading: translating }] =
     useLazyQuery<ArticleTranslationQuery>(ARTICLE_TRANSLATION)
 
-  const translate = () => {
-    getTranslation({ variables: { mediaHash, language: preferredLang } })
-
-    toast.success({
-      message: (
-        <Translate
-          zh_hant="正在透過 Google 翻譯..."
-          zh_hans="正在通过 Google 翻译..."
-          en="Translating by Google..."
-        />
-      ),
-    })
-  }
-
-  const toggleTranslate = () => {
+  const toggleTranslate = async () => {
     setTranslate(!translated)
 
-    if (!translated) {
-      translate()
+    if (!translated && !translating) {
+      const { error } = await getTranslation({
+        variables: { shortHash: article.shortHash, language: preferredLang },
+      })
+
+      if (error) {
+        setTranslate(false)
+
+        const errorCodes = getErrorCodes(error)
+        if (errorCodes.includes(ERROR_CODES.TRANSLATION_INSUFFICIENT_CREDITS)) {
+          toast.error({
+            message: (
+              <FormattedMessage
+                {...ERROR_MESSAGES[
+                  ERROR_CODES.TRANSLATION_INSUFFICIENT_CREDITS
+                ]}
+              />
+            ),
+          })
+          return
+        }
+
+        toast.error({
+          message: (
+            <FormattedMessage
+              defaultMessage="Translation error. Please try again."
+              id="E1M4vK"
+            />
+          ),
+        })
+      }
     }
   }
 
+  // reset to original language when preferred language is changed
+  useEffect(() => {
+    setTranslate(false)
+  }, [preferredLang])
+
   useEffect(() => {
     if (!!autoTranslation) {
-      toast.success({
-        message: (
-          <TranslationToast.Content language={autoTranslation.language} />
-        ),
-        actions: [
-          {
-            content: (
-              <Translate
-                zh_hans="阅读原文"
-                zh_hant="閱讀原文"
-                en="View original content"
-              />
-            ),
-            onClick: toggleTranslate,
-          },
-        ],
-      })
+      setTranslate(true)
     }
   }, [])
 
@@ -213,50 +241,60 @@ const BaseArticleDetail = ({
     setLang(routerLang)
   }, [])
 
+  // show comment detail drawer/dialog if fragment exists
+  useEffect(() => {
+    if (!parentId) {
+      return
+    }
+    setTimeout(() => {
+      setIsOpenComment(true)
+      window.dispatchEvent(
+        new CustomEvent(OPEN_COMMENT_DETAIL_DIALOG, {
+          detail: { parentId },
+        })
+      )
+    }, 500)
+  }, [parentId])
+
   const {
     title: translatedTitle,
     summary: translatedSummary,
     content: translatedContent,
     language: translatedLanguage,
+    model: translationModel,
   } = translationData?.article?.translation || autoTranslation || {}
   const title = translated && translatedTitle ? translatedTitle : article.title
   const summary =
     translated && translatedSummary ? translatedSummary : article.summary
-  const isEnableMd = !!getQuery('md') // feature flag
-  const originalContent =
-    isEnableMd && article.contents.markdown
-      ? md2html(article.contents.markdown)
-      : article.contents.html
+  const originalContent = article.contents.html
   const content =
     translated && translatedContent ? translatedContent : originalContent
   const keywords = (article.tags || []).map(({ content: c }) => normalizeTag(c))
+  const lock = article.state !== 'active'
 
   return (
-    <Layout.Main aside={<RelatedArticles article={article} inSidebar />}>
-      <Layout.Header
-        mode="compact"
-        right={
-          <UserDigest.Rich
-            user={article.author}
-            size="sm"
-            spacing={[0, 0]}
-            bgColor="none"
-          />
-        }
-      />
-
+    <Layout.Main
+      aside={
+        <section className={styles.authorSidebar}>
+          <AuthorSidebar article={article} />
+        </section>
+      }
+      showAside={article.state === 'active'}
+    >
       <Head
-        title={`${title} - ${article?.author.displayName} (@${article.author.userName})`}
+        title={
+          article?.author.displayName
+            ? `${makeSummary(title, MAX_META_SUMMARY_LENGTH)} - ${article?.author.displayName}`
+            : `${makeSummary(title, MAX_META_SUMMARY_LENGTH)}`
+        }
         path={toPath({ page: 'articleDetail', article }).href}
-        noSuffix
-        description={summary}
+        description={makeSummary(summary, MAX_META_SUMMARY_LENGTH) || ''}
         keywords={keywords}
-        image={article.cover}
-        paymentPointer={paymentPointer}
+        image={article.cover || IMAGE_INTRO.src}
         jsonLdData={{
           '@context': 'https://schema.org',
           '@type': 'Article',
-          headline: summary,
+          headline: makeSummary(summary, MAX_META_SUMMARY_LENGTH),
           /* wordCount: ... */
           keywords,
           datePublished: formatISO(
@@ -273,30 +311,43 @@ const BaseArticleDetail = ({
           },
         }}
         availableLanguages={article.availableTranslations || []}
+        noindex={article.noindex}
       />
 
-      <State article={article} />
+      <StickyTopBanner type="inactive" article={article} />
+
+      <Media greaterThanOrEqual="md">
+        <DynamicCommentDrawer
+          isOpen={isOpenComment}
+          onClose={toggleCommentDrawer}
+          step={commentDrawerStep}
+          article={article}
+          lock={!canReadFullContent}
+          switchToCommentList={() => setCommentDrawerStep('commentList')}
+        />
+
+        <DynamicSupportDrawer
+          isOpen={isOpenDonationDrawer}
+          onClose={toggleDonationDrawer}
+          article={article}
+        />
+      </Media>
 
       <section className={styles.content}>
-        <TagList article={article} />
-        <section className={styles.title}>
-          <Title type="article">{title}</Title>
+        <Header article={article} />
 
-          <Waypoint
-            topOffset={-400}
-            onLeave={() => {
-              if (shouldShowWall) {
-                setFixedWall(true)
-              }
-            }}
-          />
+        <section className="u-article-title">
+          <h1>{title}</h1>
 
           <MetaInfo
             article={article}
             translated={translated}
+            translating={translating}
             canTranslate={canTranslate}
             toggleTranslate={toggleTranslate}
+            model={translationModel}
             canReadFullContent={canReadFullContent}
+            editable={!lock}
           />
         </section>
 
@@ -305,63 +356,140 @@ const BaseArticleDetail = ({
         {isSensitive && (
           <DynamicSensitiveWall
             sensitiveByAuthor={article.sensitiveByAuthor}
-            sensitiveByAdmin={article.sensitiveByAdmin}
             expandAll={() => setIsSensitive(false)}
           />
         )}
         {!isSensitive && (
           <>
             <Content
+              articleId={article.id}
               article={article}
               content={content}
-              translating={translating}
+              indentFirstLine={article.indentFirstLine}
             />
-            <License license={article.license} />
 
             {circle && !canReadFullContent && (
               <DynamicCircleWall circle={circle} />
             )}
-
-            {features.payment && canReadFullContent && (
-              <DynamicSupportWidget article={article} />
-            )}
           </>
         )}
 
+        <TagList article={article} />
+
+        <License license={article.license} />
+
+        <Channel article={article} privateFetched={privateFetched} />
+
+        <FediverseInteractions articleId={article.id} enabled={isAuthor} />
+
+        {features.payment && (
+          <DynamicSupportWidget
+            article={article}
+            disable={lock}
+            toggleDonationDrawer={() => {
+              analytics.trackEvent('click_button', {
+                type: isOpenDonationDrawer ? 'support_close' : 'support_open',
+                pageType: 'article_detail',
+                pageComponent: 'article_end',
+              })
+              toggleDonationDrawer()
+            }}
+          />
+        )}
+
+        <Media greaterThanOrEqual="lg">
+          <div ref={desktopToolbarRef}>
+            <DesktopToolbar
+              articleDetails={article}
+              translated={translated}
+              translatedLanguage={translatedLanguage}
+              privateFetched={privateFetched}
+              hasReport
+              lock={lock}
+              toggleDrawer={() => {
+                analytics.trackEvent('click_button', {
+                  type: isOpenComment ? 'comment_close' : 'comment_open',
+                  pageType: 'article_detail',
+                  pageComponent: 'article_end_toolbar',
+                })
+                toggleCommentDrawer()
+              }}
+            />
+          </div>
+        </Media>
+
         {collectionCount > 0 && (
           <section className={styles.block}>
-            <DynamicCollection
-              article={article}
-              collectionCount={collectionCount}
-            />
+            <DynamicCollection article={article} />
           </section>
         )}
 
-        <section className={styles.block}>
-          <DynamicResponse id={article.id} lock={!canReadFullContent} />
-        </section>
-
         <Media lessThan="lg">
-          <RelatedArticles article={article} />
+          <AuthorSidebar article={article} />
+        </Media>
+
+        <Media lessThan="md">
+          {article.comments.totalCount > 0 && (
+            <section className={styles.smUpCommentBlock} ref={commentsRef}>
+              <DynamicComments id={article.id} lock={!canReadFullContent} />
+            </section>
+          )}
         </Media>
       </section>
 
-      <Toolbar
-        article={article}
-        articleDetails={article}
-        translated={translated}
-        translatedLanguage={translatedLanguage}
-        privateFetched={privateFetched}
-        hasFingerprint={canReadFullContent}
-        hasExtend={!article.author?.isBlocking}
-        lock={!canReadFullContent}
-      />
+      <Media lessThan="md">
+        <Spacer size="sp64" />
+        <CommentsDialog
+          id={article.id}
+          articleDetails={article}
+          translated={translated}
+          translatedLanguage={translatedLanguage}
+          privateFetched={privateFetched}
+          lock={lock}
+          showCommentToolbar={showCommentToolbar}
+        />
+        <FixedToolbar
+          articleDetails={article}
+          translated={translated}
+          translatedLanguage={translatedLanguage}
+          privateFetched={privateFetched}
+          lock={lock}
+          showCommentToolbar={showCommentToolbar && article.canComment}
+          openCommentsDialog={
+            article.commentCount > 0
+              ? () =>
+                  window.dispatchEvent(
+                    new CustomEvent(OPEN_COMMENT_DETAIL_DIALOG)
+                  )
+              : undefined
+          }
+        />
+      </Media>
 
-      {shouldShowWall && <DynamicVisitorWall show={fixedWall} />}
-
-      {article.access.circle && (
-        <DynamicSubscribeCircleDialog circle={article.access.circle} />
-      )}
+      <Media greaterThanOrEqual="md">
+        <FloatToolbar
+          show={!hideFloatToolbar}
+          articleDetails={article}
+          privateFetched={privateFetched}
+          lock={lock}
+          toggleCommentDrawer={() => {
+            analytics.trackEvent('click_button', {
+              type: isOpenComment ? 'comment_close' : 'comment_open',
+              pageType: 'article_detail',
+              pageComponent: 'article_float_toolbar',
+            })
+            toggleCommentDrawer()
+          }}
+          toggleDonationDrawer={() => {
+            analytics.trackEvent('click_button', {
+              type: isOpenDonationDrawer ? 'support_close' : 'support_open',
+              pageType: 'article_detail',
+              pageComponent: 'article_float_toolbar',
+            })
+            toggleDonationDrawer()
+          }}
+        />
+      </Media>
     </Layout.Main>
   )
 }
@@ -371,60 +499,31 @@ const ArticleDetail = ({
 }: {
   includeTranslation: boolean
 }) => {
-  const { getQuery, router, routerLang } = useRoute()
-  const [needRefetchData, setNeedRefetchData] = useState(false)
-  const mediaHash = getQuery('mediaHash')
-  const articleId =
-    (router.query.mediaHash as string)?.match(/^(\d+)/)?.[1] || ''
+  const { getQuery, routerLang } = useRoute()
+  const shortHash = getQuery('shortHash')
   const viewer = useContext(ViewerContext)
 
   /**
    * fetch public data
    */
-  const isQueryByHash = !!(
-    mediaHash &&
-    isMediaHashPossiblyValid(mediaHash) &&
-    !articleId
-  )
-
-  // backward compatible with:
-  // - `/:username:/:articleId:-:slug:-:mediaHash`
-  // - `/:username:/:articleId:`
-  // - `/:username:/:slug:-:mediaHash:`
   const resultByHash = usePublicQuery<ArticleDetailPublicQuery>(
     ARTICLE_DETAIL_PUBLIC,
     {
+      fetchPolicy: 'network-only',
       variables: {
-        mediaHash,
+        shortHash,
         language: routerLang || UserLanguage.ZhHant,
         includeTranslation,
       },
-      skip: !isQueryByHash,
-    }
-  )
-  const resultByNodeId = usePublicQuery<ArticleDetailPublicQuery>(
-    ARTICLE_DETAIL_PUBLIC_BY_NODE_ID,
-    {
-      variables: {
-        id: toGlobalId({ type: 'Article', id: articleId }),
-        language: routerLang || UserLanguage.ZhHant,
-        includeTranslation,
-      },
-      skip: isQueryByHash,
     }
   )
 
-  const {
-    data,
-    client,
-    refetch: refetchPublic,
-  } = resultByHash.data ? resultByHash : resultByNodeId
-  const loading = resultByHash.loading || resultByNodeId.loading
-  const error = resultByHash.error || resultByNodeId.error
-
+  const { data, client, loading, error } = resultByHash
   const article = data?.article
   const authorId = article?.author?.id
   const isAuthor = viewer.id === authorId
+  const authorState = article?.author?.status?.state
+  const isRestrictedAuthor = restrictedAuthorStates.has(authorState || '')
 
   /**
    * fetch private data
@@ -435,114 +534,30 @@ const ArticleDetail = ({
       return
     }
 
+    setPrivateFetched(false)
+
     await client.query({
       query: ARTICLE_DETAIL_PRIVATE,
       fetchPolicy: 'network-only',
-      variables: {
-        id: article?.id,
-        includeCanSuperLike: viewer.isCivicLiker,
-      },
+      variables: { shortHash },
     })
 
     setPrivateFetched(true)
   }
 
-  useEffect(() => {
-    // reset state to private fetchable when URL query is changed
-    setPrivateFetched(false)
-
-    // refetch data when URL query is changed
-    ;(async () => {
-      if (!needRefetchData) {
-        return
-      }
-      await refetchPublic()
-      await loadPrivate()
-      setNeedRefetchData(false)
-    })()
-  }, [mediaHash])
-
-  // fetch private data when mediaHash of public data is changed
+  // fetch private data when shortHash is changed
   useEffect(() => {
     loadPrivate()
-  }, [article?.mediaHash, viewer.id])
-
-  // shadow replace URL
-  const latestHash = article?.drafts?.filter(
-    (d) => d.publishState === 'published'
-  )[0]?.mediaHash
-  useEffect(() => {
-    if (!article || !latestHash) {
-      return
-    }
-
-    const newPath = toPath({
-      page: 'articleDetail',
-      article: { ...article, mediaHash: latestHash },
-    })
-
-    // parse current URL: router.asPath
-    const u = new URL(
-      `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}${router.asPath}`
-    )
-    const n = new URL(
-      `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}${
-        newPath.href || newPath.pathname
-      }`
-    )
-
-    // hide all utm_ tracking code parameters
-    // copy all others
-    const rems = [
-      ...u.searchParams, // uses .entries()
-      ...n.searchParams,
-    ].filter(([k, v]) => !k?.startsWith('utm_'))
-    const nsearch = rems.length > 0 ? `?${new URLSearchParams(rems)}` : ''
-    const nhref = `${n.pathname}${nsearch}${n.hash || u.hash}`
-
-    if (nhref !== router.asPath || routerLang) {
-      router.replace(nhref, undefined, { shallow: true, locale: false })
-    }
-  }, [latestHash])
-
-  // edit mode
-  const canEdit = isAuthor && !viewer.isInactive
-  const mode = getQuery(URL_QS.MODE_EDIT.key)
-  const [editMode, setEditMode] = useState(false)
-  const exitEditMode = () => {
-    if (!article) {
-      return
-    }
-
-    setNeedRefetchData(true)
-    const path = toPath({ page: 'articleDetail', article })
-    router.replace(path.href)
-  }
-
-  const onEditSaved = async () => {
-    setEditMode(false)
-    exitEditMode()
-
-    await refetchPublic()
-    loadPrivate()
-  }
-
-  useEffect(() => {
-    if (!canEdit || !article) {
-      return
-    }
-
-    setEditMode(mode === URL_QS.MODE_EDIT.value)
-  }, [mode, article])
+  }, [article?.shortHash, viewer.id])
 
   /**
    * Render:Loading
    */
   if (loading) {
     return (
-      <EmptyLayout>
-        <Spinner />
-      </EmptyLayout>
+      <Layout.Main aside={<AuthorSidebar.Placeholder />}>
+        <Placeholder />
+      </Layout.Main>
     )
   }
 
@@ -568,6 +583,14 @@ const ArticleDetail = ({
     )
   }
 
+  if (isRestrictedAuthor && !isAuthor) {
+    return (
+      <EmptyLayout>
+        <Throw404 />
+      </EmptyLayout>
+    )
+  }
+
   /**
    * Render:Archived/Banned
    */
@@ -575,22 +598,15 @@ const ArticleDetail = ({
     return (
       <EmptyLayout>
         <Error
-          statusCode={404}
           message={
-            article.state === 'archived' ? (
-              <Translate
-                zh_hant="吶，作者親手掩蓋了這篇作品的痕跡，看看別的吧"
-                zh_hans="呐，作者亲手掩盖了这篇作品的痕迹，看看别的吧"
-                en="Hmm... It seems the author has hidden this work. Go see something else"
-              />
-            ) : article.state === 'banned' ? (
-              <Translate
-                zh_hant="該作品因違反社區約章，已被站方強制歸檔。"
-                zh_hans="该作品因违反社区约章，已被站方强制封存。"
-                en="This work is archived due to violation of community guidelines."
+            article.state === 'banned' ? (
+              <FormattedMessage
+                defaultMessage="This work is archived due to violation of community guidelines."
+                id="/dKzfc"
               />
             ) : null
           }
+          type="not_found"
         >
           <BackToHomeButton />
         </Error>
@@ -599,49 +615,25 @@ const ArticleDetail = ({
   }
 
   /**
-   * Render:Edit Mode
-   */
-  if (editMode) {
-    return (
-      <DynamicEditMode
-        article={article}
-        onCancel={exitEditMode}
-        onSaved={onEditSaved}
-      />
-    )
-  }
-
-  /**
    * Render:Article
    */
-  return <BaseArticleDetail article={article} privateFetched={privateFetched} />
+  return (
+    <CommentEditorProvider>
+      <BaseArticleDetail article={article} privateFetched={privateFetched} />
+    </CommentEditorProvider>
+  )
 }
 
 const ArticleDetailOuter = () => {
-  const { getQuery, router, routerLang } = useRoute()
-  const mediaHash = getQuery('mediaHash')
-  const articleId =
-    (router.query.mediaHash as string)?.match(/^(\d+)/)?.[1] || ''
-
-  const isQueryByHash = !!(
-    mediaHash &&
-    isMediaHashPossiblyValid(mediaHash) &&
-    !articleId
-  )
+  const { getQuery, routerLang } = useRoute()
+  const shortHash = getQuery('shortHash')
 
   const resultByHash = usePublicQuery<ArticleAvailableTranslationsQuery>(
     ARTICLE_AVAILABLE_TRANSLATIONS,
-    { variables: { mediaHash }, skip: !isQueryByHash }
+    { fetchPolicy: 'network-only', variables: { shortHash } }
   )
-  const resultByNodeId = usePublicQuery<ArticleAvailableTranslationsQuery>(
-    ARTICLE_AVAILABLE_TRANSLATIONS_BY_NODE_ID,
-    {
-      variables: { id: toGlobalId({ type: 'Article', id: articleId }) },
-      skip: isQueryByHash,
-    }
-  )
-  const { data } = resultByHash.data ? resultByHash : resultByNodeId
-  const loading = resultByHash.loading || resultByNodeId.loading
+  const { data } = resultByHash
+  const loading = resultByHash.loading
   const includeTranslation =
     !!routerLang &&
     (data?.article?.availableTranslations || []).includes(routerLang)
@@ -651,9 +643,9 @@ const ArticleDetailOuter = () => {
    */
   if (loading) {
     return (
-      <EmptyLayout>
-        <Spinner />
-      </EmptyLayout>
+      <Layout.Main aside={<AuthorSidebar.Placeholder />}>
+        <Placeholder />
+      </Layout.Main>
     )
   }
 

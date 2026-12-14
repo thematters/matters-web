@@ -2,7 +2,6 @@ import gql from 'graphql-tag'
 
 export default gql`
   extend type Query {
-    commentDraft(input: CommentDraftInput!): CommentDraft!
     clientPreference: ClientPreference!
     lastFetchRandom: LastFetchRandom!
   }
@@ -11,26 +10,11 @@ export default gql`
     gatewayUrls: [String!]
   }
 
-  type CommentDraft {
-    id: ID!
-    content: String!
-  }
-
-  input CommentDraftInput {
-    id: ID!
-  }
-
   type ClientPreference {
     id: ID!
 
-    "Whether civic liker dialog is hidden"
-    readCivicLikerDialog: Boolean!
-
     "Login or sign up wall in article detail page"
     wall: Boolean!
-
-    "Log route history for page back button"
-    routeHistory: [String!]
 
     "Whether cicle banner is shown"
     circleBanner: Boolean!
@@ -56,5 +40,57 @@ export default gql`
     en
     zh_hans
     zh_hant
+  }
+
+  # Temporary schema extension for Community Watch development.
+  # matters-web CI generates GraphQL types against deployed schemas. Keep this
+  # block until the server schema exposing these fields is deployed there.
+  extend enum UserFeatureFlagType {
+    communityWatch
+    fediverseBeta
+  }
+
+  extend enum BadgeType {
+    carbon_based
+    community_watch
+  }
+
+  # Temporary schema extension for the Fediverse interaction hardening release.
+  # Remove these fields after the matching matters-server schema is deployed.
+  extend type Query {
+    viewerFediverseUnreadCount: Int!
+  }
+
+  extend type FediversePost {
+    liked: Boolean!
+    announced: Boolean!
+    likeActivityId: String
+    announceActivityId: String
+  }
+
+  enum CommunityWatchRemoveCommentReason {
+    porn_ad
+    spam_ad
+  }
+
+  type CommunityWatchAction {
+    createdAt: DateTime!
+    reason: CommunityWatchRemoveCommentReason!
+    uuid: ID!
+  }
+
+  input CommunityWatchRemoveCommentInput {
+    id: ID!
+    reason: CommunityWatchRemoveCommentReason!
+  }
+
+  extend type Comment {
+    communityWatchAction: CommunityWatchAction
+  }
+
+  extend type Mutation {
+    communityWatchRemoveComment(
+      input: CommunityWatchRemoveCommentInput!
+    ): Comment!
   }
 `

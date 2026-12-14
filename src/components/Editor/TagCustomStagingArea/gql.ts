@@ -1,10 +1,10 @@
 import gql from 'graphql-tag'
 
-import { Tag } from '~/components'
+import { ListTag } from '~/components/Tag'
 
 export const EDITOR_RECOMMENDED_TAGS = gql`
-  query EditorRecommendedTags($userName: String!) {
-    user(input: { userName: $userName }) {
+  query EditorRecommendedTags {
+    viewer {
       id
       tags(input: { first: 10 }) {
         edges {
@@ -16,5 +16,5 @@ export const EDITOR_RECOMMENDED_TAGS = gql`
       }
     }
   }
-  ${Tag.fragments.tag}
+  ${ListTag.fragments.tag}
 `

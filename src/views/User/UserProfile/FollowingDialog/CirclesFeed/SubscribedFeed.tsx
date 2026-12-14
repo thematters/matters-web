@@ -5,7 +5,7 @@ import {
   InfiniteScroll,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   Translate,
   usePublicQuery,
   useRoute,
@@ -54,7 +54,7 @@ const SubscribedFeed = () => {
    * Render
    */
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -84,11 +84,11 @@ const SubscribedFeed = () => {
   return (
     <InfiniteScroll hasNextPage={pageInfo.hasNextPage} loadMore={loadMore}>
       <List hasBorder={false}>
-        {edges.map(({ node, cursor }, i) => (
-          <List.Item key={cursor}>
+        {edges.map(({ node }, i) => (
+          <List.Item key={node.id}>
             <CircleDigest.Mini
               circle={node}
-              spacing={['tight', 'base']}
+              spacing={[12, 16]}
               onClick={() =>
                 analytics.trackEvent('click_feed', {
                   type: 'user_circle',

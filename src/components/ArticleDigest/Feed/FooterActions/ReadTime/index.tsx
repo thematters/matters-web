@@ -1,7 +1,8 @@
 import { useIntl } from 'react-intl'
 
+import IconReadingTime from '@/public/static/icons/24px/reading-time.svg'
 import { numAbbr, numRound } from '~/common/utils'
-import { IconReadTime18, TextIcon, Translate } from '~/components'
+import { Icon, TextIcon, Translate } from '~/components'
 import { ActionsReadTimeArticleFragment } from '~/gql/graphql'
 
 import { fragments } from './gql'
@@ -24,18 +25,18 @@ const ReadTime = ({ article }: ResponseCountProps) => {
   }
 
   return (
-    <button
-      type="button"
-      title={intl.formatMessage({
+    <TextIcon
+      icon={<Icon icon={IconReadingTime} size={18} />}
+      size={12}
+      color="grey"
+      aria-label={intl.formatMessage({
         defaultMessage: 'Accumulated read time',
         id: 'U7o9Ba',
       })}
     >
-      <TextIcon icon={<IconReadTime18 size="mdXS" />} size="xs" color="grey">
-        {numAbbr(readHour, 1)}{' '}
-        <Translate zh_hant="小時" zh_hans="小时" en="hours" />
-      </TextIcon>
-    </button>
+      {numAbbr(readHour, 1)}{' '}
+      <Translate zh_hant="小時" zh_hans="小时" en="hours" />
+    </TextIcon>
   )
 }
 

@@ -1,117 +1,72 @@
 import { Editor } from '@matters/matters-editor'
-import { VisuallyHidden } from '@reach/visually-hidden'
-import classNames from 'classnames'
-import { useContext, useState } from 'react'
+import { useId } from 'react'
+import { useVisuallyHidden } from 'react-aria'
+import { useIntl } from 'react-intl'
 
-import { ReactComponent as IconEditorMenuImage } from '@/public/static/icons/32px/editor-menu-image.svg'
-import { ACCEPTED_UPLOAD_IMAGE_TYPES, ASSET_TYPE } from '~/common/enums'
-import { translate, validateImage } from '~/common/utils'
-import {
-  IconSpinner16,
-  LanguageContext,
-  toast,
-  Translate,
-  withIcon,
-} from '~/components'
+import IconEditorImage from '@/public/static/icons/editor-image.svg'
+import { ACCEPTED_UPLOAD_IMAGE_TYPES, BREAKPOINTS } from '~/common/enums'
+import { Icon, Tooltip, useMediaQuery } from '~/components'
 
 import styles from './styles.module.css'
 
 export type UploadImageButtonProps = {
   editor: Editor
-  upload: (input: {
-    file?: any
-    url?: string
-    type?: ASSET_TYPE.embed | ASSET_TYPE.embedaudio
-  }) => Promise<{
-    id: string
-    path: string
-  }>
 }
 
-const UploadImageButton: React.FC<UploadImageButtonProps> = ({
-  editor,
-  upload,
-}) => {
-  const { lang } = useContext(LanguageContext)
-  const [uploading, setUploading] = useState(false)
+const UploadImageButton: React.FC<UploadImageButtonProps> = ({ editor }) => {
+  const intl = useIntl()
+  const isMdUp = useMediaQuery(`(min-width: ${BREAKPOINTS.LG}px)`)
 
   const acceptTypes = ACCEPTED_UPLOAD_IMAGE_TYPES.join(',')
-  const fieldId = 'editor-image-upload-form'
+  const fieldId = useId()
+
+  const { visuallyHiddenProps } = useVisuallyHidden()
 
   const handleChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     event.stopPropagation()
 
-    if (!upload || !event.target || !event.target.files) {
+    const files = event.target?.files
+
+    if (!files || files.length <= 0) {
       return
     }
 
-    const files = event.target.files
-
-    const hasInvalidImage = await Promise.all(
-      Array.from(files).map(validateImage)
-    ).then((results) => results.some((result) => !result))
-    if (hasInvalidImage) {
-      event.target.value = ''
-      return
-    }
-
-    try {
-      setUploading(true)
-
-      for (const file of files) {
-        const { path } = await upload({ file, type: ASSET_TYPE.embed })
-        editor.chain().focus().setFigureImage({ src: path }).run()
-        toast.success({
-          message: <Translate id="successUploadImage" />,
-        })
-      }
-    } catch (e) {
-      toast.error({
-        message: <Translate id="failureUploadImage" />,
-      })
-    }
+    editor.commands.insertFigureImageUploaders({
+      files: Array.from(files),
+    })
 
     event.target.value = ''
-    setUploading(false)
   }
 
-  const labelClasses = classNames({
-    [styles.uploadButton]: true,
-    'u-area-disable': uploading,
-  })
-
   return (
-    <label
-      className={labelClasses}
-      htmlFor={fieldId}
-      title={translate({
-        zh_hant: '插入圖片',
-        zh_hans: '插入图片',
-        en: 'Insert image',
-        lang,
+    <Tooltip
+      content={intl.formatMessage({
+        defaultMessage: 'Image',
+        id: 'G4KR8j',
+        description: 'src/components/Editor',
       })}
+      placement="top"
+      disabled={!isMdUp}
     >
-      {!uploading && withIcon(IconEditorMenuImage)({ size: 'lg' })}
-      {uploading && <IconSpinner16 size="lg" color="greyLight" />}
+      <label className={styles.uploadButton} htmlFor={fieldId}>
+        <Icon icon={IconEditorImage} size={32} />
 
-      <VisuallyHidden>
         <input
           id={fieldId}
           type="file"
           name="file"
-          aria-label={translate({
-            zh_hant: '插入圖片',
-            zh_hans: '插入图片',
-            en: 'Insert image',
-            lang,
+          aria-label={intl.formatMessage({
+            defaultMessage: 'Image',
+            id: 'G4KR8j',
+            description: 'src/components/Editor',
           })}
-          disabled={uploading}
           accept={acceptTypes}
           multiple={true}
           onChange={handleChange}
+          {...visuallyHiddenProps}
         />
-      </VisuallyHidden>
-    </label>
+      </label>
+    </Tooltip>
   )
 }
 

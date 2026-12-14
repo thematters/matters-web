@@ -1,60 +1,158 @@
+import classNames from 'classnames'
 import _isEmpty from 'lodash/isEmpty'
 import _pickBy from 'lodash/pickBy'
+import dynamic from 'next/dynamic'
 import { useContext } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 
-import { ERROR_CODES } from '~/common/enums'
-import { translate } from '~/common/utils'
+import IconMore from '@/public/static/icons/24px/more.svg'
+import {
+  ERROR_CODES,
+  ERROR_MESSAGES,
+  MAX_META_SUMMARY_LENGTH,
+} from '~/common/enums'
+import type { ClickButtonProp as TrackEventProps } from '~/common/utils'
+import { capitalizeFirstLetter, makeSummary } from '~/common/utils'
 import {
   AddCollectionsArticleDialog,
-  AppreciatorsDialog,
+  AddCollectionsArticleDialogProps,
   BookmarkButton,
   Button,
   Dropdown,
-  ERROR_MESSAGES,
-  FingerprintDialog,
-  IconMore16,
+  Icon,
   IconSize,
-  LanguageContext,
   Menu,
   RemoveArticleCollectionDialog,
+  RemoveArticleCollectionDialogProps,
   ShareDialog,
-  SupportersDialog,
+  ShareDialogProps,
+  Spinner,
+  SpinnerBlock,
+  SubmitReport,
   toast,
   ViewerContext,
+  withDialog,
 } from '~/components'
+import { SubmitReportDialogProps } from '~/components/Dialogs/SubmitReportDialog/Dialog'
 import { DropdownActionsArticleFragment } from '~/gql/graphql'
+import { ArchiveUserDialogProps } from '~/views/User/UserProfile/DropdownActions/ArchiveUser/Dialog'
+import {
+  OpenToggleFreezeUserDialogWithProps,
+  ToggleFreezeUserDialogProps,
+} from '~/views/User/UserProfile/DropdownActions/ToggleFreezeUser/Dialog'
+import {
+  OpenToggleRestrictUserDialogWithProps,
+  ToggleRestrictUserDialogProps,
+} from '~/views/User/UserProfile/DropdownActions/ToggleRestrictUser/Dialog'
 
 import AddCollectionButton from './AddCollectionButton'
-import AppreciatorsButton from './AppreciatorsButton'
 import ArchiveArticle from './ArchiveArticle'
-import DonatorsButton from './DonatorsButton'
+import { ArchiveArticleDialogProps } from './ArchiveArticle/Dialog'
+import BanCampaignArticleButton from './BanCampaignArticleButton'
 import EditButton from './EditButton'
 import ExtendButton from './ExtendButton'
-import FingerprintButton from './FingerprintButton'
 import { fragments } from './gql'
+import IPFSButton from './IPFSButton'
 import PinButton from './PinButton'
 import RemoveArticleCollectionButton from './RemoveArticleCollectionButton'
-import RemoveTagButton from './RemoveTagButton'
+import SetArticleChannels from './SetArticleChannels'
+import { SetArticleChannelsDialogProps } from './SetArticleChannels/Dialog'
 import SetBottomCollectionButton from './SetBottomCollectionButton'
-import SetTagSelectedButton from './SetTagSelectedButton'
-import SetTagUnselectedButton from './SetTagUnselectedButton'
 import SetTopCollectionButton from './SetTopCollectionButton'
 import ShareButton from './ShareButton'
 import styles from './styles.module.css'
+import ToggleCampaignFeaturedButton from './ToggleCampaignFeaturedButton'
+import type {
+  OpenToggleRecommendArticleDialogWithProps,
+  ToggleRecommendArticleDialogProps,
+} from './ToggleRecommendArticle/Dialog'
+
+const isAdminView = process.env.NEXT_PUBLIC_ADMIN_VIEW === 'true'
+
+const DynamicSetArticleChannelsButton = dynamic(
+  () => import('./SetArticleChannels/Button'),
+  { loading: () => <SpinnerBlock /> }
+)
+const DynamicToggleRecommendArticleButton = dynamic(
+  () => import('./ToggleRecommendArticle/Button'),
+  { loading: () => <Spinner /> }
+)
+const DynamicToggleRecommendArticleDialog = dynamic(
+  () => import('./ToggleRecommendArticle/Dialog'),
+  { loading: () => <Spinner /> }
+)
+const DynamicToggleFreezeUserButton = dynamic(
+  () =>
+    import('~/views/User/UserProfile/DropdownActions/ToggleFreezeUser/Button'),
+  { loading: () => <Spinner /> }
+)
+const DynamicToggleFreezeUserDialog = dynamic(
+  () =>
+    import('~/views/User/UserProfile/DropdownActions/ToggleFreezeUser/Dialog'),
+  { loading: () => <Spinner /> }
+)
+const DynamicToggleRestrictUserButton = dynamic(
+  () =>
+    import(
+      '~/views/User/UserProfile/DropdownActions/ToggleRestrictUser/Button'
+    ),
+  { loading: () => <Spinner /> }
+)
+const DynamicToggleRestrictUserDialog = dynamic(
+  () =>
+    import(
+      '~/views/User/UserProfile/DropdownActions/ToggleRestrictUser/Dialog'
+    ),
+  { loading: () => <Spinner /> }
+)
+const DynamicArchiveUserButton = dynamic(
+  () => import('~/views/User/UserProfile/DropdownActions/ArchiveUser/Button'),
+  {
+    loading: () => <Spinner />,
+  }
+)
+const DynamicArchiveUserDialog = dynamic(
+  () => import('~/views/User/UserProfile/DropdownActions/ArchiveUser/Dialog'),
+  {
+    loading: () => <Spinner />,
+  }
+)
+
+const DynamicToggleAdArticleButton = dynamic(
+  () => import('./ToggleAdArticle'),
+  {
+    loading: () => <Spinner />,
+  }
+)
+
+const DynamicToggleSpamButton = dynamic(
+  () => import('~/components/ToggleSpam'),
+  {
+    loading: () => <Spinner />,
+  }
+)
+const DynamicTogglePinChannelArticlesButton = dynamic(
+  () => import('./TogglePinChannelArticles'),
+  {
+    loading: () => <Spinner />,
+  }
+)
 
 export interface DropdownActionsControls {
   icon?: React.ReactNode
   size?: IconSize
+  color?: 'greyDark' | 'black'
   sharePath?: string
+  disabled?: boolean
 
   /**
    * options to control visibility
    */
   // force to hide
   hasShare?: boolean
-  hasFingerprint?: boolean
+  hasIPFS?: boolean
   hasExtend?: boolean
+  hasReport?: boolean
 
   // based on type
   inCard?: boolean
@@ -62,9 +160,17 @@ export interface DropdownActionsControls {
 
   // tag
   tagDetailId?: string
-  hasSetTagSelected?: boolean
-  hasSetTagUnselected?: boolean
-  hasRemoveTag?: boolean
+
+  // campaign
+  campaignId?: string
+  campaignFeatured?: boolean
+  hasToggleCampaignFeatured?: boolean
+  hasBanCampaignArticle?: boolean
+
+  // channel
+  channelId?: string
+  pinned?: boolean
+  hasTogglePinChannelArticles?: boolean
 
   hasArchive?: boolean
   hasEdit?: boolean
@@ -76,62 +182,78 @@ export interface DropdownActionsControls {
   hasRemoveCollection?: boolean
   hasSetTopCollection?: boolean
   hasSetBottomCollection?: boolean
-  onSetTopCollection?: () => void
-  onSetBottomCollection?: () => void
-  onRemoveCollection?: () => void
 
   morePublicActions?: React.ReactNode
 }
 
 type DropdownActionsProps = {
   article: DropdownActionsArticleFragment
-} & DropdownActionsControls
+} & DropdownActionsControls &
+  Omit<TrackEventProps, 'type'>
 
 interface Controls {
   hasShare: boolean
-  hasAppreciators: boolean
-  hasDonators: boolean
-  hasFingerprint: boolean
+  hasIPFS: boolean
   hasExtend: boolean
+  hasReport: boolean
   hasSticky: boolean
-  hasSetTagSelected: boolean
-  hasSetTagUnselected: boolean
-  hasRemoveTag: boolean
 }
 
 interface DialogProps {
   openShareDialog: () => void
-  openFingerprintDialog: () => void
-  openAppreciatorsDialog: () => void
-  openSupportersDialog: () => void
+  openSubmitReportDialog: () => void
   openArchiveDialog: () => void
   openAddCollectionsArticleDialog: () => void
   openRemoveArticleCollectionDialog: () => void
+  openSetArticleChannelsDialog: () => void
 }
 
-type BaseDropdownActionsProps = DropdownActionsProps & Controls & DialogProps
+interface AdminProps {
+  openToggleRecommendArticleDialog: (
+    props: OpenToggleRecommendArticleDialogWithProps
+  ) => void
+  openToggleFreezeUserDialog: (
+    props: OpenToggleFreezeUserDialogWithProps
+  ) => void
+  openToggleRestrictUserDialog: (
+    props: OpenToggleRestrictUserDialogWithProps
+  ) => void
+  openArchiveUserDialog: () => void
+}
+
+type BaseDropdownActionsProps = DropdownActionsProps &
+  Controls &
+  DialogProps &
+  AdminProps
 
 const BaseDropdownActions = ({
   article,
 
-  tagDetailId,
   collectionId,
   collectionArticleCount,
 
+  // channel
+  channelId,
+  pinned,
+  hasTogglePinChannelArticles,
+
+  campaignId,
+  campaignFeatured,
+
   icon,
   size,
+  color = 'greyDark',
   inCard,
+  disabled,
 
   hasShare,
-  hasAppreciators,
-  hasDonators,
-  hasFingerprint,
+  hasIPFS,
   hasExtend,
+  hasReport,
   hasSticky,
   hasArchive,
-  hasSetTagSelected,
-  hasSetTagUnselected,
-  hasRemoveTag,
+  hasToggleCampaignFeatured,
+  hasBanCampaignArticle,
   hasEdit,
   hasBookmark,
   hasAddCollection,
@@ -140,103 +262,173 @@ const BaseDropdownActions = ({
   hasSetBottomCollection,
 
   openShareDialog,
-  openFingerprintDialog,
-  openAppreciatorsDialog,
-  openSupportersDialog,
+  openSubmitReportDialog,
   openArchiveDialog,
   openAddCollectionsArticleDialog,
   openRemoveArticleCollectionDialog,
-  onSetBottomCollection,
-  onSetTopCollection,
-  onRemoveCollection,
-}: BaseDropdownActionsProps) => {
-  const { lang } = useContext(LanguageContext)
 
-  const hasPublic =
-    hasShare || hasAppreciators || hasDonators || hasFingerprint || hasExtend
-  const hasPrivate =
-    hasSticky ||
-    hasArchive ||
-    hasSetTagSelected ||
-    hasSetTagUnselected ||
-    hasRemoveTag
+  // admin
+  openToggleRecommendArticleDialog,
+  openToggleFreezeUserDialog,
+  openToggleRestrictUserDialog,
+  openArchiveUserDialog,
+  openSetArticleChannelsDialog,
+
+  // tracker
+  pageType,
+  pageComponent,
+}: BaseDropdownActionsProps) => {
+  const viewer = useContext(ViewerContext)
+
+  const isAuth = viewer.isAuthed
+  const isAuthor = viewer.id === article.author.id
+
+  const trackEventProps = { pageType, pageComponent }
 
   const Content = () => (
     <Menu>
-      {/* public */}
-      {hasShare && <ShareButton openDialog={openShareDialog} />}
-      {hasAppreciators && (
-        <AppreciatorsButton openDialog={openAppreciatorsDialog} />
-      )}
-      {hasDonators && <DonatorsButton openDialog={openSupportersDialog} />}
-      {hasFingerprint && (
-        <FingerprintButton openDialog={openFingerprintDialog} />
+      {/**********
+       * Public
+       ************/}
+
+      {/* article detail */}
+      {hasShare && (
+        <ShareButton openDialog={openShareDialog} {...trackEventProps} />
       )}
       {hasExtend && <ExtendButton article={article} />}
 
-      {/* private */}
-      {hasPublic && hasPrivate && <Menu.Divider />}
+      {/* user articles */}
+      {hasSticky && <PinButton article={article} />}
+
+      {/* all pages */}
+      {hasBookmark && isAuth && (
+        <BookmarkButton article={article} inCard={inCard} iconSize={20} />
+      )}
+
+      {/* user articles */}
+      {hasIPFS && <IPFSButton article={article} {...trackEventProps} />}
+
+      {/* article detail */}
+      {hasReport && isAuth && !isAuthor && (
+        <SubmitReport.Button
+          openDialog={openSubmitReportDialog}
+          {...{ type: 'report_article_open', ...trackEventProps }}
+        />
+      )}
       {hasEdit && <EditButton article={article} />}
+
+      {/* user articles */}
       {hasAddCollection && (
         <AddCollectionButton openDialog={openAddCollectionsArticleDialog} />
       )}
-
-      {hasSticky && <PinButton article={article} />}
-
-      {hasBookmark && (
-        <BookmarkButton article={article} inCard={inCard} size="mdS" />
+      {hasArchive && (
+        <>
+          <Menu.Divider />
+          <ArchiveArticle.Button openDialog={openArchiveDialog} />
+        </>
       )}
 
-      {hasSetTagSelected && tagDetailId && (
-        <SetTagSelectedButton article={article} tagId={tagDetailId} />
-      )}
-      {hasSetTagUnselected && tagDetailId && (
-        <SetTagUnselectedButton article={article} tagId={tagDetailId} />
-      )}
-      {hasRemoveTag && tagDetailId && (
-        <RemoveTagButton article={article} tagId={tagDetailId} />
-      )}
-
-      {hasArchive && <Menu.Divider />}
-      {hasArchive && <ArchiveArticle.Button openDialog={openArchiveDialog} />}
-
+      {/* collection detail */}
       {(hasSetTopCollection || hasSetBottomCollection) &&
         collectionId &&
         collectionArticleCount && (
           <>
             <Menu.Divider />
-            {hasSetTopCollection && onSetTopCollection && (
+            {hasSetTopCollection && (
               <SetTopCollectionButton
                 articleId={article.id}
                 collectionId={collectionId}
-                onClick={onSetTopCollection}
               />
             )}
-            {hasSetBottomCollection && onSetBottomCollection && (
+            {hasSetBottomCollection && (
               <SetBottomCollectionButton
                 articleId={article.id}
                 collectionId={collectionId}
                 collectionArticleCount={collectionArticleCount}
-                onClick={onSetBottomCollection}
               />
             )}
           </>
         )}
-
-      {hasRemoveCollection && onRemoveCollection && (
+      {hasRemoveCollection && (
         <>
           <Menu.Divider />
           <RemoveArticleCollectionButton
-            onClick={onRemoveCollection}
             openDialog={openRemoveArticleCollectionDialog}
           />
+        </>
+      )}
+
+      {/* campaign detail */}
+      {hasToggleCampaignFeatured && campaignId && (
+        <ToggleCampaignFeaturedButton
+          articleId={article.id}
+          campaignId={campaignId}
+          campaignFeatured={!!campaignFeatured}
+        />
+      )}
+      {hasBanCampaignArticle && campaignId && (
+        <>
+          <Menu.Divider />
+          <BanCampaignArticleButton
+            articleId={article.id}
+            campaignId={campaignId}
+          />
+        </>
+      )}
+
+      {/**********
+       * Admin
+       ************/}
+      {isAdminView && viewer.isAdmin && (
+        <>
+          <Menu.Divider />
+          <DynamicSetArticleChannelsButton
+            openDialog={openSetArticleChannelsDialog}
+          />
+          {hasTogglePinChannelArticles && channelId && (
+            <DynamicTogglePinChannelArticlesButton
+              articleId={article.id}
+              channelId={channelId}
+              pinned={!!pinned}
+            />
+          )}
+          <DynamicToggleRecommendArticleButton
+            id={article.id}
+            type="icymi"
+            openDialog={openToggleRecommendArticleDialog}
+          />
+          <DynamicToggleSpamButton
+            type="article"
+            shortHash={article.shortHash}
+          />
+          <DynamicToggleAdArticleButton shortHash={article.shortHash} />
+          <DynamicToggleRestrictUserButton
+            id={article.author.id}
+            openDialog={openToggleRestrictUserDialog}
+          />
+          <DynamicToggleFreezeUserButton
+            id={article.author.id}
+            openDialog={openToggleFreezeUserDialog}
+          />
+          <DynamicArchiveUserButton openDialog={openArchiveUserDialog} />
         </>
       )}
     </Menu>
   )
 
+  const intl = useIntl()
+  const moreActionText = intl.formatMessage({
+    defaultMessage: 'More Actions',
+    id: 'A7ugfn',
+  })
+
+  const moreButtonClasses = classNames({
+    [styles.moreButton]: true,
+    [styles[`text${capitalizeFirstLetter(color)}`]]: !!color,
+  })
+
   return (
-    <Dropdown content={<Content />}>
+    <Dropdown content={<Content />} appendTo={() => document.body}>
       {({ openDropdown, ref }) =>
         inCard ? (
           <button
@@ -244,22 +436,24 @@ const BaseDropdownActions = ({
               e.preventDefault()
               openDropdown()
             }}
-            aria-label={translate({ id: 'moreActions', lang })}
+            aria-label={moreActionText}
             aria-haspopup="listbox"
             ref={ref}
-            className={styles.moreButton}
+            className={moreButtonClasses}
           >
-            {icon ? icon : <IconMore16 size={size} />}
+            {icon ? icon : <Icon icon={IconMore} size={size} />}
           </button>
         ) : (
           <Button
             onClick={openDropdown}
-            spacing={['xtight', 'xtight']}
-            bgActiveColor="greyLighter"
-            aria-label={translate({ id: 'moreActions', lang })}
+            spacing={[8, 8]}
+            borderRadius={'5rem'}
+            bgActiveColor={'greyLighter'}
+            aria-label={moreActionText}
             ref={ref}
+            disabled={disabled}
           >
-            {icon ? icon : <IconMore16 size={size} />}
+            {icon ? icon : <Icon icon={IconMore} size={size} />}
           </Button>
         )
       }
@@ -273,15 +467,11 @@ const DropdownActions = (props: DropdownActionsProps) => {
     collectionId,
 
     hasShare,
-    hasFingerprint = true,
     hasExtend = true,
+    hasReport,
 
     inCard,
     inUserArticles,
-
-    hasSetTagSelected,
-    hasSetTagUnselected,
-    hasRemoveTag,
 
     hasEdit,
     hasArchive,
@@ -307,10 +497,8 @@ const DropdownActions = (props: DropdownActionsProps) => {
   const controls = {
     // public
     hasShare: !!hasShare,
-    hasAppreciators: article.likesReceived.totalCount > 0 && !inCard,
-    hasDonators: article.donationsDialog.totalCount > 0 && !inCard,
-    hasFingerprint: hasFingerprint && (isActive || isArticleAuthor) && !inCard,
     hasExtend: hasExtend && !!isActive && !inCard,
+    hasReport: !!hasReport && !isArticleAuthor,
 
     // privates
     hasSticky: !!(
@@ -321,9 +509,6 @@ const DropdownActions = (props: DropdownActionsProps) => {
     ),
     hasArchive:
       !!hasArchive && isArticleAuthor && isActive && !viewer.isArchived,
-    hasSetTagSelected: !!hasSetTagSelected,
-    hasSetTagUnselected: !!hasSetTagUnselected,
-    hasRemoveTag: !!hasRemoveTag,
     hasEdit: !!hasEdit && isActive && isArticleAuthor,
     hasBookmark: !!hasBookmark,
     hasAddCollection: hasAddCollection && isActive && isArticleAuthor,
@@ -333,67 +518,128 @@ const DropdownActions = (props: DropdownActionsProps) => {
       hasSetBottomCollection && isActive && isArticleAuthor,
   }
 
-  if (_isEmpty(_pickBy(controls))) {
+  // Keep the more button only when there is at least one visible action.
+  // Admin-only items render solely when NEXT_PUBLIC_ADMIN_VIEW is on; otherwise
+  // an empty Tippy box shows as a thin vertical border line.
+  if (_isEmpty(_pickBy(controls)) && !(isAdminView && viewer.isAdmin)) {
     return null
   }
 
-  return (
-    <ShareDialog path={props.sharePath}>
-      {({ openDialog: openShareDialog }) => (
-        <FingerprintDialog article={article}>
-          {({ openDialog: openFingerprintDialog }) => (
-            <AppreciatorsDialog article={article}>
-              {({ openDialog: openAppreciatorsDialog }) => (
-                <SupportersDialog article={article}>
-                  {({ openDialog: openSupportersDialog }) => (
-                    <ArchiveArticle.Dialog article={article}>
-                      {({ openDialog: openArchiveDialog }) => (
-                        <AddCollectionsArticleDialog articleId={article.id}>
-                          {({
-                            openDialog: openAddCollectionsArticleDialog,
-                          }) => (
-                            <RemoveArticleCollectionDialog
-                              articleId={article.id}
-                              articleTitle={article.title}
-                              collectionId={collectionId || ''}
-                            >
-                              {({
-                                openDialog: openRemoveArticleCollectionDialog,
-                              }) => (
-                                <BaseDropdownActions
-                                  {...props}
-                                  {...controls}
-                                  openShareDialog={openShareDialog}
-                                  openFingerprintDialog={openFingerprintDialog}
-                                  openAppreciatorsDialog={
-                                    openAppreciatorsDialog
-                                  }
-                                  openSupportersDialog={openSupportersDialog}
-                                  openArchiveDialog={
-                                    viewer.isFrozen ? forbid : openArchiveDialog
-                                  }
-                                  openAddCollectionsArticleDialog={
-                                    openAddCollectionsArticleDialog
-                                  }
-                                  openRemoveArticleCollectionDialog={
-                                    openRemoveArticleCollectionDialog
-                                  }
-                                />
-                              )}
-                            </RemoveArticleCollectionDialog>
-                          )}
-                        </AddCollectionsArticleDialog>
-                      )}
-                    </ArchiveArticle.Dialog>
-                  )}
-                </SupportersDialog>
-              )}
-            </AppreciatorsDialog>
-          )}
-        </FingerprintDialog>
-      )}
-    </ShareDialog>
+  const WithShareDialog = withDialog<Omit<ShareDialogProps, 'children'>>(
+    BaseDropdownActions as React.ComponentType<object>,
+    ShareDialog,
+    {
+      title: article.author.displayName
+        ? `${makeSummary(article.title, MAX_META_SUMMARY_LENGTH)} - ${article.author.displayName} - Matters`
+        : `${makeSummary(article.title, MAX_META_SUMMARY_LENGTH)} - Matters`,
+      path: props.sharePath,
+    },
+    ({ openDialog }) => ({ ...props, ...controls, openShareDialog: openDialog })
   )
+  const WithReport = withDialog<Omit<SubmitReportDialogProps, 'children'>>(
+    WithShareDialog,
+    SubmitReport.Dialog,
+    { id: article.id },
+    ({ openDialog }) => ({ openSubmitReportDialog: openDialog })
+  )
+  const WithArchiveArticle = withDialog<
+    Omit<ArchiveArticleDialogProps, 'children'>
+  >(WithReport, ArchiveArticle.Dialog, { article }, ({ openDialog }) => ({
+    openArchiveDialog: viewer.isFrozen ? forbid : openDialog,
+  }))
+  const WithAddCollectionsArticle = withDialog<
+    Omit<AddCollectionsArticleDialogProps, 'children'>
+  >(
+    WithArchiveArticle,
+    AddCollectionsArticleDialog,
+    { articleId: article.id },
+    ({ openDialog }) => ({ openAddCollectionsArticleDialog: openDialog })
+  )
+  const WithRemoveArticleCollection = withDialog<
+    Omit<RemoveArticleCollectionDialogProps, 'children'>
+  >(
+    WithAddCollectionsArticle,
+    RemoveArticleCollectionDialog,
+    {
+      articleId: article.id,
+      articleTitle: article.title,
+      collectionId: collectionId || '',
+    },
+    ({ openDialog }) => ({ openRemoveArticleCollectionDialog: openDialog })
+  )
+
+  // exclude admin code on build
+  if (!isAdminView || !viewer.isAdmin) {
+    return <WithRemoveArticleCollection />
+  }
+
+  /**
+   * ADMIN ONLY
+   */
+  const WithSetArticleChannels = withDialog<
+    Omit<SetArticleChannelsDialogProps, 'children'>
+  >(
+    WithRemoveArticleCollection,
+    SetArticleChannels.Dialog,
+    { article },
+    ({ openDialog }) => ({
+      openSetArticleChannelsDialog: openDialog,
+    })
+  )
+
+  const WithToggleRecommendArticle = withDialog<
+    Omit<ToggleRecommendArticleDialogProps, 'children'>
+  >(
+    WithSetArticleChannels,
+    DynamicToggleRecommendArticleDialog as React.ComponentType<
+      Omit<ToggleRecommendArticleDialogProps, 'children'> & {
+        children: (props: { openDialog: () => void }) => React.ReactNode
+      }
+    >,
+    { article },
+    ({ openDialog }) => ({
+      openToggleRecommendArticleDialog: openDialog,
+    })
+  )
+
+  const WithToggleRetrictUser = withDialog<
+    Omit<ToggleRestrictUserDialogProps, 'children'>
+  >(
+    WithToggleRecommendArticle,
+    DynamicToggleRestrictUserDialog as React.ComponentType<
+      Omit<ToggleRestrictUserDialogProps, 'children'> & {
+        children: (props: { openDialog: () => void }) => React.ReactNode
+      }
+    >,
+    { id: article.author.id, userName: article.author.userName! },
+    ({ openDialog }) => ({
+      openToggleRestrictUserDialog: openDialog,
+    })
+  )
+
+  const WithToggleFreezeUser = withDialog<
+    Omit<ToggleFreezeUserDialogProps, 'children'>
+  >(
+    WithToggleRetrictUser,
+    DynamicToggleFreezeUserDialog as React.ComponentType<
+      Omit<ToggleFreezeUserDialogProps, 'children'> & {
+        children: (props: { openDialog: () => void }) => React.ReactNode
+      }
+    >,
+    { id: article.author.id, userName: article.author.userName! },
+    ({ openDialog }) => ({
+      openToggleFreezeUserDialog: openDialog,
+    })
+  )
+
+  const WithArchiveUser = withDialog<Omit<ArchiveUserDialogProps, 'children'>>(
+    WithToggleFreezeUser,
+    DynamicArchiveUserDialog,
+    { id: article.author.id, userName: article.author.userName! },
+    ({ openDialog }) => ({ openArchiveUserDialog: openDialog })
+  )
+
+  return <WithArchiveUser />
 }
 
 DropdownActions.fragments = fragments

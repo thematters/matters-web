@@ -1,9 +1,10 @@
-import { VisuallyHidden } from '@reach/visually-hidden'
 import classNames from 'classnames'
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
+import { useVisuallyHidden } from 'react-aria'
+import { useIntl } from 'react-intl'
 
 import { PAYMENT_CURRENCY as CURRENCY } from '~/common/enums'
-import { formatAmount, translate } from '~/common/utils'
+import { formatAmount } from '~/common/utils'
 
 import Field, { FieldProps } from '../Field'
 import styles from './styles.module.css'
@@ -29,7 +30,7 @@ interface BaseOptionProps {
 }
 
 type CustomAmountProps = {
-  customAmount: {
+  customAmount?: {
     error?: string
     hint?: React.ReactNode
   } & React.DetailedHTMLProps<
@@ -40,6 +41,8 @@ type CustomAmountProps = {
 
 type AmountOptionProps = {
   amount: number
+  currentAmount: number
+  defaultAmount?: number
 } & BaseOptionProps &
   FieldProps &
   React.DetailedHTMLProps<
@@ -49,7 +52,8 @@ type AmountOptionProps = {
 
 type ComposedAmountInputProps = {
   amounts: { [key in CURRENCY]: number[] }
-  lang: Language
+  currentAmount: number
+  defaultAmount?: number
 } & BaseOptionProps &
   Omit<FieldProps, 'fieldMsgId'> &
   React.DetailedHTMLProps<
@@ -61,30 +65,29 @@ type ComposedAmountInputProps = {
 const AmountOption: React.FC<AmountOptionProps> = ({
   amount,
   currency,
-  balance,
   name,
 
   fieldMsgId,
-  value,
+  currentAmount,
+  defaultAmount,
 
   disabled,
   ...inputProps
 }) => {
-  const inputRef: React.RefObject<any> = useRef(null)
+  const inputRef: React.RefObject<HTMLInputElement> = useRef(null)
 
-  const fieldId = `field-${name}-${amount}`
+  const fieldId = useId()
+  const { visuallyHiddenProps } = useVisuallyHidden()
 
-  const isBalanceInsufficient =
-    typeof balance === 'number' ? balance < amount : false
-  const isActive = value === amount
+  const isActive = currentAmount === amount
 
   const amountClasses = classNames({
     [styles.radioInputItem]: true,
     [styles.active]: isActive,
-    'u-area-disable': disabled || isBalanceInsufficient,
+    'u-area-disable': disabled,
   })
 
-  const decimals = currency === CURRENCY.USDT ? 2 : 0
+  const decimals = 0
 
   useEffect(() => {
     if (!isActive && inputRef.current) {
@@ -96,20 +99,21 @@ const AmountOption: React.FC<AmountOptionProps> = ({
   return (
     <li className={amountClasses}>
       <label htmlFor={fieldId}>
-        {formatAmount(amount, decimals)}
+        <span className={styles.currency}>{currency}</span>
+        <span className={styles.amount}>{formatAmount(amount, decimals)}</span>
 
-        <VisuallyHidden>
-          <input
-            {...inputProps}
-            aria-describedby={fieldMsgId}
-            disabled={disabled}
-            id={fieldId}
-            name={name}
-            value={amount}
-            type="radio"
-            ref={inputRef}
-          />
-        </VisuallyHidden>
+        <input
+          {...inputProps}
+          aria-describedby={fieldMsgId}
+          disabled={disabled}
+          id={fieldId}
+          name={name} // share the same name for single selection
+          value={amount}
+          defaultChecked={defaultAmount === amount}
+          type="radio"
+          ref={inputRef}
+          {...visuallyHiddenProps}
+        />
       </label>
     </li>
   )
@@ -125,7 +129,6 @@ const ComposedAmountInput: React.FC<ComposedAmountInputProps> = ({
   error,
   hintAlign,
 
-  lang,
   customAmount,
 
   spacingTop,
@@ -133,6 +136,7 @@ const ComposedAmountInput: React.FC<ComposedAmountInputProps> = ({
 
   ...inputProps
 }) => {
+  const intl = useIntl()
   const fieldMsgId = `field-msg-${name}`
 
   const options = amounts[currency]
@@ -149,7 +153,7 @@ const ComposedAmountInput: React.FC<ComposedAmountInputProps> = ({
     error: customAmountError,
     hint: customAmountHint,
     ...customAmountInputProps
-  } = customAmount
+  } = customAmount || {}
 
   return (
     <section className={styles.amountInput}>
@@ -162,20 +166,26 @@ const ComposedAmountInput: React.FC<ComposedAmountInputProps> = ({
 
         {customAmount && (
           <section className={styles.customInput}>
-            <input
-              className={
-                customAmountError ? `error ${styles.input}` : styles.input
-              }
-              type="number"
-              name="customAmount"
-              placeholder={translate({ id: 'enterCustomAmount', lang })}
-              value={undefined}
-              autoComplete="nope"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck="false"
-              {...customAmountInputProps}
-            />
+            <section className={styles.inputWrapper}>
+              <span className={styles.unit}>{currency}</span>
+              <input
+                className={
+                  customAmountError ? `error ${styles.input}` : styles.input
+                }
+                type="number"
+                name="customAmount"
+                placeholder={intl.formatMessage({
+                  defaultMessage: 'Enter the amount',
+                  id: 'eZ0m39',
+                })}
+                value={undefined}
+                autoComplete="nope"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
+                {...customAmountInputProps}
+              />
+            </section>
 
             {customAmountHint && (
               <div className={styles.hint}>{customAmountHint}</div>
@@ -185,8 +195,8 @@ const ComposedAmountInput: React.FC<ComposedAmountInputProps> = ({
 
         <Field.Footer
           fieldMsgId={fieldMsgId}
-          hint={hint}
           error={error}
+          hint={hint}
           hintAlign={hintAlign}
         />
       </Field>

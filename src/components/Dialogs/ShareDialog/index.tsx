@@ -1,14 +1,14 @@
 import dynamic from 'next/dynamic'
 
+import { TEST_ID } from '~/common/enums'
 import { analytics, isMobile } from '~/common/utils'
-import { Dialog, Spinner, useDialogSwitch } from '~/components'
+import { Dialog, SpinnerBlock, useDialogSwitch } from '~/components'
 
 import { ShareDialogContentProps } from './Content'
 
 export type ShareDialogProps = {
-  title?: string
-  path?: string
-  tags?: string[]
+  title?: string | null
+  path?: string | null
 
   disableNativeShare?: boolean
 
@@ -22,7 +22,6 @@ type BaseShareDialogProps = {
   onShare: (fallbackShare: () => void) => void
   shareTitle: string
   shareLink: string
-  shareTags?: string[]
 } & Pick<
   ShareDialogProps,
   'children' | 'headerTitle' | 'description' | 'btns' | 'smUpBtns'
@@ -30,7 +29,7 @@ type BaseShareDialogProps = {
 
 const DynamicContent = dynamic(() => import('./Content'), {
   ssr: false,
-  loading: Spinner,
+  loading: () => <SpinnerBlock />,
 })
 
 const BaseShareDialog = ({
@@ -46,7 +45,11 @@ const BaseShareDialog = ({
     <>
       {children({ openDialog: () => onShare(openDialog) })}
 
-      <Dialog isOpen={show} onDismiss={closeDialog}>
+      <Dialog
+        isOpen={show}
+        onDismiss={closeDialog}
+        testId={TEST_ID.DIALOG_SHARE}
+      >
         <DynamicContent {...props} closeDialog={closeDialog} />
       </Dialog>
     </>
@@ -56,13 +59,14 @@ const BaseShareDialog = ({
 function tryDecodeUrl(url: string) {
   try {
     return decodeURIComponent(url)
-  } catch (err) {
+  } catch {
     return url
   }
 }
 
 export const ShareDialog = (props: ShareDialogProps) => {
-  const { title, path, tags } = props
+  const { title, path } = props
+
   const shareLink = tryDecodeUrl(
     typeof window !== 'undefined'
       ? path
@@ -74,7 +78,7 @@ export const ShareDialog = (props: ShareDialogProps) => {
     title || (typeof window !== 'undefined' ? window.document.title || '' : '')
 
   const onShare = async (fallbackShare: () => void) => {
-    const navigator = window.navigator as any
+    const navigator = window.navigator
 
     analytics.trackEvent('share_dialog', { step: 'open_share' })
 
@@ -105,7 +109,6 @@ export const ShareDialog = (props: ShareDialogProps) => {
           onShare={onShare}
           shareTitle={shareTitle}
           shareLink={shareLink}
-          shareTags={Array.from(new Set(tags)).filter(Boolean)}
         />
       }
     >

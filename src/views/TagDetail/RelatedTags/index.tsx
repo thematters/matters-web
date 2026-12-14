@@ -1,24 +1,9 @@
-import { useQuery } from '@apollo/react-hooks'
 import classNames from 'classnames'
-import _chunk from 'lodash/chunk'
-import _get from 'lodash/get'
-import _random from 'lodash/random'
 import { FormattedMessage } from 'react-intl'
 
-import { PATHS } from '~/common/enums'
 import { analytics } from '~/common/utils'
-import {
-  List,
-  PageHeader,
-  ShuffleButton,
-  Slides,
-  TagDigest,
-  usePublicQuery,
-  ViewAllButton,
-  ViewMoreCard,
-} from '~/components'
-import FETCH_RECORD from '~/components/GQL/queries/lastFetchRandom'
-import { LastFetchRandomQuery, TagDetailRecommendedQuery } from '~/gql/graphql'
+import { ArticleTag, usePublicQuery } from '~/components'
+import { TagDetailRecommendedQuery } from '~/gql/graphql'
 
 import { RELATED_TAGS } from './gql'
 import styles from './styles.module.css'
@@ -28,48 +13,22 @@ interface RelatedTagsProps {
   inSidebar?: boolean
 }
 
-const RelatedTagsHeader = ({
-  hasViewAll,
-  hasShuffle,
-  onShuffle,
-}: {
-  hasViewAll?: boolean
-  hasShuffle?: boolean
-  onShuffle?: () => void
-}) => {
+const RelatedTagsHeader = () => {
   return (
-    <PageHeader
-      title={
-        <FormattedMessage
-          defaultMessage="Related Tags"
-          id="HFVDeB"
-          description="src/views/TagDetail/RelatedTags/index.tsx"
-        />
-      }
-      is="h2"
-      hasBorder={false}
-    >
-      <section className={styles.right}>
-        {hasShuffle && <ShuffleButton onClick={onShuffle} />}
-        {hasViewAll && <ViewAllButton href={PATHS.TAGS} />}
-      </section>
-    </PageHeader>
+    <section className={styles.header}>
+      <FormattedMessage
+        defaultMessage="Related Tags"
+        id="HFVDeB"
+        description="src/views/TagDetail/RelatedTags/index.tsx"
+      />
+    </section>
   )
 }
 
 const RelatedTags: React.FC<RelatedTagsProps> = ({ tagId, inSidebar }) => {
-  const { data: lastFetchRandom, client } = useQuery<LastFetchRandomQuery>(
-    FETCH_RECORD,
-    { variables: { id: 'local' } }
-  )
-
-  const lastRandom = lastFetchRandom?.lastFetchRandom.feedTags
-
-  const { data, refetch } = usePublicQuery<TagDetailRecommendedQuery>(
+  const { data, loading } = usePublicQuery<TagDetailRecommendedQuery>(
     RELATED_TAGS,
-    {
-      variables: { id: tagId, random: lastRandom || 0 },
-    }
+    { variables: { id: tagId } }
   )
 
   const { edges } =
@@ -83,18 +42,8 @@ const RelatedTags: React.FC<RelatedTagsProps> = ({ tagId, inSidebar }) => {
       id,
     })
 
-  if (!edges || edges.length <= 0) {
+  if (!loading && (!edges || edges.length === 0)) {
     return null
-  }
-
-  const shuffle = () => {
-    const random = _random(0, 49)
-    refetch({ random })
-
-    client.writeData({
-      id: 'LastFetchRandom:local',
-      data: { feedAuthors: random },
-    })
   }
 
   const relatedTagsClasses = classNames({
@@ -102,58 +51,19 @@ const RelatedTags: React.FC<RelatedTagsProps> = ({ tagId, inSidebar }) => {
     [styles.inSidebar]: inSidebar,
   })
 
-  if (!inSidebar) {
-    return (
-      <section className={relatedTagsClasses}>
-        <Slides header={<RelatedTagsHeader hasShuffle onShuffle={shuffle} />}>
-          {_chunk(edges, 5).map((chunks, edgeIndex) => (
-            <Slides.Item size="md" key={edgeIndex}>
-              <section>
-                {chunks.map(({ node, cursor }, nodeIndex) => (
-                  <TagDigest.Sidebar
-                    key={cursor}
-                    tag={node}
-                    onClick={() =>
-                      trackRelatedTags(
-                        (edgeIndex + 1) * (nodeIndex + 1) - 1,
-                        node.id
-                      )
-                    }
-                  />
-                ))}
-              </section>
-            </Slides.Item>
-          ))}
-        </Slides>
-
-        <section className={styles.backToAll}>
-          <ViewMoreCard
-            spacing={['tight', 'tight']}
-            href={PATHS.TAGS}
-            iconProps={{ size: 'sm' }}
-            textIconProps={{ size: 'sm', weight: 'md', spacing: 'xxtight' }}
-            textAlign="center"
-          >
-            <FormattedMessage defaultMessage="Back to All" id="o2Na0B" />
-          </ViewMoreCard>
-        </section>
-      </section>
-    )
-  }
-
   return (
     <section className={relatedTagsClasses}>
-      <RelatedTagsHeader hasViewAll hasShuffle onShuffle={shuffle} />
-      <List hasBorder={false}>
-        {edges?.map(({ node, cursor }, i) => (
-          <List.Item key={cursor}>
-            <TagDigest.Sidebar
+      <RelatedTagsHeader />
+      <section className={styles.tags}>
+        {edges &&
+          edges?.map(({ node }, i) => (
+            <ArticleTag
+              key={node.id}
               tag={node}
               onClick={() => trackRelatedTags(i, node.id)}
             />
-          </List.Item>
-        ))}
-      </List>
+          ))}
+      </section>
     </section>
   )
 }

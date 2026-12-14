@@ -1,10 +1,11 @@
+import { ApolloError } from '@apollo/client'
 import { useFormik } from 'formik'
 import _pickBy from 'lodash/pickBy'
 import { useRouter } from 'next/router'
-import { useContext, useState } from 'react'
+import { useId, useState } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import CIRCLE_COVER from '@/public/static/images/circle-cover.svg'
+import IMAGE_CIRCLE_COVER from '@/public/static/images/circle-cover.svg?url'
 import {
   ASSET_TYPE,
   ENTITY_TYPE,
@@ -22,7 +23,6 @@ import {
   CoverUploader,
   Dialog,
   Form,
-  LanguageContext,
   Layout,
   toast,
   useMutation,
@@ -59,14 +59,11 @@ const Init: React.FC<FormProps> = ({ circle, type, purpose, closeDialog }) => {
   const [update] = useMutation<PutCircleMutation>(PUT_CIRCLE, undefined, {
     showToast: false,
   })
-  const { lang } = useContext(LanguageContext)
   const isInPage = purpose === 'page'
-
   const isCreate = type === 'create'
-  const formId = 'edit-circle-profile-form'
-  const titleId = isCreate ? 'circleCreation' : 'basicProfile'
-
+  const formId = useId()
   const intl = useIntl()
+
   const {
     values,
     errors,
@@ -88,9 +85,9 @@ const Init: React.FC<FormProps> = ({ circle, type, purpose, closeDialog }) => {
     validate: ({ displayName, description }) =>
       _pickBy({
         displayName: !isCreate
-          ? validateCircleDisplayName(displayName, lang)
+          ? validateCircleDisplayName(displayName, intl)
           : undefined,
-        description: validateDescription(description, lang),
+        description: validateDescription(description, intl),
       }),
     onSubmit: async (
       { avatar, cover, displayName, description },
@@ -109,7 +106,7 @@ const Init: React.FC<FormProps> = ({ circle, type, purpose, closeDialog }) => {
           },
         })
 
-        toast.success({
+        toast.info({
           message: isCreate ? (
             <FormattedMessage
               defaultMessage="Circle successfully created"
@@ -134,7 +131,7 @@ const Init: React.FC<FormProps> = ({ circle, type, purpose, closeDialog }) => {
       } catch (error) {
         setSubmitting(false)
 
-        const [messages, codes] = parseFormSubmitErrors(error as any)
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
         setFieldError('description', intl.formatMessage(messages[codes[0]]))
       }
     },
@@ -149,11 +146,12 @@ const Init: React.FC<FormProps> = ({ circle, type, purpose, closeDialog }) => {
           type="circle"
           assetType={ASSET_TYPE.circleCover}
           cover={circle.cover}
-          fallbackCover={CIRCLE_COVER}
+          fallbackCover={IMAGE_CIRCLE_COVER.src}
           inEditor
           onUploaded={(assetId) => setFieldValue('cover', assetId)}
           onUploadStart={() => setCoverLoading(true)}
           onUploadEnd={() => setCoverLoading(false)}
+          onReset={() => setFieldValue('cover', null)}
           entityType={ENTITY_TYPE.user}
           entityId={circle.id}
         />
@@ -242,7 +240,15 @@ const Init: React.FC<FormProps> = ({ circle, type, purpose, closeDialog }) => {
     return (
       <>
         <Layout.Header
-          left={<Layout.Header.Title id={titleId} />}
+          left={
+            <Layout.Header.Title>
+              {isCreate ? (
+                <FormattedMessage defaultMessage="Create Circle" id="ESn43O" />
+              ) : (
+                <FormattedMessage defaultMessage="Edit Circle" id="H8hiL/" />
+              )}
+            </Layout.Header.Title>
+          }
           right={
             <>
               <span />
@@ -265,7 +271,13 @@ const Init: React.FC<FormProps> = ({ circle, type, purpose, closeDialog }) => {
   return (
     <>
       <Dialog.Header
-        title={titleId}
+        title={
+          isCreate ? (
+            <FormattedMessage defaultMessage="Create Circle" id="ESn43O" />
+          ) : (
+            <FormattedMessage defaultMessage="Profile" id="itPgxd" />
+          )
+        }
         closeDialog={closeDialog}
         rightBtn={SubmitButton}
       />

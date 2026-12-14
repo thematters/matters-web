@@ -1,0 +1,66 @@
+.cover {
+  position: relative;
+  width: 100%;
+  margin-bottom: var(--sp16);
+  font-size: 0;
+
+  &.hasCover {
+    &::after {
+      display: block;
+      padding-bottom: 50%;
+      content: '';
+
+      @media (--xs-up) {
+        padding-bottom: 100%;
+      }
+    }
+  }
+
+  & img {
+    @mixin object-fit-cover;
+
+    overflow: hidden;
+    border-radius: 0.5rem;
+  }
+
+  & .pinned {
+    position: absolute;
+    top: -1.3125rem;
+    right: 15.67px;
+    height: 2.25rem;
+    padding: 0.5rem;
+  }
+}
+
+.author {
+  display: flex;
+}
+
+.title {
+  padding-top: var(--sp8);
+}
+
+.coverIcon {
+  & svg {
+    width: 100%;
+    height: 50%;
+
+    @media (--xs-up) {
+      height: 100%;
+    }
+  }
+}
+
+.campaignName {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: var(--sp4) var(--sp16);
+  font-size: var(--sp12);
+  line-height: 1.125rem;
+  color: var(--color-white);
+  background-color: var(--color-other-mask);
+  border-bottom-right-radius: 0.5rem;
+  border-bottom-left-radius: 0.5rem;
+}

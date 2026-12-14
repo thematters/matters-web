@@ -1,20 +1,23 @@
-import { analytics } from '~/common/utils'
-import {
-  EditorSearchSelectDialog,
-  IconHashTag24,
-  // SearchSelectNode,
-  Tag,
-} from '~/components'
-import { SearchSelectNode } from '~/components/Forms/SearchSelectForm'
-import { DigestTagFragment } from '~/gql/graphql'
+import { FetchResult } from '@apollo/client'
+import { useState } from 'react'
+import { FormattedMessage, useIntl } from 'react-intl'
 
-import TagCustomStagingArea from '../../TagCustomStagingArea'
+import IconPlus from '@/public/static/icons/24px/plus.svg'
+import IconTimes from '@/public/static/icons/24px/times.svg'
+import { ARTICLE_TAGS_MAX_COUNT } from '~/common/enums/article'
+import { analytics, normalizeTag } from '~/common/utils'
+import { Icon, InlineTag, toDigestTagPlaceholder } from '~/components'
+import { DigestTagFragment, SetDraftTagsMutation } from '~/gql/graphql'
+
 import Box from '../Box'
 import styles from './styles.module.css'
+import TagInput from './TagInput'
 
 export interface SidebarTagsProps {
   tags: DigestTagFragment[]
-  editTags: (tag: DigestTagFragment[]) => any
+  editTags: (
+    tag: DigestTagFragment[]
+  ) => Promise<FetchResult<SetDraftTagsMutation> | void | unknown>
   saving?: boolean
   disabled?: boolean
 }
@@ -25,51 +28,77 @@ const SidebarTags = ({
   saving,
   disabled,
 }: SidebarTagsProps) => {
+  const intl = useIntl()
+  const [isEditing, setIsEditing] = useState(false)
+
+  const onAddTag = async (tag: string) => {
+    await editTags([...tags, toDigestTagPlaceholder(normalizeTag(tag))])
+    setIsEditing(false)
+  }
+
   return (
-    <EditorSearchSelectDialog
-      title="addTag"
-      hint="hintAddTag"
-      searchType="Tag"
-      onSave={(nodes: SearchSelectNode[]) =>
-        editTags(nodes as DigestTagFragment[])
+    <Box
+      title={<FormattedMessage defaultMessage="Add Tags" id="WNxQX0" />}
+      subtitle={
+        <FormattedMessage defaultMessage="Add up to 3 tags" id="/5yq4w" />
       }
-      nodes={tags}
-      saving={saving}
-      createTag
-      CustomStagingArea={TagCustomStagingArea}
-    >
-      {({ openDialog }) => (
-        <Box
-          icon={<IconHashTag24 size="md" />}
-          title="addTag"
-          subtitle="hintAddTagShort"
-          onClick={openDialog}
-          disabled={disabled}
-        >
-          {tags.length > 0 && (
-            <ul className={styles.list}>
-              {tags.map((tag) => (
-                <li key={tag.id}>
-                  <Tag
-                    tag={tag}
-                    type="inline"
-                    disabled
-                    hasClose
-                    removeTag={() => {
-                      editTags(tags.filter((t) => t.content !== tag.content))
-                      analytics.trackEvent('click_button', {
-                        type: 'remove_tag',
-                        pageType: 'edit_draft',
-                      })
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
+      rightButton={
+        <>
+          {isEditing ? (
+            <button
+              onClick={() => setIsEditing(false)}
+              className={styles.rightButton}
+              aria-label={intl.formatMessage({
+                defaultMessage: 'Close',
+                id: 'rbrahO',
+              })}
+            >
+              <Icon icon={IconTimes} size={24} color="black" />
+            </button>
+          ) : (
+            tags.length < ARTICLE_TAGS_MAX_COUNT && (
+              <button
+                onClick={() => setIsEditing(true)}
+                className={styles.rightButton}
+                aria-label={intl.formatMessage({
+                  defaultMessage: 'Add Tags',
+                  id: 'WNxQX0',
+                })}
+              >
+                <Icon icon={IconPlus} size={24} color="black" />
+              </button>
+            )
           )}
-        </Box>
-      )}
-    </EditorSearchSelectDialog>
+        </>
+      }
+      disabled={disabled}
+    >
+      <div className={styles.content}>
+        {tags.length > 0 && (
+          <ul className={styles.list}>
+            {tags.map((tag) => (
+              <li key={tag.id}>
+                <InlineTag
+                  tag={tag}
+                  onRemoveTag={() => {
+                    editTags(tags.filter((t) => t.content !== tag.content))
+                    analytics.trackEvent('click_button', {
+                      type: 'remove_tag',
+                      pageType: 'edit_draft',
+                    })
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        {isEditing && (
+          <div className={styles.tagInput}>
+            <TagInput tags={tags} onAddTag={onAddTag} saving={saving} />
+          </div>
+        )}
+      </div>
+    </Box>
   )
 }
 

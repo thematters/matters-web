@@ -1,7 +1,7 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
 import { useState } from 'react'
-import { useIntl } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import { analytics, mergeConnections } from '~/common/utils'
 import {
@@ -14,9 +14,8 @@ import {
   Layout,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   TextIcon,
-  Translate,
   useMutation,
 } from '~/components'
 import { ClearReadHistoryMutation, MeHistoryFeedQuery } from '~/gql/graphql'
@@ -80,7 +79,7 @@ const BaseMeHistory = () => {
   if (loading) {
     return (
       <>
-        <Spinner />
+        <SpinnerBlock />
       </>
     )
   }
@@ -132,8 +131,8 @@ const BaseMeHistory = () => {
           textActiveColor="black"
           onClick={handlerClear}
         >
-          <TextIcon size="sm">
-            <Translate id="clear" />
+          <TextIcon size={14}>
+            <FormattedMessage defaultMessage="Clear" id="/GCoTA" />
           </TextIcon>
         </Button>
       </section>

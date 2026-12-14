@@ -1,16 +1,7 @@
 import gql from 'graphql-tag'
-import _isNil from 'lodash/isNil'
-import { useContext } from 'react'
 
-import {
-  IconRemove24,
-  Menu,
-  toast,
-  Translate,
-  useMutation,
-  ViewerContext,
-} from '~/components'
-import { updateCircleFollowers } from '~/components/GQL'
+import IconCircleMinus from '@/public/static/icons/24px/circle-minus.svg'
+import { Icon, Menu, toast, Translate, useMutation } from '~/components'
 import TOGGLE_FOLLOW_CIRCLE from '~/components/GQL/mutations/toggleFollowCircle'
 import {
   ToggleFollowCircleMutation,
@@ -37,8 +28,6 @@ const fragments = {
 const UnfollowCircleActionButton = ({
   circle,
 }: UnfollowCircleActionButtonProps) => {
-  const viewer = useContext(ViewerContext)
-
   const [unfollow] = useMutation<ToggleFollowCircleMutation>(
     TOGGLE_FOLLOW_CIRCLE,
     {
@@ -51,12 +40,11 @@ const UnfollowCircleActionButton = ({
         },
       },
       update: (cache) => {
-        updateCircleFollowers({
-          cache,
-          type: 'unfollow',
-          name: circle.name,
-          viewer,
-        })
+        cache.evict({ id: cache.identify(circle), fieldName: 'followers' })
+        cache.gc()
+      },
+      onQueryUpdated(observableQuery) {
+        return observableQuery.refetch()
       },
     }
   )
@@ -66,18 +54,18 @@ const UnfollowCircleActionButton = ({
       text={
         <Translate
           zh_hant={`取消追蹤 ${circle.displayName}`}
-          zh_hans={`取消追踪 ${circle.displayName}`}
+          zh_hans={`取消关注 ${circle.displayName}`}
         />
       }
-      icon={<IconRemove24 size="mdS" />}
+      icon={<Icon icon={IconCircleMinus} size={20} />}
       onClick={async () => {
         await unfollow()
 
-        toast.success({
+        toast.info({
           message: (
             <Translate
               zh_hant={`已取消追蹤 ${circle.displayName}`}
-              zh_hans={`已取消追踪 ${circle.displayName}`}
+              zh_hans={`已取消关注 ${circle.displayName}`}
             />
           ),
         })

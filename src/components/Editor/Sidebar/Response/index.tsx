@@ -1,4 +1,7 @@
-import { IconComment16 } from '~/components'
+import { FormattedMessage } from 'react-intl'
+
+import IconComment from '@/public/static/icons/24px/comment.svg'
+import { Icon } from '~/components'
 
 import { SetResponseProps } from '../..'
 import ToggleResponse, { ToggleResponseProps } from '../../ToggleResponse'
@@ -10,8 +13,14 @@ export type SidebarManagementProps = ToggleResponseProps & SetResponseProps
 const SidebarArticleResponse: React.FC<SidebarManagementProps> = (props) => {
   return (
     <Box
-      icon={<IconComment16 size="md" />}
-      title="articleResponse"
+      icon={<Icon icon={IconComment} size={24} />}
+      title={
+        <FormattedMessage
+          defaultMessage="Response"
+          id="20yT4t"
+          description="src/components/Editor/Sidebar/Response/index.tsx"
+        />
+      }
       footerSpacing={false}
     >
       <section className={styles.container}>

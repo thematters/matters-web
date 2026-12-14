@@ -1,10 +1,18 @@
+import { Editor } from '@matters/matters-editor'
 import autosize from 'autosize'
 import classNames from 'classnames'
-import React, { useContext } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useIntl } from 'react-intl'
+import { useDebouncedCallback } from 'use-debounce'
 
-import { KEYVALUE, MAX_ARTICE_SUMMARY_LENGTH } from '~/common/enums'
-import { translate } from '~/common/utils'
-import { LanguageContext } from '~/components'
+import {
+  FOCUS_EDITOR_SUMMARY,
+  FOCUS_EDITOR_TITLE,
+  INPUT_DEBOUNCE,
+  KEYVALUE,
+  MAX_ARTICE_SUMMARY_LENGTH,
+} from '~/common/enums'
+import { toast, useEventListener } from '~/components'
 
 /**
  * This is an optional component for user to add summary.
@@ -13,7 +21,6 @@ import { LanguageContext } from '~/components'
  *   <EditorSummary
  *      devalutValue="Default summary"
  *      enable={true}
- *      readOnly={false}
  *      texts={{}}
  *      update={() => func({ summary: '' })}
  *   />
@@ -22,83 +29,122 @@ import { LanguageContext } from '~/components'
 interface Props {
   defaultValue?: string
   enable?: boolean
-  readOnly?: boolean
-  update: (params: { summary: any }) => void
+  update: (params: { summary: string }) => void
+  editor?: Editor | null
 }
 
 const EditorSummary: React.FC<Props> = ({
   defaultValue = '',
   enable,
-  readOnly,
   update,
+  editor,
 }) => {
-  const { lang } = useContext(LanguageContext)
-  const instance: React.RefObject<any> | null = React.useRef(null)
-
-  const [value, setValue] = React.useState(defaultValue)
+  const intl = useIntl()
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const [value, setValue] = useState(defaultValue)
+  const debouncedUpdate = useDebouncedCallback(() => {
+    if (length <= MAX_ARTICE_SUMMARY_LENGTH) {
+      update({ summary: value })
+    } else {
+      toast.error({
+        message: intl.formatMessage(
+          {
+            defaultMessage: 'The summary text limit is {maxLength} characters',
+            id: 'tFeVR6',
+          },
+          {
+            maxLength: MAX_ARTICE_SUMMARY_LENGTH,
+          }
+        ),
+      })
+    }
+  }, INPUT_DEBOUNCE)
 
   const length = (value && value.length) || 0
 
   const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
     const text = (event.target.value || '').replace(/\r\n|\r|\n/g, '')
     setValue(text)
+    debouncedUpdate()
   }
-
-  const handleBlur = (event: React.FocusEvent<HTMLTextAreaElement>) =>
-    update({ summary: value })
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key.toLowerCase() === KEYVALUE.enter) {
+    const target = event.target as HTMLTextAreaElement
+
+    if (
+      event.key.toLowerCase() === KEYVALUE.enter &&
+      !event.nativeEvent.isComposing
+    ) {
       event.preventDefault()
+
+      if (target.selectionStart === target.value.length) {
+        editor?.commands.focus('start')
+      }
+    }
+
+    if (
+      event.key.toLowerCase() === KEYVALUE.backSpace &&
+      target.selectionStart === 0 &&
+      target.selectionStart === target.selectionEnd
+    ) {
+      event.preventDefault()
+      window.dispatchEvent(new CustomEvent(FOCUS_EDITOR_TITLE))
     }
   }
 
-  React.useEffect(() => {
-    if (enable && instance) {
-      autosize(instance.current)
+  const handlePaste = () => {
+    // FIXME: triggers the height adjustment on paste
+    setTimeout(() => {
+      autosize.update(inputRef.current!)
+    })
+  }
+
+  useEffect(() => {
+    if (enable && inputRef.current) {
+      autosize(inputRef.current)
     }
   }, [])
+
+  useEventListener(FOCUS_EDITOR_SUMMARY, () => {
+    if (!inputRef.current) return
+
+    inputRef.current.focus()
+
+    // Set cursor to the end of the text
+    const pos = inputRef.current.value.length
+    inputRef.current.setSelectionRange(pos, pos)
+  })
 
   if (!enable) {
     return null
   }
 
-  const classes = classNames({
-    'editor-summary': true,
-    'u-area-disable': readOnly,
-  })
   const counterClasses = classNames({
     counter: true,
     error: length > MAX_ARTICE_SUMMARY_LENGTH,
   })
 
   return (
-    <section className={classes}>
+    <section className="editor-summary">
       <textarea
-        ref={instance}
+        ref={inputRef}
         rows={1}
-        aria-label={translate({
-          en: 'Enter summary…',
-          zh_hans: '自定义摘要…',
-          zh_hant: '自定義摘要…',
-          lang,
+        aria-label={intl.formatMessage({
+          defaultMessage: 'Summary to help readers quickly grasp the topic',
+          id: 'wclk7z',
         })}
-        placeholder={translate({
-          en: 'Enter summary…',
-          zh_hans: '自定义摘要…',
-          zh_hant: '自定義摘要…',
-          lang,
+        placeholder={intl.formatMessage({
+          defaultMessage: 'Summary to help readers quickly grasp the topic',
+          id: 'wclk7z',
         })}
         value={value}
-        onBlur={handleBlur}
+        onPaste={handlePaste}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
       />
-      {!readOnly && (
-        <section className={counterClasses}>
-          ({length}/{MAX_ARTICE_SUMMARY_LENGTH})
-        </section>
-      )}
+      <section className={counterClasses}>
+        ({length}/{MAX_ARTICE_SUMMARY_LENGTH})
+      </section>
     </section>
   )
 }

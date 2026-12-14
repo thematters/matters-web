@@ -1,8 +1,8 @@
 import { useContext } from 'react'
 
-import IMAGE_STEP_1 from '@/public/static/images/migration-step-1.svg'
-import IMAGE_STEP_2 from '@/public/static/images/migration-step-2.svg'
-import IMAGE_STEP_3 from '@/public/static/images/migration-step-3.svg'
+import IMAGE_STEP_1 from '@/public/static/images/migration-step-1.svg?url'
+import IMAGE_STEP_2 from '@/public/static/images/migration-step-2.svg?url'
+import IMAGE_STEP_3 from '@/public/static/images/migration-step-3.svg?url'
 import {
   Avatar,
   Button,
@@ -138,11 +138,11 @@ const Steps = () => {
 
       <div className={layoutStyles.container}>
         <div className={layoutStyles.content}>
-          <Step src={IMAGE_STEP_1} step={1}>
+          <Step src={IMAGE_STEP_1.src} step={1}>
             {viewer.isAuthed ? (
               <section className={styles.avatar}>
                 <Avatar
-                  size="lg"
+                  size={32}
                   user={viewer.isInactive ? undefined : viewer}
                 />
                 <section className={styles.info}>
@@ -153,9 +153,10 @@ const Steps = () => {
               <>
                 <LoginButton
                   bgColor="green"
-                  iconSize="md"
+                  iconSize={24}
                   size={['7rem', '2.5rem']}
                   spacing={[0, 0]}
+                  resideIn="migration"
                 />
                 <p className={styles.subContent}>
                   <Translate
@@ -177,7 +178,7 @@ const Steps = () => {
             )}
           </Step>
 
-          <Step src={IMAGE_STEP_2} step={2}>
+          <Step src={IMAGE_STEP_2.src} step={2}>
             <Button
               aria-haspopup="false"
               borderColor="green"
@@ -186,7 +187,7 @@ const Steps = () => {
               rel="noopener"
               {...buttonProps}
             >
-              <TextIcon color="green" size="md" weight="md">
+              <TextIcon color="green" size={16} weight="medium">
                 <Translate
                   zh_hant={zh_hant.sub_content_2_1}
                   zh_hans={zh_hans.sub_content_2_1}
@@ -196,7 +197,7 @@ const Steps = () => {
             </Button>
           </Step>
 
-          <Step src={IMAGE_STEP_3} step={3}>
+          <Step src={IMAGE_STEP_3.src} step={3}>
             <MigrationDialog>
               {({ openDialog }) => (
                 <Button
@@ -206,7 +207,7 @@ const Steps = () => {
                   spacing={[0, 0]}
                   onClick={openDialog}
                 >
-                  <TextIcon color="white" size="md" weight="md">
+                  <TextIcon color="white" size={16} weight="medium">
                     <Translate
                       zh_hant={zh_hant.title_3}
                       zh_hans={zh_hans.title_3}

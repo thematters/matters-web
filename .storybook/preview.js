@@ -1,5 +1,5 @@
 import React from 'react'
-import { INITIAL_VIEWPORTS } from '@storybook/addon-viewport'
+import { INITIAL_VIEWPORTS } from 'storybook/viewport'
 import { IntlProvider } from 'react-intl'
 
 import './styles.css'
@@ -12,18 +12,16 @@ import '~/common/styles/variables/z-index.css'
 import '~/common/styles/bases/reset.css'
 import '~/common/styles/bases/defaults.css'
 import '~/common/styles/utils/content.article.css'
+import '~/common/styles/utils/content.moment.css'
 import '~/common/styles/utils/content.comment.css'
 import '~/common/styles/utils/index.css'
 import '~/common/styles/vendors/reach.css'
 import '~/common/styles/vendors/fresnel.css'
-import '~/common/styles/vendors/ptr.css'
 import '~/common/styles/vendors/tippy.css'
 import '~/common/styles/vendors/walletconnect.css'
 import '~/common/styles/components/switch.css'
-import '~/common/styles/components/dialog.css'
 import '~/common/styles/components/gsc.css'
 import '~/common/styles/components/ngprogress.css'
-import '~/common/styles/components/sideDrawerNav.css'
 import '~/common/styles/components/stripe.css'
 import '~/common/styles/components/subscriberAnalytics.css'
 
@@ -53,3 +51,4 @@ export const decorators = [
     </IntlProvider>
   ),
 ]
+export const tags = ['autodocs']

@@ -14,7 +14,7 @@ export const fragments = {
         id
         title
         slug
-        mediaHash
+        shortHash
         createdAt
         author {
           id
@@ -26,6 +26,33 @@ export const fragments = {
             id
             name
             ...DigestTitleCircle
+          }
+        }
+        collections(input: { first: null }) {
+          edges {
+            node {
+              id
+              title
+              articles(input: { first: 0 }) {
+                totalCount
+              }
+            }
+          }
+        }
+        campaigns {
+          campaign {
+            id
+            shortHash
+            ... on WritingChallenge {
+              id
+              name
+              nameZhHant: name(input: { language: zh_hant })
+              nameZhHans: name(input: { language: zh_hans })
+              nameEn: name(input: { language: en })
+            }
+          }
+          stage {
+            id
           }
         }
         ...DropdownActionsArticle

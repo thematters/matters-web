@@ -1,50 +1,60 @@
+import _chunk from 'lodash/chunk'
 import dynamic from 'next/dynamic'
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 
-import { URL_COLLECTION_DETAIL } from '~/common/enums'
-import { analytics, parseSorter, stringifySorter } from '~/common/utils'
+import IconDown from '@/public/static/icons/24px/down.svg'
+import IconUp from '@/public/static/icons/24px/up.svg'
+import IconDot from '@/public/static/icons/dot.svg'
+import {
+  MAX_COLLECTION_ARTICLES_COUNT,
+  URL_COLLECTION_DETAIL,
+} from '~/common/enums'
+import {
+  analytics,
+  mergeConnections,
+  parseSorter,
+  stringifySorter,
+} from '~/common/utils'
 import {
   ArticleDigestFeed,
   DateTime,
-  IconArrowDown20,
-  IconArrowUp20,
+  Icon,
+  InfiniteScroll,
   Layout,
   List,
-  Spinner,
+  QueryError,
+  SpinnerBlock,
   TextIcon,
+  Throw404,
+  usePublicQuery,
   useRoute,
   ViewerContext,
 } from '~/components'
-import EndOfResults from '~/components/Interaction/InfiniteScroll/EndOfResults'
-import {
-  ArticleState,
-  CollectionArticlesCollectionFragment,
-} from '~/gql/graphql'
+import { ArticleState, CollectionArticlesPublicQuery } from '~/gql/graphql'
 
-import { fragments } from './gql'
+import { COLLECTION_ARTICLES_PRIVATE, COLLECTION_ARTICLES_PUBLIC } from './gql'
+import CollectionArticlesPlaceholder from './Placeholder'
 import styles from './styles.module.css'
 
 const DynamicViewerArticles = dynamic(() => import('./ViewerArticles'), {
-  loading: Spinner,
+  loading: () => <SpinnerBlock />,
 })
-
-interface CollectionArticlesProps {
-  collection: CollectionArticlesCollectionFragment
-}
 
 type SorterSequenceType = 'asc' | 'dsc'
 
-const CollectionArticles = ({ collection }: CollectionArticlesProps) => {
+const CollectionArticles = () => {
   const viewer = useContext(ViewerContext)
   const { getQuery, router } = useRoute()
   const userName = getQuery('name')
+  const collectionId = getQuery('collectionId')
   const isViewer = viewer.userName === userName
 
-  let sorter = parseSorter(getQuery(URL_COLLECTION_DETAIL.SORTER_KEY))
-
-  let sorterSequence = sorter[URL_COLLECTION_DETAIL.SORTER_SEQUENCE.key]
-
+  // Sorting
+  const sorter = parseSorter(getQuery(URL_COLLECTION_DETAIL.SORTER_KEY))
+  let sorterSequence = sorter[
+    URL_COLLECTION_DETAIL.SORTER_SEQUENCE.key
+  ] as SorterSequenceType
   if (
     sorterSequence !== URL_COLLECTION_DETAIL.SORTER_SEQUENCE.value.DSC &&
     sorterSequence !== URL_COLLECTION_DETAIL.SORTER_SEQUENCE.value.ASC
@@ -52,10 +62,12 @@ const CollectionArticles = ({ collection }: CollectionArticlesProps) => {
     sorterSequence = URL_COLLECTION_DETAIL.SORTER_SEQUENCE.value
       .DSC as SorterSequenceType
   }
+
   const [sequence, setSequence] = useState<SorterSequenceType>(sorterSequence)
-  const isSequenceNormal =
+
+  const isSequenceDsc =
     sequence === URL_COLLECTION_DETAIL.SORTER_SEQUENCE.value.DSC
-  const isSequenceReverse =
+  const isSequenceAsc =
     sequence === URL_COLLECTION_DETAIL.SORTER_SEQUENCE.value.ASC
 
   const updateSorter = (key: string, value: string) => {
@@ -66,7 +78,7 @@ const CollectionArticles = ({ collection }: CollectionArticlesProps) => {
     const queryString = window.location.search
     const urlParams = new URLSearchParams(queryString)
     urlParams.set(URL_COLLECTION_DETAIL.SORTER_KEY, stringifySorter(sorter))
-    router.push(
+    router.replace(
       `${window.location.pathname}?${decodeURIComponent(urlParams.toString())}`
     )
   }
@@ -76,16 +88,101 @@ const CollectionArticles = ({ collection }: CollectionArticlesProps) => {
     setSequence(newSequence)
   }
 
-  const { articleList: articles, updatedAt } = collection
+  /**
+   * Data Fetching
+   */
+  const { data, loading, error, fetchMore, client } =
+    usePublicQuery<CollectionArticlesPublicQuery>(COLLECTION_ARTICLES_PUBLIC, {
+      variables: {
+        id: collectionId,
+        first: isViewer ? MAX_COLLECTION_ARTICLES_COUNT : 20,
+        reversed: isSequenceDsc,
+      },
+      ssr: !isViewer,
+    })
+  const collection = data?.node as CollectionArticlesPublicQuery['node'] & {
+    __typename: 'Collection'
+  }
+  const { articleList, updatedAt } = collection || {}
+  const pageInfo = articleList?.pageInfo
+  const connectionPath = 'node.articleList'
 
   // filter out inactive articles for local updating
   // at ArchiveArticle/Dialog.tsx
-  let articleEdges = articles.edges?.filter(
+  const articleEdges = articleList?.edges?.filter(
     ({ node }) => node.articleState === ArticleState.Active
   )
 
-  if (isSequenceReverse) {
-    articleEdges = articleEdges?.reverse()
+  // private data
+  const loadPrivate = (publicData?: CollectionArticlesPublicQuery) => {
+    if (!viewer.isAuthed || !publicData) {
+      return
+    }
+
+    const collection =
+      publicData?.node as CollectionArticlesPublicQuery['node'] & {
+        __typename: 'Collection'
+      }
+    const publiceEdges = collection.articleList.edges || []
+    const publicIds = publiceEdges.map(({ node }) => node.id)
+
+    // Chunk IDs into batches since API limit is 100
+    const chunks = _chunk(publicIds, 99)
+
+    chunks.forEach((ids) => {
+      client.query({
+        query: COLLECTION_ARTICLES_PRIVATE,
+        fetchPolicy: 'network-only',
+        variables: { ids },
+      })
+    })
+  }
+
+  // fetch private data for first page
+  useEffect(() => {
+    loadPrivate(data)
+  }, [!!articleEdges, viewer.id])
+
+  /**
+   * Render
+   */
+  if (loading) {
+    return <CollectionArticlesPlaceholder />
+  }
+
+  if (error) {
+    return <QueryError error={error} />
+  }
+
+  if (!collection || collection.__typename !== 'Collection') {
+    return <Throw404 />
+  }
+
+  // load next page
+  const loadMore = async () => {
+    if (loading) {
+      return
+    }
+
+    analytics.trackEvent('load_more', {
+      type: isSequenceAsc ? 'collection_detail_asc' : 'collection_detail_dsc',
+      location: articleEdges?.length || 0,
+    })
+
+    const { data: newData } = await fetchMore({
+      variables: {
+        after: pageInfo?.endCursor,
+      },
+      updateQuery: (previousResult, { fetchMoreResult }) =>
+        mergeConnections({
+          oldData: previousResult,
+          newData: fetchMoreResult,
+          path: connectionPath,
+          dedupe: true,
+        }),
+    })
+
+    loadPrivate(newData)
   }
 
   if (isViewer) {
@@ -95,25 +192,40 @@ const CollectionArticles = ({ collection }: CollectionArticlesProps) => {
   return (
     <>
       <section className={styles.midMenu}>
-        <section className={styles.updatedDate}>
-          <FormattedMessage
-            defaultMessage="Updated {date}"
-            id="h+punE"
-            description="src/views/User/CollectionDetail/Content.tsx"
-            values={{
-              date: <DateTime date={updatedAt} color="grey" size="sm" />,
-            }}
-          />
-        </section>
+        <div className={styles.updatedDate}>
+          <section>
+            <FormattedMessage
+              defaultMessage="{articleCount} articles"
+              id="RnKPVm"
+              values={{ articleCount: articleList.totalCount }}
+            />
+          </section>
+          <TextIcon
+            icon={<Icon icon={IconDot} color="grey" size={14} />}
+            placement="right"
+            spacing={4}
+          >
+            <section>
+              <FormattedMessage
+                defaultMessage="Updated {date}"
+                id="h+punE"
+                description="src/views/User/CollectionDetail/Content.tsx"
+                values={{
+                  date: <DateTime date={updatedAt} color="grey" size="sm" />,
+                }}
+              />
+            </section>
+          </TextIcon>
+        </div>
 
         <button
           onClick={() => {
-            if (isSequenceNormal) {
+            if (isSequenceDsc) {
               changeSequence(
                 URL_COLLECTION_DETAIL.SORTER_SEQUENCE.value
                   .ASC as SorterSequenceType
               )
-            } else if (isSequenceReverse) {
+            } else if (isSequenceAsc) {
               changeSequence(
                 URL_COLLECTION_DETAIL.SORTER_SEQUENCE.value
                   .DSC as SorterSequenceType
@@ -122,13 +234,13 @@ const CollectionArticles = ({ collection }: CollectionArticlesProps) => {
           }}
           className={styles.sortButton}
         >
-          {isSequenceNormal && (
-            <TextIcon icon={<IconArrowDown20 size="mdS" />}>
+          {isSequenceDsc && (
+            <TextIcon icon={<Icon icon={IconDown} size={20} />}>
               <FormattedMessage defaultMessage="Sort" id="25oM9Q" />
             </TextIcon>
           )}
-          {isSequenceReverse && (
-            <TextIcon icon={<IconArrowUp20 size="mdS" />}>
+          {isSequenceAsc && (
+            <TextIcon icon={<Icon icon={IconUp} size={20} />}>
               <FormattedMessage defaultMessage="Sort" id="25oM9Q" />
             </TextIcon>
           )}
@@ -136,12 +248,17 @@ const CollectionArticles = ({ collection }: CollectionArticlesProps) => {
       </section>
 
       <Layout.Main.Spacing hasVertical={false}>
-        <List>
-          {articleEdges &&
-            articleEdges.map(({ node, cursor }, i) => (
-              <List.Item key={cursor}>
+        <InfiniteScroll
+          hasNextPage={pageInfo?.hasNextPage || false}
+          loadMore={loadMore}
+          eof
+        >
+          <List>
+            {articleEdges?.map(({ node }, i) => (
+              <List.Item key={node.id}>
                 <ArticleDigestFeed
                   article={node}
+                  collectionId={collection.id}
                   hasHeader={false}
                   hasEdit={true}
                   hasCircle={false}
@@ -158,13 +275,11 @@ const CollectionArticles = ({ collection }: CollectionArticlesProps) => {
                 />
               </List.Item>
             ))}
-          <EndOfResults message={true} />
-        </List>
+          </List>
+        </InfiniteScroll>
       </Layout.Main.Spacing>
     </>
   )
 }
-
-CollectionArticles.fragments = fragments
 
 export default CollectionArticles

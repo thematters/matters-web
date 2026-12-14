@@ -1,11 +1,17 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import {
   MOCK_ARTILCE,
+  MOCK_BLOCKCHAIN_TRANSACTION,
   MOCK_CIRCLE,
   MOCK_CIRCLE_ARTICLE,
   MOCK_CIRCLE_COMMENT,
+  MOCK_COLLECTION,
   MOCK_COMMENT,
+  MOCK_MOMENT,
+  MOCK_MOMENT_COMMENT,
+  MOCK_MOMENT_LIKE,
   MOCK_PARENT_COMMENT,
-  MOCK_TAG,
   MOCK_TRANSACTION,
   MOCK_USER,
 } from '~/stories/mocks'
@@ -21,7 +27,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    userNoticeType: 'UserNewFollower' as any,
+    userNoticeType: 'UserNewFollower',
     user: MOCK_USER,
   },
   // UserNewFollower: multi actors
@@ -31,7 +37,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER, MOCK_USER, MOCK_USER],
-    userNoticeType: 'UserNewFollower' as any,
+    userNoticeType: 'UserNewFollower',
     user: MOCK_USER,
   },
 
@@ -45,7 +51,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    articleNoticeType: 'ArticlePublished' as any,
+    articleNoticeType: 'ArticlePublished',
     article: MOCK_ARTILCE,
   },
   // ArticleMentionedYou
@@ -55,7 +61,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    articleNoticeType: 'ArticleMentionedYou' as any,
+    articleNoticeType: 'ArticleMentionedYou',
     article: MOCK_ARTILCE,
   },
   // ArticleNewSubscriber
@@ -65,7 +71,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    articleNoticeType: 'ArticleNewSubscriber' as any,
+    articleNoticeType: 'ArticleNewSubscriber',
     article: MOCK_ARTILCE,
   },
   // ArticleNewSubscriber: multi actors
@@ -75,7 +81,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER, MOCK_USER],
-    articleNoticeType: 'ArticleNewSubscriber' as any,
+    articleNoticeType: 'ArticleNewSubscriber',
     article: MOCK_ARTILCE,
   },
   // ArticleNewAppreciation
@@ -85,7 +91,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    articleNoticeType: 'ArticleNewAppreciation' as any,
+    articleNoticeType: 'ArticleNewAppreciation',
     article: MOCK_ARTILCE,
   },
   // ArticleNewAppreciation: multi actors
@@ -95,7 +101,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER, MOCK_USER],
-    articleNoticeType: 'ArticleNewAppreciation' as any,
+    articleNoticeType: 'ArticleNewAppreciation',
     article: MOCK_ARTILCE,
   },
   // RevisedArticlePublished
@@ -105,7 +111,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    articleNoticeType: 'RevisedArticlePublished' as any,
+    articleNoticeType: 'RevisedArticlePublished',
     article: MOCK_ARTILCE,
   },
   // RevisedArticleNotPublished
@@ -115,7 +121,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    articleNoticeType: 'RevisedArticleNotPublished' as any,
+    articleNoticeType: 'RevisedArticleNotPublished',
     article: MOCK_ARTILCE,
   },
   // CircleNewArticle
@@ -125,7 +131,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    articleNoticeType: 'CircleNewArticle' as any,
+    articleNoticeType: 'CircleNewArticle',
     article: MOCK_CIRCLE_ARTICLE,
   },
 
@@ -139,7 +145,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    articleArticleNoticeType: 'ArticleNewCollected' as any,
+    articleArticleNoticeType: 'ArticleNewCollected',
     article: MOCK_CIRCLE_ARTICLE,
     collection: MOCK_CIRCLE_ARTICLE,
   },
@@ -154,7 +160,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    commentNoticeType: 'CommentPinned' as any,
+    commentNoticeType: 'CommentPinned',
     comment: MOCK_COMMENT,
   },
   // CommentMentionedYou:Article
@@ -164,7 +170,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    commentNoticeType: 'CommentMentionedYou' as any,
+    commentNoticeType: 'CommentMentionedYou',
     comment: MOCK_COMMENT,
   },
   // CommentMentionedYou:Circle
@@ -174,7 +180,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    commentNoticeType: 'CommentMentionedYou' as any,
+    commentNoticeType: 'CommentMentionedYou',
     comment: MOCK_CIRCLE_COMMENT,
   },
   // ArticleNewComment
@@ -184,17 +190,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    commentNoticeType: 'ArticleNewComment' as any,
-    comment: MOCK_COMMENT,
-  },
-  // SubscribedArticleNewComment
-  {
-    __typename: 'CommentNotice' as any,
-    id: 'SubscribedArticleNewComment',
-    unread: false,
-    createdAt: '2020-12-24T07:29:17.682Z',
-    actors: [MOCK_USER],
-    commentNoticeType: 'SubscribedArticleNewComment' as any,
+    commentNoticeType: 'ArticleNewComment',
     comment: MOCK_COMMENT,
   },
   // CircleNewBroadcast
@@ -204,7 +200,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    commentNoticeType: 'CircleNewBroadcast' as any,
+    commentNoticeType: 'CircleNewBroadcast',
     comment: MOCK_CIRCLE_COMMENT,
   },
   // CircleNewDiscussion
@@ -214,10 +210,19 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    commentNoticeType: 'CircleNewDiscussion' as any,
+    commentNoticeType: 'CircleNewDiscussion',
     comment: MOCK_CIRCLE_COMMENT,
   },
-
+  // CommentLiked
+  {
+    __typename: 'CommentNotice' as any,
+    id: 'CommentLikedNotice',
+    unread: false,
+    createdAt: '2024-06-24T07:29:17.682Z',
+    actors: [MOCK_USER],
+    commentNoticeType: 'CommentLiked',
+    comment: MOCK_CIRCLE_COMMENT,
+  },
   /**
    * Comment - Comment
    */
@@ -243,86 +248,69 @@ export const MOCK_NOTICE_LIST = [
     comment: MOCK_PARENT_COMMENT,
     reply: MOCK_CIRCLE_COMMENT,
   },
-
   /**
-   * Article - Tag
+   * Collection
    */
-  // ArticleTagAdded
   {
-    __typename: 'ArticleTagNotice' as any,
-    id: 'ArticleTagAdded',
+    __typename: 'CollectionNotice' as any,
+    id: 'CollectionNewLike',
     unread: false,
-    createdAt: '2020-12-24T07:29:17.682Z',
+    createdAt: '2024-07-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    articleTagNoticeType: 'ArticleTagAdded' as any,
-    target: MOCK_ARTILCE,
-    tag: MOCK_TAG,
+    target: MOCK_COLLECTION,
   },
-  // ArticleTagRemoved
-  {
-    __typename: 'ArticleTagNotice' as any,
-    id: 'ArticleTagRemoved',
-    unread: false,
-    createdAt: '2020-12-24T07:29:17.682Z',
-    actors: [MOCK_USER],
-    articleTagNoticeType: 'ArticleTagRemoved' as any,
-    target: MOCK_ARTILCE,
-    tag: MOCK_TAG,
-  },
-  // ArticleTagUnselected
-  {
-    __typename: 'ArticleTagNotice' as any,
-    id: 'ArticleTagUnselected',
-    unread: false,
-    createdAt: '2020-12-24T07:29:17.682Z',
-    actors: [MOCK_USER],
-    articleTagNoticeType: 'ArticleTagUnselected' as any,
-    target: MOCK_ARTILCE,
-    tag: MOCK_TAG,
-  },
-
   /**
-   *  Tag
+   * Moment
    */
-  // TagAdoption
+  // MomentLiked
   {
-    __typename: 'TagNotice' as any,
-    id: 'TagAdoption',
+    __typename: 'MomentNotice' as any,
+    id: 'MomentLikedNotice',
     unread: false,
-    createdAt: '2020-12-24T07:29:17.682Z',
+    createdAt: '2020-07-10T07:29:17.682Z',
     actors: [MOCK_USER],
-    tagNoticeType: 'TagAdoption' as any,
-    tag: MOCK_TAG,
+    momentNoticeType: 'MomentLiked',
+    moment: MOCK_MOMENT_LIKE,
   },
-  // TagLeave
+  // CommentLiked:Moment
   {
-    __typename: 'TagNotice' as any,
-    id: 'TagLeave',
+    __typename: 'CommentNotice' as any,
+    id: 'MomentCommentLikedNotice',
     unread: false,
-    createdAt: '2020-12-24T07:29:17.682Z',
+    createdAt: '2024-06-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    tagNoticeType: 'TagLeave' as any,
-    tag: MOCK_TAG,
+    commentNoticeType: 'CommentLiked',
+    comment: MOCK_MOMENT_COMMENT,
   },
-  // TagAddEditor
+  // MomentNewComment
   {
-    __typename: 'TagNotice' as any,
-    id: 'TagAddEditor',
+    __typename: 'CommentNotice' as any,
+    id: 'MomentNewCommentNotice',
     unread: false,
-    createdAt: '2020-12-24T07:29:17.682Z',
+    createdAt: '2024-06-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    tagNoticeType: 'TagAddEditor' as any,
-    tag: MOCK_TAG,
+    commentNoticeType: 'MomentNewComment',
+    comment: MOCK_MOMENT_COMMENT,
   },
-  // TagLeaveEditor
+  // CommentMentionedYou:Circle
   {
-    __typename: 'TagNotice' as any,
-    id: 'TagLeaveEditor',
+    __typename: 'CommentNotice' as any,
+    id: 'CommentMentionedYou-03',
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    tagNoticeType: 'TagLeaveEditor' as any,
-    tag: MOCK_TAG,
+    commentNoticeType: 'CommentMentionedYou',
+    comment: MOCK_MOMENT_COMMENT,
+  },
+  // MomentMentionedYou
+  {
+    __typename: 'MomentNotice' as any,
+    id: 'MomentMentionedNotice',
+    unread: false,
+    createdAt: '2020-07-10T07:29:17.682Z',
+    actors: [MOCK_USER],
+    momentNoticeType: 'MomentMentionedYou',
+    moment: MOCK_MOMENT,
   },
 
   /**
@@ -335,22 +323,22 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    txNoticeType: 'PaymentReceivedDonation' as any,
+    txNoticeType: 'PaymentReceivedDonation',
     tx: MOCK_TRANSACTION,
   },
-  // PaymentPayout
+  // WithdrewLockedTokens
   {
     __typename: 'TransactionNotice' as any,
-    id: 'PaymentPayout',
+    id: 'WithdrewLockedTokens',
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    txNoticeType: 'PaymentPayout' as any,
-    tx: MOCK_TRANSACTION,
+    txNoticeType: 'WithdrewLockedTokens',
+    tx: { ...MOCK_TRANSACTION, blockchainTx: MOCK_BLOCKCHAIN_TRANSACTION },
   },
 
   /**
-   * Circcle
+   * Circle
    */
   // CircleNewFollower: single actor
   {
@@ -359,7 +347,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    circleNoticeType: 'CircleNewFollower' as any,
+    circleNoticeType: 'CircleNewFollower',
     tx: MOCK_CIRCLE,
   },
   // CircleNewFollower: multi actors
@@ -369,7 +357,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER, MOCK_USER, MOCK_USER],
-    circleNoticeType: 'CircleNewFollower' as any,
+    circleNoticeType: 'CircleNewFollower',
     tx: MOCK_CIRCLE,
   },
   // CircleNewSubscriber
@@ -379,7 +367,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    circleNoticeType: 'CircleNewSubscriber' as any,
+    circleNoticeType: 'CircleNewSubscriber',
     tx: MOCK_CIRCLE,
   },
   // CircleNewUnsubscriber
@@ -389,7 +377,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    circleNoticeType: 'CircleNewUnsubscriber' as any,
+    circleNoticeType: 'CircleNewUnsubscriber',
     tx: MOCK_CIRCLE,
   },
   // CircleInvitation
@@ -399,7 +387,7 @@ export const MOCK_NOTICE_LIST = [
     unread: false,
     createdAt: '2020-12-24T07:29:17.682Z',
     actors: [MOCK_USER],
-    circleNoticeType: 'CircleInvitation' as any,
+    circleNoticeType: 'CircleInvitation',
     circle: MOCK_CIRCLE,
   },
 

@@ -1,4 +1,4 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import { useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 
@@ -8,7 +8,7 @@ import {
   Dialog,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   Throw404,
   useMutation,
   UserDigest,
@@ -60,7 +60,7 @@ const InviteePreSend = ({ closeDialog, confirm, invitees }: Props) => {
   const circle = data?.circle
 
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -119,15 +119,17 @@ const InviteePreSend = ({ closeDialog, confirm, invitees }: Props) => {
         rightBtn={SubmitButton}
       />
 
-      <Dialog.Message>
-        <p>
-          <FormattedMessage
-            defaultMessage="Friends will receive free trial invitations to Circle. Set up your invitations now!"
-            id="O0QB1v"
-            description="src/views/Circle/Settings/ManageInvitation/AddInvitationDialog/PreSend.tsx"
-          />
-        </p>
-      </Dialog.Message>
+      <Dialog.Content>
+        <Dialog.Content.Message>
+          <p>
+            <FormattedMessage
+              defaultMessage="Friends will receive free trial invitations to Circle. Set up your invitations now!"
+              id="O0QB1v"
+              description="src/views/Circle/Settings/ManageInvitation/AddInvitationDialog/PreSend.tsx"
+            />
+          </p>
+        </Dialog.Content.Message>
+      </Dialog.Content>
 
       <Dialog.Content>
         <List hasBorder={false}>
@@ -135,7 +137,7 @@ const InviteePreSend = ({ closeDialog, confirm, invitees }: Props) => {
             ({ node }, i) =>
               node.__typename === 'User' && (
                 <List.Item key={i}>
-                  <Card spacing={['xtight', 'base']}>
+                  <Card spacing={[8, 16]}>
                     <UserDigest.Mini
                       user={node}
                       direction="column"

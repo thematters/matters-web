@@ -1,28 +1,29 @@
-import { useQuery } from '@apollo/react-hooks'
+import { ApolloError, useQuery } from '@apollo/client'
 import { useFormik } from 'formik'
 import _pickBy from 'lodash/pickBy'
-import { useContext, useEffect } from 'react'
-import { useIntl } from 'react-intl'
-import { useAccount, useNetwork } from 'wagmi'
+import { useContext, useEffect, useId } from 'react'
+import { FormattedMessage, useIntl } from 'react-intl'
 
+import IconOpenWallet from '@/public/static/icons/24px/open-wallet.svg'
 import {
   PAYMENT_CURRENCY as CURRENCY,
   PAYMENT_PASSSWORD_LENGTH,
 } from '~/common/enums'
 import { parseFormSubmitErrors, validatePaymentPassword } from '~/common/utils'
 import {
-  Button,
   Dialog,
   Form,
-  // IconExternalLink16,
-  LanguageContext,
-  Spinner,
+  Icon,
+  ResetPaymentPasswordDialog,
+  SetEmailDialog,
+  Spacer,
+  SpinnerBlock,
   TextIcon,
-  Translate,
   useMutation,
+  useRoute,
   ViewerContext,
 } from '~/components'
-import { updateDonation } from '~/components/GQL'
+import { updateArticlePublic } from '~/components/GQL'
 import PAY_TO from '~/components/GQL/mutations/payTo'
 import WALLET_BALANCE from '~/components/GQL/queries/walletBalance'
 import {
@@ -48,8 +49,6 @@ interface FormProps {
   targetId: string
   submitCallback: () => void
   switchToSetAmount: () => void
-  switchToResetPassword: () => void
-  switchToCurrencyChoice: () => void
   openTabCallback: (values: SetAmountOpenTabCallbackValues) => void
   tabUrl?: string
   tx?: PayToMutation['payTo']['transaction']
@@ -67,17 +66,17 @@ const Confirm: React.FC<FormProps> = ({
   targetId,
   submitCallback,
   switchToSetAmount,
-  switchToResetPassword,
-  switchToCurrencyChoice,
   openTabCallback,
   tabUrl,
   tx,
 }) => {
   const intl = useIntl()
-  const { lang } = useContext(LanguageContext)
   const viewer = useContext(ViewerContext)
+  const hasEmail = !!viewer.info.email
+  const isEmailVerified = !!viewer.info.emailVerified
+  const { routerLang } = useRoute()
 
-  const formId = 'pay-to-confirm-form'
+  const formId = useId()
 
   const [payTo] = useMutation<PayToMutation>(PAY_TO, undefined, {
     showToast: false,
@@ -87,21 +86,9 @@ const Confirm: React.FC<FormProps> = ({
     fetchPolicy: 'network-only',
   })
 
-  const { address } = useAccount()
-  const { chain } = useNetwork()
-  const isUnsupportedNetwork = !!chain?.unsupported
-  const isConnectedAddress =
-    viewer.info.ethAddress?.toLowerCase() === address?.toLowerCase()
-
   const isHKD = currency === CURRENCY.HKD
   const isUSDT = currency === CURRENCY.USDT
-  // const isLIKE = currency === CURRENCY.LIKE
-
-  useEffect(() => {
-    if (isUSDT && (!address || isUnsupportedNetwork || !isConnectedAddress)) {
-      switchToCurrencyChoice()
-    }
-  }, [address, chain])
+  const isLIKE = currency === CURRENCY.LIKE
 
   const {
     errors,
@@ -119,7 +106,7 @@ const Confirm: React.FC<FormProps> = ({
     validateOnChange: false,
     validate: ({ password }) =>
       _pickBy({
-        password: validatePaymentPassword(password, lang),
+        password: validatePaymentPassword(password, intl),
       }),
     onSubmit: async ({ password }, { setFieldError, setSubmitting }) => {
       try {
@@ -132,17 +119,19 @@ const Confirm: React.FC<FormProps> = ({
             recipientId: recipient.id,
             targetId,
           },
-          update: (cache) => {
-            updateDonation({
+          update: (cache, result) => {
+            updateArticlePublic({
               cache,
-              id: article.id,
+              shortHash: article.shortHash,
               viewer,
+              routerLang,
+              txId: result.data?.payTo.transaction.id,
+              type: 'updateDonation',
             })
           },
         })
 
         const transaction = result?.data?.payTo.transaction
-
         if (!transaction) {
           throw new Error()
         }
@@ -151,8 +140,18 @@ const Confirm: React.FC<FormProps> = ({
         submitCallback()
       } catch (error) {
         setSubmitting(false)
-        const [messages, codes] = parseFormSubmitErrors(error as any)
-        setFieldError('password', intl.formatMessage(messages[codes[0]]))
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
+        if (codes[0] === 'USER_PASSWORD_INVALID') {
+          setFieldError(
+            'password',
+            intl.formatMessage({
+              defaultMessage: 'Incorrect password',
+              id: 'CPvyYN',
+            })
+          )
+        } else {
+          setFieldError('password', intl.formatMessage(messages[codes[0]]))
+        }
         setFieldValue('password', '', false)
       }
     },
@@ -170,6 +169,7 @@ const Confirm: React.FC<FormProps> = ({
           setTouched({ password: true }, shouldValidate)
           setFieldValue('password', value, shouldValidate)
         }}
+        hintAlign="center"
       />
     </Form>
   )
@@ -183,27 +183,14 @@ const Confirm: React.FC<FormProps> = ({
   const balance = data?.viewer?.wallet.balance.HKD || 0
   const isWalletInsufficient = balance < amount
 
-  if (isSubmitting || loading) {
+  if (loading) {
     return (
       <Dialog.Content>
-        <Spinner />
+        <SpinnerBlock />
       </Dialog.Content>
     )
   }
 
-  const submitText = isHKD ? (
-    <>
-      <Translate id="forgetPaymentPassword" />？
-    </>
-  ) : isUSDT ? (
-    <Translate zh_hant="確認送出" zh_hans="确认送出" en="Confirm" />
-  ) : (
-    <Translate
-      zh_hant="前往 Liker Land 支付"
-      zh_hans="前往 Liker Land 支付"
-      en="Go to Liker Land for payment"
-    />
-  )
   const onSubmitLikeCoin = () => {
     const payWindow = window.open(tabUrl, '_blank')
     if (payWindow && tx) {
@@ -212,73 +199,114 @@ const Confirm: React.FC<FormProps> = ({
   }
 
   return (
-    <>
-      <Dialog.Header title="donation" />
-
-      <Dialog.Content>
-        <PaymentInfo
-          amount={amount}
-          currency={currency}
-          recipient={recipient}
-          showLikerID={currency === CURRENCY.LIKE}
-          showEthAddress={currency === CURRENCY.USDT}
-        >
-          <p>
-            <Button onClick={switchToSetAmount}>
-              <TextIcon size="xs" textDecoration="underline" color="greyDark">
-                <Translate
-                  zh_hant="修改金額"
-                  zh_hans="修改金额"
-                  en="Amend amount"
-                />
-              </TextIcon>
-            </Button>
-          </p>
-        </PaymentInfo>
-
-        {currency === CURRENCY.HKD && !isWalletInsufficient && (
-          <>
-            <p className={styles.hint}>
-              <Translate
-                zh_hant="輸入六位數字交易密碼即可完成："
-                zh_hans="输入六位数字交易密码即可完成："
-                en="Please Enter a 6-digit payment password"
-              />
-            </p>
-            {InnerForm}
-          </>
-        )}
-      </Dialog.Content>
-
-      <Dialog.Footer
-        btns={
-          <Dialog.RoundedButton
-            text={submitText}
-            color={isHKD ? 'greyDarker' : 'green'}
-            onClick={
-              isHKD
-                ? switchToResetPassword
-                : isUSDT
-                ? submitCallback
-                : onSubmitLikeCoin
-            }
-          />
-        }
-        smUpBtns={
-          <Dialog.TextButton
-            text={submitText}
-            color={isHKD ? 'greyDarker' : 'green'}
-            onClick={
-              isHKD
-                ? switchToResetPassword
-                : isUSDT
-                ? submitCallback
-                : onSubmitLikeCoin
-            }
-          />
+    <section className={styles.container}>
+      <PaymentInfo
+        amount={amount}
+        currency={currency}
+        recipient={recipient}
+        showLikerID={currency === CURRENCY.LIKE}
+        showEthAddress={
+          currency === CURRENCY.USDT && !!recipient.info.ethAddress
         }
       />
-    </>
+
+      {isSubmitting && (
+        <>
+          <SpinnerBlock />
+          <p className={styles.hint}>
+            <FormattedMessage
+              defaultMessage="Transaction in progress, please wait"
+              id="SebPdz"
+            />
+          </p>
+        </>
+      )}
+
+      {isHKD && !isWalletInsufficient && !isSubmitting && (
+        <>
+          <p className={styles.hint}>
+            <FormattedMessage
+              defaultMessage="Enter transaction password"
+              id="zaY8Cu"
+              description="src/components/Forms/PaymentForm/PayTo/Confirm/index.tsx"
+            />
+          </p>
+          {InnerForm}
+
+          <SetEmailDialog>
+            {({ openDialog: openSetEmailDialog }) => (
+              <ResetPaymentPasswordDialog autoCloseDialog>
+                {({ openDialog: openResetPaymentPasswordDialog }) => (
+                  <button
+                    className={styles.forgetPassword}
+                    onClick={
+                      hasEmail && isEmailVerified
+                        ? openResetPaymentPasswordDialog
+                        : openSetEmailDialog
+                    }
+                  >
+                    <FormattedMessage
+                      defaultMessage="Forgot transaction password?"
+                      id="7UqcsO"
+                      description="src/components/Forms/PaymentForm/PayTo/Confirm/index.tsx"
+                    />
+                  </button>
+                )}
+              </ResetPaymentPasswordDialog>
+            )}
+          </SetEmailDialog>
+        </>
+      )}
+
+      {(isUSDT || isLIKE) && !isSubmitting && (
+        <>
+          <Dialog.RoundedButton
+            color="white"
+            bgColor="green"
+            onClick={isUSDT ? submitCallback : onSubmitLikeCoin}
+            textWeight="normal"
+            textSize={16}
+            text={
+              <TextIcon icon={<Icon icon={IconOpenWallet} size={20} />}>
+                {isUSDT && (
+                  <FormattedMessage
+                    defaultMessage="Confirm in Wallet"
+                    id="N6Yp+k"
+                    description="src/components/Forms/PaymentForm/PayTo/Confirm/index.tsx"
+                  />
+                )}
+                {isLIKE && (
+                  <FormattedMessage
+                    defaultMessage="Confirm"
+                    id="xDhqHi"
+                    description="src/components/Forms/PaymentForm/PayTo/Confirm/index.tsx"
+                  />
+                )}
+              </TextIcon>
+            }
+          />
+          <Spacer size="sp16" />
+        </>
+      )}
+
+      {!isSubmitting && (
+        <Dialog.RoundedButton
+          color="black"
+          onClick={switchToSetAmount}
+          borderColor="greyLight"
+          borderWidth="sm"
+          textWeight="normal"
+          borderActiveColor="grey"
+          text={
+            <FormattedMessage
+              defaultMessage="Back"
+              id="QfrKA6"
+              description="src/components/Forms/PaymentForm"
+            />
+          }
+        />
+      )}
+    </section>
   )
 }
 

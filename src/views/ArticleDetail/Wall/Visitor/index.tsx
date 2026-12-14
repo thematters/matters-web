@@ -1,16 +1,11 @@
-import { useApolloClient } from '@apollo/react-hooks'
+import { useApolloClient } from '@apollo/client'
 import classNames from 'classnames'
 import { useIntl } from 'react-intl'
 
-import IMG_AD from '@/public/static/images/ad.svg'
+import IconCircleMinus from '@/public/static/icons/24px/circle-minus.svg'
+import IMAGE_AD from '@/public/static/images/ad.svg?url'
 import { analytics } from '~/common/utils'
-import {
-  Button,
-  IconClear16,
-  Layout,
-  LoginButton,
-  Translate,
-} from '~/components'
+import { Button, Icon, Layout, LoginButton, Translate } from '~/components'
 
 import styles from './styles.module.css'
 
@@ -25,14 +20,14 @@ const VisitorWall = ({ show }: VisitorWallProps) => {
   const outerClasses = classNames({ [styles.outer]: true, [styles.show]: show })
 
   const closeDialog = () => {
-    client?.writeData({
+    client.cache.modify({
       id: 'ClientPreference:local',
-      data: { wall: false },
+      fields: { wall: () => false },
     })
   }
 
   const style = {
-    '--wall-visitor-bg': `url(${IMG_AD})`,
+    '--wall-visitor-bg': `url(${IMAGE_AD.src})`,
   } as React.CSSProperties
 
   return (
@@ -64,6 +59,7 @@ const VisitorWall = ({ show }: VisitorWallProps) => {
                   pageType: 'article_detail',
                 })
               }}
+              resideIn="visitorWall"
             />
           </div>
 
@@ -75,7 +71,7 @@ const VisitorWall = ({ show }: VisitorWallProps) => {
                 id: 'rbrahO',
               })}
             >
-              <IconClear16 color="grey" />
+              <Icon icon={IconCircleMinus} color="grey" />
             </Button>
           </div>
         </section>

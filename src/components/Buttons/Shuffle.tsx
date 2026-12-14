@@ -1,32 +1,27 @@
-import { FormattedMessage } from 'react-intl'
+import { useIntl } from 'react-intl'
 
-import {
-  Button,
-  ButtonProps,
-  IconReload12,
-  TextIcon,
-  TextIconProps,
-} from '~/components'
+import IconReset from '@/public/static/icons/24px/reset.svg'
+import { Button, ButtonProps, Icon } from '~/components'
 
-type ShuffleButtonProps = ButtonProps & Pick<TextIconProps, 'color'>
+type ShuffleButtonProps = ButtonProps
 
-export const ShuffleButton: React.FC<ShuffleButtonProps> = ({
-  color,
-  ...props
-}) => (
-  <Button
-    size={[null, '1.25rem']}
-    spacing={[0, 'xtight']}
-    bgActiveColor="greyLighter"
-    {...props}
-  >
-    <TextIcon
-      icon={<IconReload12 size="xs" />}
-      color={color || 'grey'}
-      size="xs"
-      weight="md"
+export const ShuffleButton: React.FC<ShuffleButtonProps> = ({ ...props }) => {
+  const intl = useIntl()
+
+  return (
+    <Button
+      size={[null, '1.25rem']}
+      spacing={[0, 8]}
+      textColor="greyDarker"
+      textActiveColor="black"
+      aria-label={intl.formatMessage({
+        defaultMessage: 'Shuffle',
+        id: 'b9nFZ7',
+        description: 'src/components/Buttons/Shuffle.tsx',
+      })}
+      {...props}
     >
-      <FormattedMessage defaultMessage="Shuffle" id="Pp/0po" />
-    </TextIcon>
-  </Button>
-)
+      <Icon icon={IconReset} size={20} />
+    </Button>
+  )
+}

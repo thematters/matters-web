@@ -1,12 +1,12 @@
-import { DialogContent, DialogOverlay } from '@reach/dialog'
-import { useContext, useRef } from 'react'
-import { animated, useTransition } from 'react-spring'
+import { animated, useTransition } from '@react-spring/web'
+import { useRef } from 'react'
+import { useIntl } from 'react-intl'
 
-import { translate } from '~/common/utils'
-import { LanguageContext } from '~/components'
+import { DialogContent, DialogOverlay } from '~/components/Dialog/vendors'
 
 import DrawerContent from './DrawerContent'
 import Overlay from './Overlay'
+import styles from './styles.module.css'
 
 export interface SideDrawerNavProps {
   isOpen: boolean | undefined
@@ -14,9 +14,9 @@ export interface SideDrawerNavProps {
 }
 
 const SideDrawerNav: React.FC<SideDrawerNavProps> = ({ isOpen, onDismiss }) => {
-  const { lang } = useContext(LanguageContext)
+  const intl = useIntl()
 
-  const closeButtonRef: React.RefObject<any> | null = useRef(null)
+  const closeButtonRef: React.RefObject<HTMLButtonElement> | null = useRef(null)
 
   const transition = useTransition(isOpen ? [true] : [], {
     from: {
@@ -39,17 +39,16 @@ const SideDrawerNav: React.FC<SideDrawerNavProps> = ({ isOpen, onDismiss }) => {
     <>
       {transition(({ opacity, transform }) => (
         <AnimatedDrawerOverlay
+          className={styles.overlay}
           initialFocusRef={closeButtonRef}
-          className="sideDrawerNav"
         >
-          <AnimatedOverlay style={{ opacity: opacity as any }} />
+          <AnimatedOverlay style={{ opacity }} />
 
           <DialogContent
-            aria-labelledby={translate({
-              zh_hant: '菜單 - 我的',
-              zh_hans: '菜单 - 我的',
-              en: 'Menu: Me',
-              lang,
+            className={styles.content}
+            aria-labelledby={intl.formatMessage({
+              defaultMessage: 'Menu: Me',
+              id: 'cv6yHm',
             })}
           >
             <AnimatedDrawerContent

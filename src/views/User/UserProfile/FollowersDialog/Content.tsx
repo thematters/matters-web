@@ -7,7 +7,7 @@ import {
   InfiniteScroll,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   Translate,
   usePublicQuery,
   useRoute,
@@ -81,7 +81,7 @@ const FollowersDialogContent = () => {
    * Render
    */
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -100,7 +100,7 @@ const FollowersDialogContent = () => {
         description={
           <Translate
             zh_hant="還沒有追蹤者"
-            zh_hans="还没有追踪者"
+            zh_hans="还没有关注者"
             en="No followers yet"
           />
         }
@@ -112,8 +112,8 @@ const FollowersDialogContent = () => {
     <Dialog.Content noSpacing>
       <InfiniteScroll hasNextPage={pageInfo.hasNextPage} loadMore={loadMore}>
         <List hasBorder={false}>
-          {edges.map(({ node, cursor }, i) => (
-            <List.Item key={cursor}>
+          {edges.map(({ node }, i) => (
+            <List.Item key={node.id}>
               <UserDigest.Rich
                 user={node}
                 onClick={() =>
@@ -124,7 +124,7 @@ const FollowersDialogContent = () => {
                     id: node.id,
                   })
                 }
-                spacing={['tight', 'base']}
+                spacing={[12, 16]}
                 hasFollow={false}
               />
             </List.Item>

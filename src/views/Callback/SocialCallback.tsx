@@ -1,3 +1,4 @@
+import { ApolloError } from '@apollo/client'
 import { useContext, useEffect, useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 
@@ -6,6 +7,8 @@ import {
   COOKIE_TOKEN_NAME,
   COOKIE_USER_GROUP,
   ERROR_CODES,
+  OAUTH_SESSSION_STORAGE_OAUTH_TOKEN,
+  OAUTH_SESSSION_STORAGE_OAUTH_TYPE,
   OAUTH_STORAGE_BIND_STATE,
   OAUTH_STORAGE_BIND_STATE_FAILURE,
   OAUTH_STORAGE_BIND_STATE_SUCCESS,
@@ -16,8 +19,10 @@ import {
   OAUTH_STORAGE_STATE,
   OAUTH_TYPE,
   PATHS,
+  REFERRAL_QUERY_REFERRAL_KEY,
+  REFERRAL_STORAGE_REFERRAL_CODE,
 } from '~/common/enums'
-import { analytics, setCookies, storage } from '~/common/utils'
+import { sessionStorage, setCookies, storage } from '~/common/utils'
 import {
   getErrorCodes,
   LanguageContext,
@@ -34,7 +39,7 @@ import {
 import { ADD_SOCIAL_LOGIN, SOCIAL_LOGIN } from './gql'
 import UI from './UI'
 
-const isProd = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'production'
+const isLocal = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'local'
 
 interface Props {
   type: SocialAccountType
@@ -60,51 +65,91 @@ const SocialCallback = ({ type }: Props) => {
   const isLoginType = oauthType === OAUTH_TYPE.login
   const isBindType = oauthType === OAUTH_TYPE.bind
   const code = getQuery('code')
-  const error = getQuery('error')
+  const error = getQuery('error') || getQuery('denied')
+  // Twitter
+  const oauthToken = getQuery('oauth_token')
+  const oauthVerifier = getQuery('oauth_verifier')
+
   useEffect(() => {
-    const localState = storage.get(OAUTH_STORAGE_STATE)
-    const localNonce = storage.get(OAUTH_STORAGE_NONCE)
-    const localCodeVerifier = storage.get(OAUTH_STORAGE_CODE_VERIFIER)
-    const localPath = storage.get(OAUTH_STORAGE_PATH)
-    if (!!error) {
+    const referralCode =
+      getQuery(REFERRAL_QUERY_REFERRAL_KEY) ||
+      storage.get<{ referralCode: string }>(REFERRAL_STORAGE_REFERRAL_CODE)
+        ?.referralCode ||
+      undefined
+    const localState = storage.get<string>(OAUTH_STORAGE_STATE)
+    const localNonce = storage.get<string>(OAUTH_STORAGE_NONCE)
+    const localCodeVerifier = storage.get<string>(OAUTH_STORAGE_CODE_VERIFIER)
+    const localPath = storage.get<string>(OAUTH_STORAGE_PATH)
+
+    const localOauthToken = sessionStorage.get(
+      OAUTH_SESSSION_STORAGE_OAUTH_TOKEN
+    )
+    const localOauthType = sessionStorage.remove(
+      OAUTH_SESSSION_STORAGE_OAUTH_TYPE
+    )
+
+    if (!!error && localPath) {
       window.location.href = localPath
       return
     }
 
-    if (localState !== state) {
+    if (type !== SocialAccountType.Twitter && localState !== state) {
       setHasError(true)
+      return
     }
 
-    if (isLoginType) {
+    if (type === SocialAccountType.Twitter && localOauthToken !== oauthToken) {
+      setHasError(true)
+      return
+    }
+
+    if (isLoginType || localOauthType === OAUTH_TYPE.login) {
       ;(async () => {
         try {
+          let input: object = {
+            nonce: localNonce,
+            codeVerifier: localCodeVerifier,
+            authorizationCode: code,
+          }
+
+          if (type === SocialAccountType.Twitter) {
+            input = {
+              oauth1Credential: {
+                oauthToken,
+                oauthVerifier,
+              },
+            }
+          }
           const { data: loginData } = await login({
             variables: {
               input: {
                 type,
-                nonce: localNonce,
-                codeVerifier: localCodeVerifier,
-                authorizationCode: code,
                 language: lang,
+                ...input,
+                // referralCode,
+                ...(referralCode ? { referralCode } : null),
               },
             },
           })
 
-          const token = loginData?.socialLogin.token || ''
-          const language = loginData?.socialLogin.user?.settings.language || ''
-          const group = loginData?.socialLogin.user?.info.group || ''
-          setCookies({
-            [COOKIE_LANGUAGE]: language,
-            [COOKIE_USER_GROUP]: group,
-            ...(isProd ? {} : { [COOKIE_TOKEN_NAME]: token }),
-          })
+          if (isLocal || process.env.NEXT_PUBLIC_VERCEL) {
+            const token = loginData?.socialLogin.token || ''
+            const language =
+              loginData?.socialLogin.user?.settings.language || ''
+            const group = loginData?.socialLogin.user?.info.group || ''
+            setCookies({
+              [COOKIE_LANGUAGE]: language,
+              [COOKIE_USER_GROUP]: group,
+              [COOKIE_TOKEN_NAME]: token,
+            })
+          }
 
-          analytics.identifyUser()
-
-          window.location.href = localPath
+          if (localPath) {
+            window.location.href = localPath
+          }
         } catch (error) {
           let hasFobiddenError = false
-          const codes = getErrorCodes(error as any)
+          const codes = getErrorCodes(error as ApolloError)
           codes.forEach((code) => {
             if (code.includes(ERROR_CODES.FORBIDDEN_BY_STATE)) {
               hasFobiddenError = true
@@ -129,16 +174,28 @@ const SocialCallback = ({ type }: Props) => {
       })()
     }
 
-    if (isBindType) {
+    if (isBindType || localOauthType === OAUTH_TYPE.bind) {
       ;(async () => {
         try {
+          let input: object = {
+            nonce: localNonce,
+            codeVerifier: localCodeVerifier,
+            authorizationCode: code,
+          }
+
+          if (type === SocialAccountType.Twitter) {
+            input = {
+              oauth1Credential: {
+                oauthToken,
+                oauthVerifier,
+              },
+            }
+          }
           await addLogin({
             variables: {
               input: {
                 type,
-                nonce: localNonce,
-                codeVerifier: localCodeVerifier,
-                authorizationCode: code,
+                ...input,
               },
             },
           })
@@ -146,9 +203,12 @@ const SocialCallback = ({ type }: Props) => {
             type,
             state: OAUTH_STORAGE_BIND_STATE_SUCCESS,
           })
-          window.location.href = localPath
+
+          if (localPath) {
+            window.location.href = localPath
+          }
         } catch (error) {
-          const codes = getErrorCodes(error as any)
+          const codes = getErrorCodes(error as ApolloError)
           let hasBindFailure = false
           codes.forEach((code) => {
             if (code.includes(ERROR_CODES.ACTION_FAILED)) {
@@ -165,7 +225,7 @@ const SocialCallback = ({ type }: Props) => {
               hasBindFailure = true
             }
           })
-          if (hasBindFailure) {
+          if (hasBindFailure && localPath) {
             window.location.href = localPath
             return
           }

@@ -1,12 +1,19 @@
 {
   "extends": [
     "next/core-web-vitals",
+    "next/typescript",
     "prettier",
-    "plugin:storybook/recommended"
+    "plugin:storybook/recommended",
+    "plugin:testing-library/react" // Base rules for testing-library
   ],
   "plugins": [
     "simple-import-sort",
-    "formatjs"
+    "formatjs",
+    "testing-library"
+  ],
+  "ignorePatterns": [
+    "src/gql/graphql.ts",
+    "src/components/Dialog/vendors/**/*"
   ],
   "rules": {
     "simple-import-sort/imports": "error",
@@ -21,6 +28,27 @@
       {
         "idInterpolationPattern": "[sha512:contenthash:base64:6]"
       }
-    ]
-  }
+    ],
+    "@typescript-eslint/no-require-imports": "off"
+    // testing-library rules applied globally via extends can be overridden below
+  },
+  "overrides": [
+    // Apply Testing Library rules specifically to React test files
+    {
+      "files": [
+        "**/*.test.{ts,tsx}" // Assuming these are React component tests
+      ],
+      "extends": ["plugin:testing-library/react"]
+    },
+    // Disable prefer-screen-queries for Playwright tests in the tests/ folder
+    // as Playwright uses `page` object, not `screen`
+    {
+      "files": [
+        "tests/**/*.ts" // Target all .ts files within the tests directory
+      ],
+      "rules": {
+        "testing-library/prefer-screen-queries": "off"
+      }
+    }
+  ]
 }

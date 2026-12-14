@@ -1,36 +1,33 @@
 import classNames from 'classnames'
 import gql from 'graphql-tag'
+import Link from 'next/link'
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import { TEST_ID } from '~/common/enums'
-import { capitalizeFirstLetter, toPath, UtmParams } from '~/common/utils'
-import { LinkWrapper, LinkWrapperProps, Translate } from '~/components'
+import { capitalizeFirstLetter, toPath } from '~/common/utils'
+import { toast } from '~/components'
 import { ArticleDigestTitleArticleFragment } from '~/gql/graphql'
 
 import styles from './styles.module.css'
 
-export type ArticleDigestTitleTextSize =
-  | 'xs'
-  | 'smS'
-  | 'sm'
-  | 'mdS'
-  | 'md'
-  | 'xm'
-  | 'xl'
-export type ArticleDigestTitleTextWeight = 'normal' | 'md' | 'semibold'
-export type ArticleDigestTitleIs = 'h2' | 'h3' | 'h4' | 'h5'
+export type ArticleDigestTitleTextSize = 12 | 13 | 14 | 15 | 16 | 18 | 24
+export type ArticleDigestTitleTextWeight = 'normal' | 'medium' | 'semibold'
+export type ArticleDigestTitleIs = 'h2' | 'h3' | 'h4' | 'h5' | 'span'
+export type ArticleDigestTitleColor = 'greyDark' | 'greyDarker' | 'black'
 
 type ArticleDigestTitleProps = {
   article: ArticleDigestTitleArticleFragment
-
+  collectionId?: string
   textSize?: ArticleDigestTitleTextSize
   textWeight?: ArticleDigestTitleTextWeight
+  textColor?: ArticleDigestTitleColor
   lineClamp?: boolean | 1 | 2 | 3
   is?: ArticleDigestTitleIs
+  disabledArchived?: boolean
 
   disabled?: boolean
   onClick?: () => void
-} & Pick<LinkWrapperProps, 'onClick'> &
-  UtmParams
+}
 
 const fragments = {
   article: gql`
@@ -39,7 +36,7 @@ const fragments = {
       title
       articleState: state
       slug
-      mediaHash
+      shortHash
       author {
         id
         userName
@@ -50,59 +47,103 @@ const fragments = {
 
 export const ArticleDigestTitle = ({
   article,
-
-  textSize = 'md',
-  textWeight = 'md',
+  collectionId,
+  textSize = 16,
+  textWeight = 'medium',
   lineClamp = true,
   is = 'h2',
-
+  textColor,
   disabled,
+  disabledArchived,
   onClick,
-
-  utm_source,
-  utm_medium,
 
   ...restProps
 }: ArticleDigestTitleProps) => {
+  const intl = useIntl()
   const { articleState: state } = article
   const path = toPath({
     page: 'articleDetail',
     article,
-    utm_source,
-    utm_medium,
+    collectionId,
   })
   const isBanned = state === 'banned'
-  const title = isBanned ? <Translate id="articleBanned" /> : article.title
+  const isArchived = state === 'archived'
+  const title = isBanned
+    ? intl.formatMessage({
+        defaultMessage:
+          'The article has been archived due to violation of terms',
+        id: '+GAaxB',
+      })
+    : article.title
   const titleClasses = classNames({
     [styles.title]: true,
-    [styles[`textSize${capitalizeFirstLetter(textSize)}`]]: !!textSize,
-    [styles[`textWeight${capitalizeFirstLetter(textWeight)}`]]: !!textWeight,
+    [styles[`text${textSize}`]]: !!textSize,
+    [styles[`font${capitalizeFirstLetter(textWeight)}`]]: !!textWeight,
     [styles.lineClamp]: !!lineClamp,
     [styles[`lineClampLine${lineClamp}`]]: lineClamp === 1 || lineClamp === 3,
+    [styles.archived]: isArchived && disabledArchived,
+    [textColor ? styles[`textColor${capitalizeFirstLetter(textColor)}`] : '']:
+      !!textColor,
   })
   const isClickable = !disabled && !isBanned
 
+  const titleElement = (
+    <>
+      {is === 'h2' ? (
+        <h2 className={titleClasses} title={title}>
+          {title}
+        </h2>
+      ) : is === 'h3' ? (
+        <h3 className={titleClasses} title={title}>
+          {title}
+        </h3>
+      ) : is === 'h4' ? (
+        <h4 className={titleClasses} title={title}>
+          {title}
+        </h4>
+      ) : is === 'h5' ? (
+        <h5 className={titleClasses} title={title}>
+          {title}
+        </h5>
+      ) : (
+        <span className={titleClasses} title={title}>
+          {title}
+        </span>
+      )}
+    </>
+  )
+
+  if (isArchived && disabledArchived) {
+    return (
+      <section
+        role="button"
+        onClick={() => {
+          toast.info({
+            message: (
+              <FormattedMessage defaultMessage="Archived Work" id="Jmg5do" />
+            ),
+          })
+        }}
+      >
+        {titleElement}
+      </section>
+    )
+  }
+
+  if (!isClickable) {
+    return titleElement
+  }
+
   return (
-    <LinkWrapper
+    <Link
       {...path}
-      textActiveColor={isClickable ? 'green' : undefined}
-      disabled={!isClickable}
       onClick={onClick}
-      testId={TEST_ID.DIGEST_ARTICLE_TITLE}
+      data-test-id={TEST_ID.DIGEST_ARTICLE_TITLE}
       {...restProps}
+      className={isClickable ? 'u-link-active-green' : undefined}
     >
-      <>
-        {is === 'h2' ? (
-          <h2 className={titleClasses}>{title}</h2>
-        ) : is === 'h3' ? (
-          <h3 className={titleClasses}>{title}</h3>
-        ) : is === 'h4' ? (
-          <h4 className={titleClasses}>{title}</h4>
-        ) : (
-          <h5 className={titleClasses}>{title}</h5>
-        )}
-      </>
-    </LinkWrapper>
+      {titleElement}
+    </Link>
   )
 }
 

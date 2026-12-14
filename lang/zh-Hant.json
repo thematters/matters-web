@@ -52,6 +52,10 @@
   "+So1dD": {
     "defaultMessage": "取消成功"
   },
+  "+VOH8b": {
+    "defaultMessage": "在 Matters 上搜尋與「{q}」相符的文章、用戶與標籤",
+    "description": "src/views/Search/index.tsx"
+  },
   "+a+2ug": {
     "defaultMessage": "成員"
   },
@@ -207,6 +211,10 @@
   "0iyH+q": {
     "defaultMessage": "最近 7 日",
     "description": "src/views/Me/Analytics/SelectPeriod/index.tsx"
+  },
+  "0j9k1n": {
+    "defaultMessage": "找不到頁面",
+    "description": "src/pages/404.tsx"
   },
   "0jvbdb": {
     "defaultMessage": "伺服器錯誤，請稍候重試",
@@ -410,7 +418,7 @@
     "defaultMessage": "貼上 JSFiddle 或 CodePen 連結後，Enter 進行新增"
   },
   "3KNMbJ": {
-    "defaultMessage": "写文章"
+    "defaultMessage": "作品"
   },
   "3MZvMF": {
     "defaultMessage": "希望將作品推薦到頻道：{channelName}？ "
@@ -530,6 +538,10 @@
     "defaultMessage": "標籤名稱已被使用",
     "description": "DUPLICATE_TAG"
   },
+  "5PISh2": {
+    "defaultMessage": "去中心化寫作社群",
+    "description": "src/views/Home/index.tsx"
+  },
   "5RPoaZ": {
     "defaultMessage": "喜歡你已刪除的動態",
     "description": "src/components/Notice/MomentNotice/MomentLiked.tsx"
@@ -561,6 +573,9 @@
   },
   "5mu8HJ": {
     "defaultMessage": "動態已刪除"
+  },
+  "5nCuEt": {
+    "defaultMessage": "確認要刪除草稿「{title}」嗎？"
   },
   "5q3qC0": {
     "defaultMessage": "下載"
@@ -786,6 +801,10 @@
     "defaultMessage": "Matters 日報",
     "description": "src/views/Me/Settings/Notifications/Email.tsx"
   },
+  "8ta4QE": {
+    "defaultMessage": "在 Matters 上搜尋文章、用戶與標籤",
+    "description": "src/views/Search/index.tsx"
+  },
   "8tczzy": {
     "defaultMessage": "熱文",
     "description": "src/components/Layout/SideChannelNav/index.tsx"
@@ -812,7 +831,7 @@
     "defaultMessage": "僅支持 JPEG、PNG、GIF 和 WebP 圖片"
   },
   "91IQdk": {
-    "defaultMessage": "已關注",
+    "defaultMessage": "已追蹤",
     "description": "src/components/Buttons/FollowUser/Unfollow.tsx"
   },
   "95stPq": {
@@ -916,7 +935,7 @@
     "description": "src/components/UserProfile/WalletLabel/index.tsx"
   },
   "AYTnjk": {
-    "defaultMessage": "關注",
+    "defaultMessage": "追蹤",
     "description": "src/views/Circle/Analytics/FollowerAnalytics/index.tsx"
   },
   "AeVndq": {
@@ -997,7 +1016,7 @@
     "defaultMessage": "自由寫紀念徽章"
   },
   "Bjdw71": {
-    "defaultMessage": "目前總關注人數",
+    "defaultMessage": "目前總追蹤人數",
     "description": "src/views/Circle/Analytics/FollowerAnalytics/index.tsx"
   },
   "BnMru1": {
@@ -1131,9 +1150,6 @@
   },
   "DjIpR6": {
     "defaultMessage": "選擇封面"
-  },
-  "DnOjES": {
-    "defaultMessage": "關閉"
   },
   "DoOt1q": {
     "defaultMessage": "你的頻道建議已被編輯採納，感謝你對 Matters 的支持～",
@@ -1353,7 +1369,7 @@
     "description": "src/views/Me/Settings/Settings/Wallet/index.tsx"
   },
   "GugBCe": {
-    "defaultMessage": "本月新增關注人數",
+    "defaultMessage": "本月新增追蹤人數",
     "description": "src/views/Circle/Analytics/FollowerAnalytics/index.tsx"
   },
   "GvHgNX": {
@@ -1547,7 +1563,7 @@
     "description": "src/components/CircleDigest/UserProfile/index.tsx"
   },
   "JkWLg6": {
-    "defaultMessage": "被關注",
+    "defaultMessage": "被追蹤",
     "description": "src/views/Me/Settings/Notifications/GeneralSettings/index.tsx"
   },
   "Jmg5do": {
@@ -1660,7 +1676,7 @@
     "description": "src/views/User/CollectionDetail/CollectionArticles/ViewerArticles.tsx"
   },
   "LGox1K": {
-    "defaultMessage": "已關注"
+    "defaultMessage": "已追蹤"
   },
   "LOefol": {
     "defaultMessage": "上鎖",
@@ -1791,9 +1807,6 @@
     "defaultMessage": "支持者數量",
     "description": "src/components/ArticleDigest/Published/FooterActions/index.tsx"
   },
-  "Nl6BeH": {
-    "defaultMessage": "確認要刪除草稿「{title}」嗎？"
-  },
   "NlX31w": {
     "defaultMessage": "確認刪除後，{commentType}會立即消失。",
     "description": "src/components/CircleComment/DropdownActions/DeleteComment/Dialog.tsx"
@@ -1877,6 +1890,9 @@
     "defaultMessage": "評論",
     "description": "src/views/ArticleDetail/index.tsx"
   },
+  "OvzONl": {
+    "defaultMessage": "關閉"
+  },
   "OwMuXW": {
     "defaultMessage": "取消排程"
   },
@@ -1951,7 +1967,7 @@
     "defaultMessage": "包含色情、暴力、血腥等內容"
   },
   "Q8Qw5B": {
-    "defaultMessage": "個人簡介"
+    "defaultMessage": "描述"
   },
   "Q8g2+W": {
     "defaultMessage": "全部已讀"
@@ -2198,6 +2214,10 @@
   "TcTp+J": {
     "defaultMessage": "圖片上傳成功"
   },
+  "Te3XpI": {
+    "defaultMessage": "切換語言",
+    "description": "src/components/Buttons/LanguageSwitch/index.tsx"
+  },
   "TgU+Mf": {
     "defaultMessage": "Optimism 是獨立運行的區塊鏈，若你在其他鏈上已有 USDT 貨幣，需要將它們轉移到 Optimism 網絡才能使用，詳情參考 {tutorial}.",
     "description": "src/components/Forms/PaymentForm/SwitchNetwork/index.tsx"
@@ -2389,7 +2409,7 @@
     "defaultMessage": "繼續提現"
   },
   "WuvE8X": {
-    "defaultMessage": "{circleName} 的關注者",
+    "defaultMessage": "{circleName} 的追蹤者",
     "description": "src/views/Circle/Profile/FollowersDialog/index.tsx"
   },
   "WxhsrG": {
@@ -2421,6 +2441,9 @@
     "defaultMessage": "在你的圍爐廣播中留言提及你",
     "description": "src/components/Notice/CircleNotice/CircleNewBroadcastComments.tsx"
   },
+  "XQe+ss": {
+    "defaultMessage": "公開作品會自動送出，遠端站台可能保留副本"
+  },
   "XTRqqT": {
     "defaultMessage": "投稿活動"
   },
@@ -2435,7 +2458,7 @@
     "description": "src/views/Me/DraftDetail/OptionDrawer/index.tsx"
   },
   "XVYrS/": {
-    "defaultMessage": "還沒有關注者"
+    "defaultMessage": "還沒有追蹤者"
   },
   "XYUhx0": {
     "defaultMessage": "解綁 {type}",
@@ -2550,7 +2573,7 @@
     "defaultMessage": "喜歡你的評論"
   },
   "ZUPQzl": {
-    "defaultMessage": " 的評論",
+    "defaultMessage": "回覆了你",
     "description": "src/components/Notice/CommentCommentNotice/CommentNewReplyNotice.tsx"
   },
   "ZVoJan": {
@@ -2562,6 +2585,9 @@
   },
   "ZgRE5H": {
     "defaultMessage": "選擇或上傳大於 120×120px 正方形圖片"
+  },
+  "Zh+5A6": {
+    "defaultMessage": "開啟"
   },
   "ZjDH42": {
     "defaultMessage": "關於我們"
@@ -2675,8 +2701,12 @@
     "defaultMessage": "新增邀請",
     "description": "src/views/Circle/Settings/ManageInvitation/AddButton/index.tsx"
   },
+  "b9nFZ7": {
+    "defaultMessage": "換一批",
+    "description": "src/components/Buttons/Shuffle.tsx"
+  },
   "bBYO6x": {
-    "defaultMessage": "取消封鎖k",
+    "defaultMessage": "取消封鎖",
     "description": "src/components/BlockUser/Button/index.tsx"
   },
   "bQ5vZC": {
@@ -2747,9 +2777,6 @@
     "defaultMessage": "匯率幣別",
     "description": "src/views/Me/Settings/Misc/Currency/index.tsx"
   },
-  "cY80V3": {
-    "defaultMessage": "公開作品會自動送出，遠端站台可能保留副本"
-  },
   "cYvIpp": {
     "defaultMessage": "無需重複訂閱此圍爐",
     "description": "DUPLICATE_CIRCLE_SUBSCRIPTION"
@@ -2779,7 +2806,7 @@
     "defaultMessage": "返回"
   },
   "d1mBsg": {
-    "defaultMessage": "關注的圍爐",
+    "defaultMessage": "追蹤的圍爐",
     "description": "src/views/Me/Settings/Notifications/Circle/index.tsx"
   },
   "d4waan": {
@@ -2836,7 +2863,7 @@
     "defaultMessage": "提領支持"
   },
   "dVbKzB": {
-    "defaultMessage": "作品或評論提及我",
+    "defaultMessage": "評論和回覆",
     "description": "src/views/Me/Settings/Notifications/GeneralSettings/index.tsx"
   },
   "dWt8c/": {
@@ -2917,7 +2944,7 @@
     "defaultMessage": "查看全部 {count} 則金句"
   },
   "erE5/4": {
-    "defaultMessage": "互相關注",
+    "defaultMessage": "互相追蹤",
     "description": "src/components/Buttons/FollowUser/FollowState.tsx"
   },
   "exG99K": {
@@ -3072,7 +3099,7 @@
     "defaultMessage": "支持失敗"
   },
   "h7sMQs": {
-    "defaultMessage": "新關注者",
+    "defaultMessage": "新追蹤者",
     "description": "src/views/Me/Settings/Notifications/Circle/index.tsx"
   },
   "h9A6AT": {
@@ -3116,14 +3143,14 @@
     "description": "src/views/ArticleDetail/Wall/Circle/index.tsx"
   },
   "hk2aiz": {
-    "defaultMessage": "關注了你的圍爐",
+    "defaultMessage": "追蹤了你的圍爐",
     "description": "src/components/Notice/CircleNotice/CircleNewUserNotice.tsx"
   },
   "hl9bd4": {
     "defaultMessage": "封面"
   },
   "hrgo+E": {
-    "defaultMessage": "隱藏"
+    "defaultMessage": "封存"
   },
   "hv1iYZ": {
     "defaultMessage": "讀者數量",
@@ -3137,6 +3164,10 @@
   },
   "iEJeQH": {
     "defaultMessage": "設置 Liker ID"
+  },
+  "iHjSj7": {
+    "defaultMessage": "「{q}」的搜尋結果",
+    "description": "src/views/Search/index.tsx"
   },
   "iII6Ry": {
     "defaultMessage": "方形 1:1"
@@ -3159,11 +3190,11 @@
     "defaultMessage": "不好意思，什麼都沒搜到"
   },
   "icdrwy": {
-    "defaultMessage": "關注了你",
+    "defaultMessage": "追蹤了你",
     "description": "src/components/Buttons/FollowUser/FollowState.tsx"
   },
   "ieGrWo": {
-    "defaultMessage": "關注"
+    "defaultMessage": "追蹤"
   },
   "ih+UCV": {
     "defaultMessage": "回覆內容"
@@ -3187,7 +3218,7 @@
     "defaultMessage": "全部作者"
   },
   "izWS4J": {
-    "defaultMessage": "取消關注"
+    "defaultMessage": "取消追蹤"
   },
   "j8oldW": {
     "defaultMessage": "已超過 {maxLength} 字，目前 {current} 字"
@@ -3235,7 +3266,7 @@
     "defaultMessage": "創作"
   },
   "k5NnNF": {
-    "defaultMessage": "關注了你",
+    "defaultMessage": "追蹤了你",
     "description": "src/components/Notice/UserNotice/UserNewFollowerNotice.tsx"
   },
   "k6pcz/": {
@@ -3409,11 +3440,8 @@
     "defaultMessage": "取消收藏",
     "description": "src/components/Buttons/TagBookmark/Unbookmark.tsx"
   },
-  "mMji02": {
-    "defaultMessage": "開啟"
-  },
   "mPe6DK": {
-    "defaultMessage": " 訂閱了你的圍爐",
+    "defaultMessage": "訂閱了你的圍爐",
     "description": "src/components/Notice/CircleNotice/CircleNewUserNotice.tsx"
   },
   "mSAY3/": {
@@ -3548,7 +3576,7 @@
     "description": "src/views/Me/Settings/Settings/index.tsx"
   },
   "ohgTH4": {
-    "defaultMessage": "關注中",
+    "defaultMessage": "追蹤中",
     "description": "src/components/UserProfile/index.tsx"
   },
   "ol0msv": {
@@ -3602,7 +3630,7 @@
     "defaultMessage": "ID number"
   },
   "pzTOmv": {
-    "defaultMessage": "關注者"
+    "defaultMessage": "追蹤者"
   },
   "q+N5Wd": {
     "defaultMessage": "管理圍爐",
@@ -3706,7 +3734,7 @@
     "description": "src/views/Me/Works/Published/SortTabs.tsx"
   },
   "rJSVni": {
-    "defaultMessage": "關注",
+    "defaultMessage": "追蹤",
     "description": "src/components/Buttons/FollowUser/Follow.tsx"
   },
   "rJqgwV": {
@@ -3765,6 +3793,10 @@
   },
   "sFJ/Is": {
     "defaultMessage": "確認清空當前編輯的内容嗎？"
+  },
+  "sIFAEV": {
+    "defaultMessage": "在 Matters 探索標籤為 {tag} 的文章與動態",
+    "description": "src/views/TagDetail/index.tsx"
   },
   "sPgUkN": {
     "defaultMessage": "本月營收",
@@ -3853,9 +3885,6 @@
   "tZKvnZ": {
     "defaultMessage": "取消喜歡動態"
   },
-  "tsUFZX": {
-    "defaultMessage": "分享到聯邦宇宙"
-  },
   "tzq2+W": {
     "defaultMessage": "寄出邀請",
     "description": "src/views/Circle/Settings/ManageInvitation/AddInvitationDialog/PreSend.tsx"
@@ -3869,7 +3898,7 @@
     "description": "src/components/Comment/Content/index.tsx"
   },
   "u5aHb4": {
-    "defaultMessage": "複製鏈接"
+    "defaultMessage": "複製連結"
   },
   "u9LYjQ": {
     "defaultMessage": "留言已刪除",
@@ -3911,6 +3940,9 @@
   },
   "ucxFlV": {
     "defaultMessage": "提現流程已啟動"
+  },
+  "uhBX8g": {
+    "defaultMessage": "分享到聯邦宇宙"
   },
   "uhiBn9": {
     "defaultMessage": "引用、連結相關作品，可延伸策展或主題式閱讀功能"
@@ -4239,7 +4271,7 @@
     "defaultMessage": "追蹤動態"
   },
   "zKOr2x": {
-    "defaultMessage": "已關注用戶佔總觀看人數比例",
+    "defaultMessage": "已追蹤用戶佔總觀看人數比例",
     "description": "src/views/Circle/Analytics/FollowerAnalytics/index.tsx"
   },
   "zOXvqB": {
@@ -4297,4 +4329,3 @@
     "description": "src/views/Circle/Analytics/SubscriberAnalytics/index.tsx"
   }
 }
-

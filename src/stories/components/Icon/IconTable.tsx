@@ -1,10 +1,15 @@
 import React from 'react'
 
-import { IconLogo, IconProps, Tooltip } from '~/components'
+import IconLogo from '@/public/static/icons/logo.svg'
+import { Icon, IconProps, Tooltip } from '~/components'
 
 import styles from './styles.module.css'
 
-const icons = require.context('~/components/Icon', false, /\/Icon.+\.tsx$/)
+const icons = require.context(
+  '~/components/Icon',
+  false,
+  /\/Icon(?!.*\.test\.tsx$).+\.tsx$/
+)
 
 // Metters' Logo is not a square
 const LOGO_REQUEST = /IconLogo/
@@ -18,7 +23,11 @@ export default function IconTable(props: IconProps) {
       {/* Logo */}
       <Tooltip content={'IconLogo'}>
         <span>
-          <IconLogo {...props} />
+          <Icon
+            icon={IconLogo}
+            style={{ width: 120, height: 24.75 }}
+            {...props}
+          />
         </span>
       </Tooltip>
 

@@ -1,14 +1,12 @@
 import { useContext } from 'react'
 import { FormattedMessage } from 'react-intl'
 
-import {
-  IconFiatCurrency40,
-  IconHelp16,
-  IconLikeCoin40,
-  IconUSDTActive40,
-  Tooltip,
-  ViewerContext,
-} from '~/components'
+import IconFiatCurrency from '@/public/static/icons/24px/fiat-currency.svg'
+import IconHelp from '@/public/static/icons/24px/help.svg'
+import IconLikeCoin from '@/public/static/icons/24px/likecoin.svg'
+import IconTether from '@/public/static/icons/24px/tether.svg'
+import IconLogoGraph from '@/public/static/icons/logo-graph.svg'
+import { Icon, Tooltip, ViewerContext } from '~/components'
 import {
   DigestTransactionFragment,
   TransactionCurrency,
@@ -22,14 +20,30 @@ const PurposeTitle = ({ tx }: { tx: DigestTransactionFragment }) => {
   const { purpose, currency, sender, recipient } = tx
   const isViewerSender = sender && viewer.id === sender.id
   const isViewerRecipient = recipient && viewer.id === recipient.id
+  const isVaultWithdrawal =
+    purpose === TransactionPurpose.CurationVaultWithdrawal
 
   return (
     <section className={styles.purpose}>
-      {currency === TransactionCurrency.Usdt && <IconUSDTActive40 size="md" />}
-      {currency === TransactionCurrency.Hkd && <IconFiatCurrency40 size="md" />}
-      {currency === TransactionCurrency.Like && <IconLikeCoin40 size="md" />}
+      {isVaultWithdrawal && <Icon icon={IconLogoGraph} size={24} />}
+      {currency === TransactionCurrency.Usdt && !isVaultWithdrawal && (
+        <Icon icon={IconTether} size={24} />
+      )}
+      {currency === TransactionCurrency.Hkd && (
+        <Icon icon={IconFiatCurrency} size={24} />
+      )}
+      {currency === TransactionCurrency.Like && (
+        <Icon icon={IconLikeCoin} size={24} />
+      )}
 
       <section className={styles.title}>
+        {isVaultWithdrawal && (
+          <FormattedMessage
+            defaultMessage="Claim USDT support"
+            id="+jt4rV"
+            description="src/components/Transaction/index.tsx"
+          />
+        )}
         {purpose === TransactionPurpose.SubscriptionSplit &&
           isViewerRecipient && (
             <FormattedMessage
@@ -101,7 +115,7 @@ const PurposeTitle = ({ tx }: { tx: DigestTransactionFragment }) => {
                 aria-hidden
                 onClick={(event) => event.stopPropagation()}
               >
-                <IconHelp16 size="sm" />
+                <Icon icon={IconHelp} size={14} />
               </button>
             </Tooltip>
           </>

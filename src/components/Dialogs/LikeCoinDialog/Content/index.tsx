@@ -4,10 +4,9 @@ import { useStep } from '~/components'
 
 import Binding from './Binding'
 import Complete from './Complete'
-import Generating from './Generating'
 import Select from './Select'
 
-type Step = 'select' | 'binding' | 'generating' | 'complete'
+type Step = 'select' | 'binding' | 'complete'
 
 interface Props {
   closeDialog: () => void
@@ -36,7 +35,6 @@ const LikeCoinDialogContent: React.FC<Props> = ({
     <>
       {currStep === 'select' && (
         <Select
-          startGenerate={() => forward('generating')}
           startBind={(windowRef?: Window) => {
             forward('binding')
             if (windowRef) {
@@ -47,10 +45,6 @@ const LikeCoinDialogContent: React.FC<Props> = ({
         />
       )}
 
-      {currStep === 'generating' && (
-        <Generating prevStep={backToSelect} nextStep={complete} />
-      )}
-
       {currStep === 'binding' && (
         <Binding
           prevStep={backToSelect}
@@ -59,7 +53,7 @@ const LikeCoinDialogContent: React.FC<Props> = ({
         />
       )}
 
-      {currStep === 'complete' && <Complete />}
+      {currStep === 'complete' && <Complete closeDialog={closeDialog} />}
     </>
   )
 }

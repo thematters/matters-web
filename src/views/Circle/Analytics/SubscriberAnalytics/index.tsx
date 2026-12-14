@@ -1,14 +1,14 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import { sum as d3Sum } from 'd3-array'
-import _get from 'lodash/get'
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import { ReactComponent as IconAnalyticsSubscriber24 } from '@/public/static/icons/24px/analytics-subscriber.svg'
+import IconAnalyticsSubscriber24 from '@/public/static/icons/24px/analytics-subscriber.svg'
 import { CHART_COLOR } from '~/common/enums'
 import {
   Button,
+  type Datum,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   StackedAreaChart,
   TextIcon,
   useRoute,
@@ -41,7 +41,7 @@ const Content = () => {
   const subscriber = data?.circle?.analytics.subscriber
 
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -76,7 +76,8 @@ const Content = () => {
     [DatumKey.subscriber]: CHART_COLOR.yellow,
   }
 
-  const tooltipFormatter = (datum: any) => {
+  const tooltipFormatter = (datum: Datum) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { time, ...values } = datum
 
     return [
@@ -218,11 +219,11 @@ const SubscriberAnalytics = () => {
             <Button
               borderColor="greyLight"
               borderWidth="sm"
-              spacing={['xxtight', 'xtight']}
+              spacing={[4, 8]}
               onClick={openMembersDialog}
               aria-haspopup="dialog"
             >
-              <TextIcon color="greyDarker" size="xs">
+              <TextIcon color="greyDarker" size={12}>
                 <FormattedMessage
                   defaultMessage="View Members"
                   id="SNh1n0"

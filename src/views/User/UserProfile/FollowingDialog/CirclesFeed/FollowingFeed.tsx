@@ -5,7 +5,7 @@ import {
   InfiniteScroll,
   List,
   QueryError,
-  Spinner,
+  SpinnerBlock,
   Translate,
   usePublicQuery,
   useRoute,
@@ -57,7 +57,7 @@ const FollowingFeed = () => {
    * Render
    */
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -76,7 +76,7 @@ const FollowingFeed = () => {
         description={
           <Translate
             zh_hant="還沒有追蹤任何圍爐"
-            zh_hans="还没有追踪任何围炉"
+            zh_hans="还没有关注任何围炉"
             en="Not following any circle"
           />
         }
@@ -87,11 +87,11 @@ const FollowingFeed = () => {
   return (
     <InfiniteScroll hasNextPage={pageInfo.hasNextPage} loadMore={loadMore}>
       <List hasBorder={false}>
-        {edges.map(({ node, cursor }, i) => (
-          <List.Item key={cursor}>
+        {edges.map(({ node }, i) => (
+          <List.Item key={node.id}>
             <CircleDigest.Mini
               circle={node}
-              spacing={['tight', 'base']}
+              spacing={[12, 16]}
               onClick={() =>
                 analytics.trackEvent('click_feed', {
                   type: 'user_circle',

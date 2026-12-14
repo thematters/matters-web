@@ -3,7 +3,7 @@
   text-align: left;
 
   &.hasExtraButton {
-    padding-right: calc(1rem + var(--spacing-xx-tight));
+    padding-right: calc(1rem + var(--sp4));
 
     &:hover,
     &:focus {
@@ -32,8 +32,15 @@
     width: 1rem;
     height: 100%;
   }
-}
 
-.footer {
-  margin-top: var(--spacing-x-tight);
+  & > header {
+    display: flex;
+    gap: var(--sp8);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer {
+    margin-top: var(--sp8);
+  }
 }

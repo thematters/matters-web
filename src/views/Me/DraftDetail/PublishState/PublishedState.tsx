@@ -1,107 +1,65 @@
-import { useRouter } from 'next/router'
-import { useEffect } from 'react'
+import { useApolloClient } from '@apollo/client'
+import { useContext, useEffect } from 'react'
+import { FormattedMessage } from 'react-intl'
 
 import { toPath } from '~/common/utils'
-import {
-  Dialog,
-  ShareDialog,
-  Translate,
-  useImperativeQuery,
-} from '~/components'
-import { MeDraftFeedQuery, PublishStateDraftFragment } from '~/gql/graphql'
-
-import { ME_DRAFTS_FEED } from '../../Drafts/gql'
-
-const BasePublishedState = ({
-  openShareDialog,
-}: {
-  openShareDialog: () => void
-}) => {
-  useEffect(() => {
-    openShareDialog()
-  }, [])
-
-  return null
-}
+import { toast, useRoute, ViewerContext } from '~/components'
+import { PublishStateDraftFragment } from '~/gql/graphql'
 
 const PublishedState = ({ draft }: { draft: PublishStateDraftFragment }) => {
-  const router = useRouter()
+  const viewer = useContext(ViewerContext)
+  const { router } = useRoute()
+  const client = useApolloClient()
 
-  // refetch /me/drafts on published
-  const refetch = useImperativeQuery<MeDraftFeedQuery>(ME_DRAFTS_FEED, {
-    variables: { id: draft.id },
-  })
   useEffect(() => {
-    refetch()
-  }, [])
+    if (!draft.article) {
+      return
+    }
 
-  if (!draft.article) {
-    return null
-  }
+    // refresh cacahe
+    client.refetchQueries({
+      updateCache: (cache) => {
+        // evict viewer.drafts
+        cache.evict({ id: cache.identify(viewer), fieldName: 'drafts' })
 
-  const path = toPath({
-    page: 'articleDetail',
-    article: draft.article,
-  })
+        // evict campaign if it exists
+        if (draft.campaigns[0] && draft.campaigns[0].campaign) {
+          client.cache.evict({
+            id: client.cache.identify(draft.campaigns[0].campaign),
+          })
+        }
 
-  return (
-    <ShareDialog
-      disableNativeShare
-      title={draft.article.title}
-      path={encodeURI(path.href)}
-      description={
-        <>
-          <p>
-            <Translate
-              zh_hant="作品發布成功，快把作品分享到不同渠道，"
-              zh_hans="作品发布成功，快把作品分享到不同渠道，"
-              en="Article successfully published."
-            />
-          </p>
-          <p>
-            <Translate
-              zh_hant="吸引更多人為你拍手！"
-              zh_hans="吸引更多人为你拍手！"
-              en="Share it on different platforms to receive more likes and donations!"
-            />
-          </p>
-        </>
-      }
-      headerTitle={
-        <Translate
-          zh_hant="作品已發布"
-          zh_hans="作品已发布"
-          en="Article published"
+        // evict circle if it exists
+        if (draft.access.circle) {
+          client.cache.evict({
+            id: client.cache.identify(draft.access.circle),
+          })
+        }
+
+        cache.gc()
+      },
+    })
+
+    // toast success
+    toast.info({
+      message: (
+        <FormattedMessage
+          defaultMessage="The article has been successfully published and will be synced to IPFS soon."
+          id="s2s6tx"
         />
-      }
-      btns={
-        <Dialog.RoundedButton
-          text={
-            <Translate
-              zh_hant="查看作品"
-              zh_hans="查看作品"
-              en="View article"
-            />
-          }
-          onClick={() => router.replace(path.href)}
-        />
-      }
-      smUpBtns={
-        <Dialog.TextButton
-          text={
-            <Translate
-              zh_hant="查看作品"
-              zh_hans="查看作品"
-              en="View article"
-            />
-          }
-          onClick={() => router.replace(path.href)}
-        />
-      }
-    >
-      {({ openDialog }) => <BasePublishedState openShareDialog={openDialog} />}
-    </ShareDialog>
-  )
+      ),
+    })
+
+    // redirect to article detail
+    router.push(
+      toPath({
+        page: 'articleDetail',
+        article: draft.article,
+      }).href
+    )
+  }, [draft.article?.id])
+
+  return null
 }
 
 export default PublishedState

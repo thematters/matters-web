@@ -4,7 +4,7 @@ export const OAUTH_SCOPE_TREE = {
   query: {
     viewer: {
       _t: {
-        zh_hant: '電子信箱、Liker ID、帳戶設定、草稿、收藏作品、瀏覽記錄等',
+        zh_hant: '電子信箱、Liker ID、帳戶設定、草稿、收藏作品、瀏覽紀錄等',
         zh_hans: '邮箱、Liker ID、帳戶设定、草稿、收藏作品、浏览记录等',
       },
       settings: {
@@ -22,7 +22,7 @@ export const OAUTH_SCOPE_TREE = {
       recommendation: {
         _t: {
           zh_hant: '作品、標籤、作者等追蹤列表',
-          zh_hans: '作品、标签、作者等追踪列表',
+          zh_hans: '作品、标签、作者等关注列表',
         },
       },
       drafts: {
@@ -31,7 +31,7 @@ export const OAUTH_SCOPE_TREE = {
           zh_hans: '草稿',
         },
       },
-      subscriptions: {
+      bookmarkedArticles: {
         _t: {
           zh_hant: '收藏作品',
           zh_hans: '收藏作品',
@@ -39,7 +39,7 @@ export const OAUTH_SCOPE_TREE = {
       },
       activity: {
         _t: {
-          zh_hant: '閱讀、搜尋、讚賞等歷史記錄',
+          zh_hant: '閱讀、搜尋、讚賞等歷史紀錄',
           zh_hans: '阅读、搜寻、赞赏等历史记录',
         },
       },
@@ -69,7 +69,7 @@ export const OAUTH_SCOPE_TREE = {
       },
       wallet: {
         _t: {
-          zh_hant: '錢包餘額、交易記錄等',
+          zh_hant: '錢包餘額、交易紀錄等',
           zh_hans: '钱包余额、交易记录等',
         },
       },
@@ -85,42 +85,18 @@ export const OAUTH_SCOPE_TREE = {
     level1: {
       _t: {
         zh_hant: '管理個人資料、標籤、評論、封鎖、追蹤等',
-        zh_hans: '管理个人资料、标签、评论、封锁、追踪等',
+        zh_hans: '管理个人资料、标签、评论、封锁、关注等',
       },
-      toggleSubscribeArticle: {
+      toggleBookmarkArticle: {
         _t: {
           zh_hant: '收藏作品',
           zh_hans: '收藏作品',
         },
       },
-      toggleFollowTag: {
+      toggleBookmarkTag: {
         _t: {
           zh_hant: '追蹤標籤',
-          zh_hans: '追踪标签',
-        },
-      },
-      updateTagSetting: {
-        _t: {
-          zh_hant: '管理標籤',
-          zh_hans: '管理标签',
-        },
-      },
-      addArticlesTags: {
-        _t: {
-          zh_hant: '添加作品到標籤',
-          zh_hans: '添加作品到标签',
-        },
-      },
-      updateArticlesTags: {
-        _t: {
-          zh_hant: '管理標籤作品',
-          zh_hans: '管理标签作品',
-        },
-      },
-      deleteArticlesTags: {
-        _t: {
-          zh_hant: '移除標籤作品',
-          zh_hans: '移除标签作品',
+          zh_hans: '关注标签',
         },
       },
       togglePinComment: {
@@ -174,7 +150,7 @@ export const OAUTH_SCOPE_TREE = {
       toggleFollowUser: {
         _t: {
           zh_hant: '追蹤作者',
-          zh_hans: '追踪作者',
+          zh_hans: '关注作者',
         },
       },
       toggleBlockUser: {
@@ -203,8 +179,8 @@ export const OAUTH_SCOPE_TREE = {
       },
       putComment: {
         _t: {
-          zh_hant: '發布和修訂評論',
-          zh_hans: '发布和修订评论',
+          zh_hant: '發布和編輯評論',
+          zh_hans: '发布和编辑评论',
         },
       },
       deleteComment: {
@@ -239,8 +215,8 @@ export const OAUTH_SCOPE_TREE = {
       },
       editArticle: {
         _t: {
-          zh_hant: '修訂作品',
-          zh_hans: '修订作品',
+          zh_hant: '編輯作品',
+          zh_hans: '编辑作品',
         },
       },
       appreciateArticle: {
@@ -285,12 +261,6 @@ export const OAUTH_SCOPE_TREE = {
           zh_hans: '修改邮箱',
         },
       },
-      generateLikerId: {
-        _t: {
-          zh_hant: '創建新的 Liker ID',
-          zh_hans: '创建新的 Liker ID',
-        },
-      },
       clearReadHistory: {
         _t: {
           zh_hant: '清空閱讀歷史',
@@ -307,6 +277,10 @@ export const OAUTH_SCOPE_TREE = {
   },
 }
 
+export const OAUTH_SESSSION_STORAGE_OAUTH_TOKEN =
+  'oauth-session-storage-oauth-token'
+export const OAUTH_SESSSION_STORAGE_OAUTH_TYPE =
+  'oauth-session-storage-oauth-type'
 export const OAUTH_STORAGE_STATE = 'oauth-storage-state'
 export const OAUTH_STORAGE_NONCE = 'oauth-storage-nonce'
 export const OAUTH_STORAGE_PATH = 'oauth-storage-path'
@@ -328,8 +302,8 @@ export const CALLBACK_VERIFIER = {
 
 export const OAUTH_CALLBACK_PROVIDERS = {
   Google: 'google',
-  Facebook: 'facebook',
   Twitter: 'twitter',
+  Threads: 'threads',
 }
 
 export const CALLBACK_PROVIDERS = {

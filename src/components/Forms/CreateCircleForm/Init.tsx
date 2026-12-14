@@ -1,6 +1,7 @@
+import { ApolloError } from '@apollo/client'
 import { useFormik } from 'formik'
 import _pickBy from 'lodash/pickBy'
-import { useContext, useRef } from 'react'
+import { useId, useRef } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import {
@@ -18,13 +19,7 @@ import {
   validateCircleDisplayName,
   validateCircleName,
 } from '~/common/utils'
-import {
-  Dialog,
-  Form,
-  LanguageContext,
-  Layout,
-  useMutation,
-} from '~/components'
+import { Dialog, Form, Layout, useMutation } from '~/components'
 import PUT_CIRCLE from '~/components/GQL/mutations/putCircle'
 import { PutCircleMutation } from '~/gql/graphql'
 
@@ -51,11 +46,10 @@ const Init: React.FC<FormProps> = ({
   const [create] = useMutation<PutCircleMutation>(PUT_CIRCLE, undefined, {
     showToast: false,
   })
-  const { lang } = useContext(LanguageContext)
-  const inputRef: React.RefObject<any> | null = useRef(null)
+  const inputRef: React.RefObject<HTMLInputElement> | null = useRef(null)
   // const isInDialog = purpose === 'dialog'
   const isInPage = purpose === 'page'
-  const formId = 'create-circle-init-form'
+  const formId = useId()
 
   const {
     values,
@@ -76,9 +70,9 @@ const Init: React.FC<FormProps> = ({
     validateOnChange: false,
     validate: ({ name, displayName, amount }) =>
       _pickBy({
-        name: validateCircleName(name, lang),
-        displayName: validateCircleDisplayName(displayName, lang),
-        amount: validateCircleAmount(amount, lang),
+        name: validateCircleName(name, intl),
+        displayName: validateCircleDisplayName(displayName, intl),
+        amount: validateCircleAmount(amount, intl),
       }),
     onSubmit: async (
       { name, displayName, amount },
@@ -100,7 +94,7 @@ const Init: React.FC<FormProps> = ({
       } catch (error) {
         setSubmitting(false)
 
-        const [messages, codes] = parseFormSubmitErrors(error as any)
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
         codes.forEach((code) => {
           if (code === 'NAME_EXISTS') {
             setFieldError(
@@ -217,7 +211,7 @@ const Init: React.FC<FormProps> = ({
 
           // remove extra left pad 0
           if (inputRef.current) {
-            inputRef.current.value = sanitizedAmount
+            inputRef.current.value = sanitizedAmount.toString()
           }
           setFieldValue('amount', sanitizedAmount)
         }}
@@ -242,7 +236,10 @@ const Init: React.FC<FormProps> = ({
         <Layout.Header
           right={
             <>
-              <Layout.Header.Title id="circleCreation" />
+              <Layout.Header.Title>
+                <FormattedMessage defaultMessage="Create Circle" id="ESn43O" />
+              </Layout.Header.Title>
+
               <Layout.Header.RightButton
                 type="submit"
                 form={formId}
@@ -264,7 +261,7 @@ const Init: React.FC<FormProps> = ({
   return (
     <>
       <Dialog.Header
-        title="circleCreation"
+        title={<FormattedMessage defaultMessage="Create Circle" id="ESn43O" />}
         closeDialog={closeDialog}
         rightBtn={SubmitButton}
       />

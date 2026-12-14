@@ -1,9 +1,13 @@
 import absolute from './absolute'
 import relative from './relative'
-import standard from './standard'
 
 export const datetimeFormat = {
   absolute,
   relative,
-  standard,
+}
+
+export const isUTC8 = () => {
+  const timezoneOffset = new Date().getTimezoneOffset()
+  const utc8Offset = -480
+  return timezoneOffset === utc8Offset
 }

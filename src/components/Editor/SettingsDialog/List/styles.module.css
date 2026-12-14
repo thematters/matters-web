@@ -2,10 +2,12 @@
   overflow-y: auto;
 }
 
+.campaign,
 .response {
-  padding: var(--spacing-base);
+  padding: var(--sp16);
 }
 
-.access {
-  padding: var(--spacing-base);
+.title {
+  padding-bottom: var(--sp16);
+  font-size: var(--font-size-base);
 }

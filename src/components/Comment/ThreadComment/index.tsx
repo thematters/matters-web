@@ -1,88 +1,145 @@
-import { useState } from 'react'
+import classNames from 'classnames'
+import { useEffect, useState } from 'react'
 
 import { filterComments } from '~/common/utils'
-import { CommentFormType } from '~/components'
+import { ViewMoreCommentButton } from '~/components'
 import {
-  ThreadCommentCommentPrivateFragment,
-  ThreadCommentCommentPublicFragment,
+  CommentThreadCommentCommentPrivateFragment,
+  CommentThreadCommentCommentPublicFragment,
 } from '~/gql/graphql'
 
-import Feed from '../Feed'
-import ExpandButton from './ExpandButton'
+import { CommentFeed } from '../Feed'
+import { DescendantComments } from './DescendantComments'
 import { fragments } from './gql'
 import styles from './styles.module.css'
 
-const COLLAPSE_COUNT = 2
+const COLLAPSE_COUNT = 3
 
-interface ThreadCommentControls {
-  type: CommentFormType
-  defaultExpand?: boolean
+interface CommentThreadCommentControls {
   hasPin?: boolean
   hasLink?: boolean
   hasUpvote?: boolean
   hasDownvote?: boolean
   replySubmitCallback?: () => void
   disabled?: boolean
+  firstRenderCallback?: () => void
+  isInCommentDetail?: boolean
 }
 
-type Comment = ThreadCommentCommentPublicFragment &
-  Partial<ThreadCommentCommentPrivateFragment>
+export type CommentThreadCommentType =
+  CommentThreadCommentCommentPublicFragment &
+    Partial<CommentThreadCommentCommentPrivateFragment>
 
 type ThreadCommentProps = {
-  comment: Comment
-} & ThreadCommentControls
+  comment: CommentThreadCommentType
+  pinnedComment?: CommentThreadCommentType
+} & CommentThreadCommentControls
 
-export const ThreadComment = ({
+export const CommentThreadComment = ({
   comment,
-  type,
-  defaultExpand,
+  pinnedComment,
+  firstRenderCallback,
+  isInCommentDetail,
   ...props
 }: ThreadCommentProps) => {
+  const { pageInfo } = comment.comments
   const descendants = filterComments(
     (comment.comments?.edges || []).map(({ node }) => node)
-  ) as Comment[]
-  const restCount = descendants.length - COLLAPSE_COUNT
-  const [expand, setExpand] = useState(defaultExpand || restCount <= 0)
+  ) as CommentThreadCommentType[]
+  const [showViewMore, setShowViewMore] = useState(true)
 
-  return (
-    <section className={styles.container}>
-      <Feed
-        comment={comment}
-        type={type}
-        hasReply
-        hasUserName
-        hasCreatedAt
-        {...props}
-      />
+  useEffect(() => {
+    if (firstRenderCallback) {
+      firstRenderCallback()
+    }
+  }, [])
 
-      {descendants.length > 0 && (
-        <ul className={styles.descendants}>
-          {descendants
-            .slice(0, expand ? undefined : COLLAPSE_COUNT)
-            .map((descendantComment) => (
-              <li key={descendantComment.id}>
-                <Feed
+  if (!pageInfo.hasNextPage) {
+    return (
+      <section className={styles.container}>
+        <CommentFeed
+          comment={comment}
+          isInCommentDetail={isInCommentDetail}
+          pinnedComment={pinnedComment}
+          hasReply
+          {...props}
+        />
+
+        {descendants.length > 0 && (
+          <ul className={styles.descendants}>
+            {descendants.map((descendantComment, index) => (
+              <li
+                key={descendantComment.id}
+                className={classNames({
+                  [styles.lastDescendant]: index === descendants.length - 1,
+                })}
+              >
+                <CommentFeed
                   comment={descendantComment}
-                  type={type}
-                  avatarSize="md"
+                  pinnedComment={pinnedComment}
                   hasReply
-                  hasUserName
-                  hasCreatedAt
+                  isInCommentDetail={isInCommentDetail}
                   {...props}
                 />
               </li>
             ))}
+          </ul>
+        )}
+      </section>
+    )
+  }
+  const subComments = descendants.slice(COLLAPSE_COUNT)
 
-          {!expand && (
-            <ExpandButton
-              onClick={() => setExpand(true)}
-              restCount={restCount}
+  return (
+    <section className={styles.container}>
+      <CommentFeed
+        comment={comment}
+        pinnedComment={pinnedComment}
+        hasReply
+        {...props}
+      />
+
+      <ul className={styles.descendants}>
+        {descendants.slice(0, COLLAPSE_COUNT).map((descendantComment) => (
+          <li key={descendantComment.id}>
+            <CommentFeed
+              comment={descendantComment}
+              pinnedComment={pinnedComment}
+              hasReply
+              isInCommentDetail={isInCommentDetail}
+              {...props}
             />
-          )}
-        </ul>
-      )}
+          </li>
+        ))}
+        {showViewMore && (
+          <>
+            {subComments.map((descendantComment) => (
+              <li key={descendantComment.id}>
+                <CommentFeed
+                  comment={descendantComment}
+                  pinnedComment={pinnedComment}
+                  hasReply
+                  isInCommentDetail={isInCommentDetail}
+                  {...props}
+                />
+              </li>
+            ))}
+            <ViewMoreCommentButton onClick={() => setShowViewMore(false)} />
+          </>
+        )}
+        {!showViewMore && (
+          <DescendantComments
+            id={comment.id}
+            endCurosr={pageInfo.endCursor || ''}
+            comments={subComments}
+            isInCommentDetail={isInCommentDetail}
+            pinnedComment={pinnedComment}
+            {...props}
+          />
+        )}
+      </ul>
     </section>
   )
 }
 
-ThreadComment.fragments = fragments
+CommentThreadComment.fragments = fragments

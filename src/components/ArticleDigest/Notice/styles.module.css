@@ -1,18 +1,17 @@
 .container {
   & .header {
-    margin-bottom: var(--spacing-x-tight);
+    margin-bottom: var(--sp8);
   }
 
   & .content {
     @mixin border-left-grey;
-
-    padding-left: var(--spacing-tight);
-    font-size: var(--font-size-md);
-    color: var(--color-grey);
-    text-overflow: ellipsis;
-    border-left-width: 3px;
-    -webkit-line-clamp: 3;
-
     @mixin line-clamp;
+
+    padding-left: var(--sp12);
+    text-overflow: ellipsis;
+    -webkit-line-clamp: 3;
+    font-size: var(--text16);
+    color: var(--color-grey);
+    border-left-width: 3px;
   }
 }

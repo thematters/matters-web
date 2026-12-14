@@ -1,59 +1,63 @@
 .uploader {
-  display: block;
-  padding: var(--spacing-x-tight) var(--spacing-base);
-  margin-bottom: var(--spacing-base);
-  border: 2px solid var(--color-grey-light);
-  border-style: dashed;
-  border-radius: var(--spacing-xx-tight);
+  @mixin flex-center-all;
 
-  & h3 {
-    @mixin flex-center-space-between;
+  width: 6.3125rem;
+  height: 6.3125rem;
+  background-color: var(--color-grey-lighter);
+  border-radius: 0.5rem;
+}
 
-    margin-bottom: var(--spacing-x-tight);
+.header {
+  margin: var(--sp20) 0 var(--sp16);
+
+  & .title {
+    margin-bottom: var(--sp8);
+    font-size: var(--text20);
+    font-weight: var(--font-medium);
+    line-height: 1.875rem;
   }
 
-  & p {
-    font-size: var(--font-size-sm-s);
-    color: var(--color-grey);
+  & .text {
+    font-size: var(--text14);
+    color: var(--color-grey-darker);
   }
 }
 
-.selector {
-  & h3 {
-    margin-bottom: var(--spacing-base);
-    font-size: var(--font-size-sm-s);
-    font-weight: var(--font-weight-normal);
-    color: var(--color-grey);
+.content {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp16);
+}
+
+.item {
+  position: relative;
+  display: block;
+  width: 6.3125rem;
+  height: 6.3125rem;
+  overflow: hidden;
+
+  & .loading {
+    @mixin flex-center-all;
+
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
   }
 
-  & ul {
-    margin-right: calc(var(--spacing-base) * -1);
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: var(--color-grey-lighter);
+    border-radius: var(--sp8);
+  }
 
-    & li {
-      position: relative;
-      display: inline-block;
-      width: 4.5rem;
-      height: 4.5rem;
-      margin: 0 var(--spacing-base) var(--spacing-base) 0;
-
-      &.selected {
-        & img {
-          opacity: 0.5;
-        }
-      }
-
-      & img {
-        @mixin object-fit-cover;
-
-        background-color: var(--color-grey-lighter);
-      }
-
-      & :global(.icon) {
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        margin: 0 var(--spacing-xx-tight) var(--spacing-xx-tight) 0;
-      }
-    }
+  & > :global(.icon) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: var(--sp4) var(--sp4) 0 0;
   }
 }

@@ -1,18 +1,29 @@
+export const FIELD_ID_STRIPE_CHECKOUT = 'field-checkout'
+
 export enum TEST_ID {
   // layout
   LAYOUT_HEADER = 'layout/header',
-  // side nav
-  SIDE_NAV_NOTIFICATIONS = 'sidenav/notifications',
-  SIDE_NAV_MY_PAGE = 'sidenav/my-page',
-  SIDE_NAY_WRITE_BUTTON = 'sidenav/write-button',
+  // global nav
+  GLOBAL_NAV_NOTIFICATIONS = 'global-nav/notifications',
+  GLOBAL_NAV_MY_PAGE = 'global-nav/my-page',
   // digests
+  DIGEST_ARTICLE_ARCHIVED = 'digest/article/archived',
   DIGEST_ARTICLE_CARD = 'digest/article/card',
+  DIGEST_ARTICLE_DROPDOWN = 'digest/article/dropdown',
   DIGEST_ARTICLE_FEED = 'digest/article/feed',
+  DIGEST_ARTICLE_FEED_COVER = 'digest/article/feed/cover',
   DIGEST_ARTICLE_LIST = 'digest/article/list',
   DIGEST_ARTICLE_FEED_FOOTER_PIN = 'digest/article/feed/footer/pin',
   DIGEST_ARTICLE_NOTICE = 'digest/article/notice',
   DIGEST_ARTICLE_SIDEBAR = 'digest/article/sidebar',
+  DIGEST_ARTICLE_CURATED = 'digest/article/curated',
+  DIGEST_ARTICLE_AUTHOR_SIDEBAR = 'digest/article/author-sidebar',
   DIGEST_ARTICLE_TITLE = 'digest/article/title',
+  DIGEST_ARTICLE_PUBLISHED = 'digest/article/published',
+  DIGEST_ARTICLE_PUBLISHED_READER_COUNT = 'digest/article/published/reader-count',
+  DIGEST_ARTICLE_PUBLISHED_APPRECIATIONS_RECEIVED_TOTAL = 'digest/article/published/appreciations-received-total',
+  DIGEST_ARTICLE_PUBLISHED_COMMENT_COUNT = 'digest/article/published/comment-count',
+  DIGEST_ARTICLE_PUBLISHED_DONATION_COUNT = 'digest/article/published/donation-count',
   DIGEST_USER_MINI = 'digest/user/mini',
   DIGEST_USER_MINI_DISPLAY_NAME = 'digest/user/mini/display-name',
   DIGEST_USER_MINI_USER_NAME = 'digest/user/mini/user-name',
@@ -20,12 +31,42 @@ export enum TEST_ID {
   DIGEST_USER_RICH = 'digest/user/rich',
   DIGEST_USER_RICH_DISPLAY_NAME = 'digest/user/rich/display-name',
   DIGEST_USER_VERBOSE = 'digest/user/verbose',
+  DIGEST_TAG_CONCISE = 'digest/tag/concise',
+  DIGEST_TAG_BOOKMARK = 'digest/tag/bookmark',
   DIGEST_TAG_FEED = 'digest/tag/feed',
-  DIGEST_TAG_RICH = 'digest/tag/rich',
-  DIGEST_TAG_SIDEBAR = 'digest/tag/sidebar',
+  DIGEST_TAG_FEED_NUM_ARTICLES = 'digest/tag/feed/num-articles',
+  DIGEST_TAG_ARTICLE = 'digest/tag/article',
+  DIGEST_TAG_INLINE = 'digest/tag/inline',
+  DIGEST_TAG_LIST = 'digest/tag/list',
+  DIGEST_TAG_PLAIN = 'digest/tag/plain',
+  DIGRET_CIRCLE_PLAIN = 'digest/circle/plain',
+  DIGEST_CIRCLE_RICH = 'digest/circle/rich',
+  DIGEST_CIRCLE_TITLE = 'digest/circle/title',
+  DIGEST_CIRCLE_MINI = 'digest/circle/mini',
+  DIGEST_CIRCLE_USER_PROFILE = 'digest/circle/user-profile',
+  DIGEST_CIRCLE_DISPLAY_NAME = 'digest/circle/display-name',
+  DIGEST_CIRCLE_MEMBER_COUNT = 'digest/circle/member-count',
+  DIGEST_CIRCLE_ARTICLE_COUNT = 'digest/circle/article-count',
+  DIGEST_CIRCLE_PRICE = 'digest/circle/price',
   DIGEST_COLLECTION_FEED = 'digest/collection/feed',
+  DIGEST_DRAFT_FEED = 'digest/draft/feed',
   // dialogs
   DIALOG_AUTH = 'dialog/auth',
+  DIALOG_LIKECOIN = 'dialog/likecoin',
+  DIALOG_SHARE = 'dialog/share',
+  DIALOG_APPRECIATORS = 'dialog/appreciators',
+  DIALOG_SUPPORTERS = 'dialog/supporters',
+  DIALOG_FINGERPRINT = 'dialog/fingerprint',
+  DIALOG_BLOCK_USER = 'dialog/block-user',
+  DIALOG_COMMENT_FORM = 'dialog/comment-form',
+  DIALOG_COMMENT_DELETE = 'dialog/delete-comment',
+  DIALOG_COMMENT_COLLAPSE = 'dialog/collapse-comment',
+  DIALOG_DELETE_DRAFT = 'dialog/delete-draft',
+  DIALOG_CANCEL_SCHEDULE_DRAFT = 'dialog/cancel-schedule-draft',
+  DIALOG_EDIT_COLLECTION = 'dialog/edit-collection',
+  DIALOG_DELETE_COLLECTION = 'dialog/delete-collection',
+  // drawer
+  DRAWER = 'drawer',
   // search
   SEARCH_RESULTS_ITEM = 'search/results/item',
   // drafts
@@ -44,19 +85,36 @@ export enum TEST_ID {
   ARTICLE_TOOLBAR = 'article/toolbar',
   ARTICLE_BOOKMARK = 'article/bookmark',
   ARTICLE_COMMENT_FEED = 'article/comment/feed',
+  ARTICLE_COMMENT_FEED_AUTHOR = 'article/comment/feed/author',
+  ARTICLE_COMMENT_FEED_AUTHOR_DISPLAY_NAME = 'article/comment/feed/author/display-name',
+
+  // moment
+  MOMENT_DIGEST = 'moment-digest',
+  MOMENT_DIGEST_AUTHOR = 'moment-digest/author',
+  MOMENT_DIGEST_CONTENT = 'moment-digest/content',
+  MOMENT_DIGEST_ASSETS = 'moment-digest/assets',
+  MOMENT_DIGEST_TAGS = 'moment-digest/tags',
+  MOMENT_DIGEST_FOOTER_ACTIONS_COMMENTED_FOLLOWEES = 'moment-digest/footer-actions/commented-followees',
+  MOMENT_DIGEST_FOOTER_ACTIONS_REPLY_BUTTON = 'moment-digest/footer-actions/reply-button',
+  // circle
+  CIRCLE_COMMENT_FEED = 'circle/comment/feed',
   // payto
   PAY_TO_CURRENCY_CHOICE = 'payto/currency-choice',
   // comment
   COMMENT_CONETNT = 'comment/content',
+  COMMENT_REPLY_TO = 'comment/reply-to',
+  COMMENT_PINNED_LABEL = 'comment/pinned-label',
   // notification:components
   NOTICE_USER_DISPLAY_NAME = 'notice/user/display-name',
   NOTICE_ARTICLE_TITLE = 'notice/article/title',
+  NOTICE_MOMENT_TITLE = 'notice/moment/title',
   NOTICE_COMMENT_CONTENT = 'notice/comment/content',
   NOTICE_PAYMENT_RECEIVE_DONATION_AMOUNT = 'notice/payment-receive-donation/amount',
   // notification:types
   NOTICE_USER_NEW_FOLLOWER = 'notice/user-new-follower',
   NOTICE_ARTICLE_NEW_COLLECTED = 'notice/article-new-collected',
   NOTICE_ARTICLE_PUBLISHED = 'notice/article-published',
+  NOTICE_SCHEDULED_ARTICLE_PUBLISHED = 'notice/scheduled-article-published',
   NOTICE_ARTICLE_MENTIONED_YOU = 'notice/article-mentioned-you',
   NOTICE_ARTICLE_NEW_SUBSCRIBER = 'notice/article-new-subscriber',
   NOTICE_ARTICLE_NEW_APPRECIATION = 'notice/article-new-appreciation',
@@ -70,6 +128,8 @@ export enum TEST_ID {
   NOTICE_COMMENT_MENTIONED_YOU = 'notice/comment-mentioned-you',
   NOTICE_COMMENT_PINNED = 'notice/comment-pinned',
   NOTICE_ARTICLE_NEW_COMMENT = 'notice/article-new-comment',
+  NOTICE_MOMENT_NEW_COMMENT = 'notice/moment-new-comment',
+  NOTICE_COMMENT_LIKED = 'notice/comment-liked',
   NOTICE_SUBSCRIBED_ARTICLE_NEW_COMMENT = 'notice/subscribed-article-new-comment',
   NOTICE_CIRCLE_NEW_BROADCAST = 'notice/circle-new-broadcast',
   NOTICE_TAG_ADOPTION = 'notice/tag-adoption',
@@ -78,15 +138,20 @@ export enum TEST_ID {
   NOTICE_TAG_LEAVE_EDITOR = 'notice/tag-leave-editor',
   NOTICE_PAYMENT_PAYOUT = 'notice/payment-payout',
   NOTICE_PAYMENT_RECEIVE_DONATION = 'notice/payment-receive-donation',
-  NOTICE_CIRCLE_NEW_FOLLOWER = 'notice/cirlce-new-follower',
-  NOTICE_CIRCLE_NEW_SUBSCRIBER = 'notice/cirlce-new-subscriber',
-  NOTICE_CIRCLE_NEW_UNSUBSCRIBER = 'notice/cirlce-new-unsubscriber',
+  NOTICE_WITHDREW_LOCKED_TOKENS = 'notice/withdrew-locked-tokens',
+  NOTICE_CIRCLE_NEW_FOLLOWER = 'notice/circle-new-follower',
+  NOTICE_CIRCLE_NEW_SUBSCRIBER = 'notice/circle-new-subscriber',
+  NOTICE_CIRCLE_NEW_UNSUBSCRIBER = 'notice/circle-new-unsubscriber',
   NOTICE_CIRCLE_INVITATION = 'notice/circle-invitation',
   NOTICE_CIRCLE_NEW_BROADCAST_COMMENTS = 'notice/circle-new-broadcast-comments',
   NOTICE_CIRCLE_NEW_DISCUSSION_COMMENTS = 'notice/circle-new-discussion-comments',
   NOTICE_CRYPTO_WALLET_AIRDROP = 'notice/crypto-wallet-airdrop',
   NOTICE_CRYPTO_WALLET_CONNECTED = 'notice/crypto-wallet-connected',
   NOTICE_OFFICIAL_ANNOUNCEMENT = 'notice/official-announcement',
+  NOTICE_MOMENT_MENTIONED = 'notice/moment-mentioned',
+  NOTICE_MOMENT_LIKED = 'notice/moment-liked',
+  NOTICE_COLLECTION_TITLE = 'notice/collection/title',
+  NOTICE_CAMPAIGN_ARTICLE_FEATURED = 'notice/campaign-article-featured',
   // me
   ME_WALLET_TRANSACTIONS_ITEM = 'me/wallet/transactions/item',
   ME_WALLET_TRANSACTIONS_ITEM_AMOUNT = 'me/wallet/transactions/item/amount',
@@ -103,11 +168,25 @@ export enum TEST_ID {
   USER_PROFILE_PIN_BOARD_UNPIN_BUTTON = 'user-profile/pin-board/unpin-button',
 
   // Book
+  BOOK_ARTICLE = 'book/article',
+  BOOK_COLLECTION = 'book/collection',
+  BOOK_FLAT = 'book/flat',
   BOOK_TITLE = 'book/title',
 
   // Editor
   EDITOR_SEARCH_SELECT_FORM_DIALOG_ADD_BUTTON = 'editor/search-select-form/dialog/add-button',
 
+  // Icons
+  ICON_SPINNER = 'icon/spinner',
+
+  // Avatar
+  AVATAR = 'avatar',
+  AVATAR_CIVIC_LIKER = 'avatar/civic-liker',
+  AVATAR_ARCHITECT = 'avatar/architect',
+  AVATAR_CIVIC_ARCHITECT = 'avatar/civic-architect',
+  AVATAR_LOGBOOK = 'avatar/logbook',
+  CIRCLE_AVATAR = 'circle-avatar',
+
   // misc
-  SPINNER = 'spinner',
+  RESPONSIVE_IMG = 'responsive-img',
 }

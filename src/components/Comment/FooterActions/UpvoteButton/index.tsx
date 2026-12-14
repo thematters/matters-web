@@ -1,44 +1,43 @@
+import classNames from 'classnames'
 import gql from 'graphql-tag'
-import { useContext } from 'react'
+import { useState } from 'react'
+import { useIntl } from 'react-intl'
 
-import { numAbbr, translate } from '~/common/utils'
-import {
-  Button,
-  IconUpVote16,
-  IconUpVoted16,
-  LanguageContext,
-  TextIcon,
-  useMutation,
-} from '~/components'
+import IconLike from '@/public/static/icons/24px/like.svg'
+import IconLikeFill from '@/public/static/icons/24px/like-fill.svg'
+import { numAbbr } from '~/common/utils'
+import { Button, Icon, TextIcon, useMutation } from '~/components'
 import {
   UNVOTE_COMMENT,
   VOTE_COMMENT,
 } from '~/components/GQL/mutations/voteComment'
 import {
+  CommentUpvoteCommentPrivateFragment,
+  CommentUpvoteCommentPublicFragment,
   UnvoteCommentMutation,
-  UpvoteCommentPrivateFragment,
-  UpvoteCommentPublicFragment,
+  Vote,
   VoteCommentMutation,
 } from '~/gql/graphql'
 
+import styles from './styles.module.css'
+
 interface UpvoteButtonProps {
-  comment: UpvoteCommentPublicFragment & Partial<UpvoteCommentPrivateFragment>
+  comment: CommentUpvoteCommentPublicFragment &
+    Partial<CommentUpvoteCommentPrivateFragment>
   onClick?: () => void
   disabled?: boolean
-  inCard: boolean
 }
 
 const fragments = {
   comment: {
     public: gql`
-      fragment UpvoteCommentPublic on Comment {
+      fragment CommentUpvoteCommentPublic on Comment {
         id
         upvotes
-        downvotes
       }
     `,
     private: gql`
-      fragment UpvoteCommentPrivate on Comment {
+      fragment CommentUpvoteCommentPrivate on Comment {
         id
         myVote
       }
@@ -46,13 +45,9 @@ const fragments = {
   },
 }
 
-const UpvoteButton = ({
-  comment,
-  onClick,
-  disabled,
-  inCard,
-}: UpvoteButtonProps) => {
-  const { lang } = useContext(LanguageContext)
+const UpvoteButton = ({ comment, onClick, disabled }: UpvoteButtonProps) => {
+  const intl = useIntl()
+  const [playHeartBeat, setPlayHeartBeat] = useState(false)
 
   const [unvote] = useMutation<UnvoteCommentMutation>(UNVOTE_COMMENT, {
     variables: { id: comment.id },
@@ -73,29 +68,44 @@ const UpvoteButton = ({
         id: comment.id,
         upvotes: comment.upvotes + 1,
         downvotes: 0,
-        myVote: 'up' as any,
+        myVote: Vote.Up,
         __typename: 'Comment',
       },
     },
   })
 
+  const likeClassNames = classNames({
+    [styles.like]: true,
+    [styles.heartBeat]: playHeartBeat,
+  })
+
   if (comment.myVote === 'up') {
     return (
       <Button
-        spacing={['xtight', 'xtight']}
-        bgActiveColor={inCard ? 'greyLighterActive' : 'greyLighter'}
+        spacing={[8, 8]}
         onClick={() => {
-          onClick ? onClick() : unvote()
+          if (onClick) {
+            onClick()
+          } else {
+            unvote()
+          }
+          setPlayHeartBeat(false)
         }}
         disabled={disabled}
-        aria-label={translate({
-          zh_hant: '取消點讚',
-          zh_hans: '取消点赞',
-          en: 'Undo Upvote',
-          lang,
+        aria-label={intl.formatMessage({
+          defaultMessage: 'Undo upvote',
+          id: 'z3uIHQ',
         })}
       >
-        <TextIcon icon={<IconUpVoted16 />} color="green" weight="md">
+        <TextIcon
+          icon={
+            <span className={likeClassNames}>
+              <Icon icon={IconLikeFill} color="redLight" size={18} />
+            </span>
+          }
+          color="black"
+          size={15}
+        >
           {comment.upvotes > 0 ? numAbbr(comment.upvotes) : undefined}
         </TextIcon>
       </Button>
@@ -104,20 +114,24 @@ const UpvoteButton = ({
 
   return (
     <Button
-      spacing={['xtight', 'xtight']}
-      bgActiveColor={inCard ? 'greyLighterActive' : 'greyLighter'}
+      spacing={[8, 8]}
+      textColor="greyDarker"
+      textActiveColor="black"
       onClick={() => {
-        onClick ? onClick() : upvote()
+        if (onClick) {
+          onClick()
+        } else {
+          upvote()
+        }
+        setPlayHeartBeat(true)
       }}
       disabled={disabled}
-      aria-label={translate({
-        zh_hant: '點讚',
-        zh_hans: '点赞',
-        en: 'Upvote',
-        lang,
+      aria-label={intl.formatMessage({
+        defaultMessage: 'Upvote',
+        id: 'ZD+vm/',
       })}
     >
-      <TextIcon icon={<IconUpVote16 color="grey" />} color="grey" weight="md">
+      <TextIcon icon={<Icon icon={IconLike} size={18} />} size={15}>
         {comment.upvotes > 0 ? numAbbr(comment.upvotes) : undefined}
       </TextIcon>
     </Button>

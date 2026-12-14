@@ -2,15 +2,19 @@ import React, { useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 
 import { WalletType } from '~/common/utils'
-import { AuthWalletFeed, DialogBeta, WalletAuthForm } from '~/components'
+import { AuthWalletFeed, Dialog, WalletAuthForm } from '~/components'
 
 interface Props {
   closeDialog: () => void
+  submitCallback?: () => void
 }
 
 type Step = 'select' | 'connect'
 
-const AddWalletLoginDialogContent: React.FC<Props> = ({ closeDialog }) => {
+const AddWalletLoginDialogContent: React.FC<Props> = ({
+  closeDialog,
+  submitCallback,
+}) => {
   const [step, setStep] = useState<Step>('select')
   const [walletType, setWalletType] = useState<WalletType>('MetaMask')
   const [hasWalletExist, setHasWalletExist] = useState(false)
@@ -20,7 +24,7 @@ const AddWalletLoginDialogContent: React.FC<Props> = ({ closeDialog }) => {
 
   return (
     <>
-      <DialogBeta.Header
+      <Dialog.Header
         title={
           <FormattedMessage
             defaultMessage="Connect wallet"
@@ -29,7 +33,7 @@ const AddWalletLoginDialogContent: React.FC<Props> = ({ closeDialog }) => {
           />
         }
         leftBtn={
-          <DialogBeta.TextButton
+          <Dialog.TextButton
             text={<FormattedMessage defaultMessage="Close" id="rbrahO" />}
             color="greyDarker"
             onClick={closeDialog}
@@ -40,7 +44,7 @@ const AddWalletLoginDialogContent: React.FC<Props> = ({ closeDialog }) => {
 
       {isSelect && (
         <>
-          <DialogBeta.Content>
+          <Dialog.Content>
             <AuthWalletFeed
               submitCallback={(type: WalletType) => {
                 setWalletType(type)
@@ -49,11 +53,11 @@ const AddWalletLoginDialogContent: React.FC<Props> = ({ closeDialog }) => {
               hasWalletExist={hasWalletExist}
               hasUnavailable={hasUnavailable}
             />
-          </DialogBeta.Content>
-          <DialogBeta.Footer
+          </Dialog.Content>
+          <Dialog.Footer
             smUpBtns={
               <>
-                <DialogBeta.TextButton
+                <Dialog.TextButton
                   text={<FormattedMessage defaultMessage="Close" id="rbrahO" />}
                   color="greyDarker"
                   onClick={closeDialog}
@@ -63,6 +67,7 @@ const AddWalletLoginDialogContent: React.FC<Props> = ({ closeDialog }) => {
           />
         </>
       )}
+
       {isConnect && (
         <WalletAuthForm.Connect
           type="connect"
@@ -78,6 +83,7 @@ const AddWalletLoginDialogContent: React.FC<Props> = ({ closeDialog }) => {
             setHasUnavailable(true)
             setStep('select')
           }}
+          submitCallback={submitCallback}
         />
       )}
     </>

@@ -1,7 +1,8 @@
 import gql from 'graphql-tag'
 import { FormattedMessage } from 'react-intl'
 
-import { IconArrowTop20, Menu, useMutation } from '~/components'
+import IconArrowLTop from '@/public/static/icons/24px/arrow-l-top.svg'
+import { Icon, Menu, useMutation } from '~/components'
 import { updateUserCollectionDetail } from '~/components/GQL'
 import { SetTopCollectionMutation } from '~/gql/graphql'
 
@@ -21,14 +22,20 @@ const SET_TOP_COLLECTION = gql`
 const SetTopCollectionButton = ({
   collectionId,
   articleId,
-  onClick,
 }: {
   articleId: string
   collectionId: string
-  onClick: () => void
 }) => {
   const [update] = useMutation<SetTopCollectionMutation>(SET_TOP_COLLECTION, {
     variables: { collectionId, articleId },
+    update(cache) {
+      updateUserCollectionDetail({
+        cache,
+        collectionId,
+        articleId,
+        type: 'setTop',
+      })
+    },
   })
 
   return (
@@ -40,20 +47,8 @@ const SetTopCollectionButton = ({
           description="src/components/ArticleDigest/DropdownActions/SetTopCollectionButton.tsx"
         />
       }
-      icon={<IconArrowTop20 size="mdS" />}
-      onClick={async () => {
-        onClick()
-        await update({
-          update(cache) {
-            updateUserCollectionDetail({
-              cache,
-              collectionId,
-              articleId,
-              type: 'setTop',
-            })
-          },
-        })
-      }}
+      icon={<Icon icon={IconArrowLTop} size={20} />}
+      onClick={update}
     />
   )
 }

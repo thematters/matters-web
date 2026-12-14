@@ -1,9 +1,12 @@
-import { VisuallyHidden } from '@reach/visually-hidden'
 import { Formik } from 'formik'
-import { useContext } from 'react'
+import { useContext, useId } from 'react'
+import { useVisuallyHidden } from 'react-aria'
+import { useIntl } from 'react-intl'
 
+import IconMinus from '@/public/static/icons/24px/minus.svg'
+import IconNavSearch from '@/public/static/icons/24px/nav-search.svg'
 import { translate } from '~/common/utils'
-import { IconClear16, IconSearch16, LanguageContext } from '~/components'
+import { Icon, LanguageContext } from '~/components'
 
 import styles from './styles.module.css'
 
@@ -28,9 +31,15 @@ const SearchInput: React.FC<SearchInputProps> = ({
   onBlur,
   autoFocus,
 }) => {
-  const fieldId = `search-input-${type}`.toLocaleLowerCase()
+  const fieldId = useId()
   const { lang } = useContext(LanguageContext)
-  const textAriaLabel = translate({ id: 'search', lang })
+  const intl = useIntl()
+  const { visuallyHiddenProps } = useVisuallyHidden()
+
+  const textAriaLabel = intl.formatMessage({
+    defaultMessage: 'Search',
+    id: 'xmcVZ0',
+  })
   const textPlaceholder = {
     Article: translate({
       zh_hant: '輸入作品標題或貼上作品連結',
@@ -75,9 +84,9 @@ const SearchInput: React.FC<SearchInputProps> = ({
             autoComplete="off"
             action=""
           >
-            <VisuallyHidden>
-              <label htmlFor={fieldId}>{textAriaLabel}</label>
-            </VisuallyHidden>
+            <label htmlFor={fieldId} {...visuallyHiddenProps}>
+              {textAriaLabel}
+            </label>
 
             <input
               id={fieldId}
@@ -93,32 +102,35 @@ const SearchInput: React.FC<SearchInputProps> = ({
                 onChange(e.target.value)
               }}
               onFocus={() => {
-                onFocus && onFocus()
+                onFocus?.()
               }}
               onBlur={() => {
-                onBlur && onBlur()
+                onBlur?.()
               }}
             />
 
             <button
               className={styles.search}
               type="submit"
-              aria-label={translate({ id: 'search', lang })}
+              aria-label={textAriaLabel}
             >
-              <IconSearch16 color="green" />
+              <Icon icon={IconNavSearch} color="green" />
             </button>
 
             {value && (
               <button
                 className={styles.clear}
                 type="button"
-                aria-label={translate({ id: 'clear', lang })}
+                aria-label={intl.formatMessage({
+                  defaultMessage: 'Clear',
+                  id: '/GCoTA',
+                })}
                 onClick={() => {
                   onChange('')
                   setValues({ q: '' })
                 }}
               >
-                <IconClear16 color="grey" />
+                <Icon icon={IconMinus} color="grey" />
               </button>
             )}
           </form>

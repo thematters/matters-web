@@ -1,4 +1,4 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
 import { useIntl } from 'react-intl'
 
@@ -9,7 +9,7 @@ import {
   InfiniteScroll,
   Layout,
   List,
-  Spinner,
+  SpinnerBlock,
 } from '~/components'
 import { MeLikesReceivedQuery } from '~/gql/graphql'
 
@@ -49,7 +49,7 @@ const BaseLikesReceived = () => {
   )
 
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (!data?.viewer) {

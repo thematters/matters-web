@@ -1,12 +1,12 @@
-import { useQuery } from '@apollo/react-hooks'
+import { useQuery } from '@apollo/client'
 import { useEffect } from 'react'
 import { FormattedMessage } from 'react-intl'
 
-import { ERROR_CODES } from '~/common/enums'
-import { Dialog, ERROR_MESSAGES, Spinner } from '~/components'
+import { ERROR_CODES, ERROR_MESSAGES } from '~/common/enums'
+import { Dialog, SpinnerBlock } from '~/components'
 import { ViewerCircleStateQuery } from '~/gql/graphql'
 
-import { VIEWER_CIRLCE_STATE } from './gql'
+import { VIEWER_CIRCLE_STATE } from './gql'
 
 interface Props {
   circleName: string
@@ -15,7 +15,7 @@ interface Props {
 
 const Processing: React.FC<Props> = ({ circleName, nextStep }) => {
   const { data, error, startPolling, stopPolling } =
-    useQuery<ViewerCircleStateQuery>(VIEWER_CIRLCE_STATE, {
+    useQuery<ViewerCircleStateQuery>(VIEWER_CIRCLE_STATE, {
       variables: { name: circleName },
       errorPolicy: 'none',
       fetchPolicy: 'network-only',
@@ -40,19 +40,21 @@ const Processing: React.FC<Props> = ({ circleName, nextStep }) => {
   }, [isMember])
 
   return (
-    <Dialog.Message
-      align="center"
-      smUpAlign="center"
-      type={error ? 'error' : undefined}
-    >
-      {error ? (
-        <h3>
-          <FormattedMessage {...ERROR_MESSAGES[ERROR_CODES.NETWORK_ERROR]} />
-        </h3>
-      ) : (
-        <Spinner />
-      )}
-    </Dialog.Message>
+    <Dialog.Content>
+      <Dialog.Content.Message
+        align="center"
+        smUpAlign="center"
+        type={error ? 'error' : undefined}
+      >
+        {error ? (
+          <h3>
+            <FormattedMessage {...ERROR_MESSAGES[ERROR_CODES.NETWORK_ERROR]} />
+          </h3>
+        ) : (
+          <SpinnerBlock />
+        )}
+      </Dialog.Content.Message>
+    </Dialog.Content>
   )
 }
 

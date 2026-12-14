@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react'
+import { FormattedMessage } from 'react-intl'
 
-import { useStep, ViewerContext } from '~/components'
+import { toast, useStep, ViewerContext } from '~/components'
 
 import Complete from './Complete'
 import Confirm from './Confirm'
@@ -16,11 +17,12 @@ interface ResetPasswordData {
   email: string
 }
 
-interface DonationDialogProps {
-  callback?: () => any
+interface PaymentResetPasswordFormProps {
+  callback?: () => void
   callbackText?: React.ReactNode
   closeDialog: () => void
   back?: () => void
+  autoCloseDialog?: boolean
 }
 
 const PaymentResetPasswordForm = ({
@@ -28,7 +30,8 @@ const PaymentResetPasswordForm = ({
   callbackText,
   closeDialog,
   back: backToPrevDialog,
-}: DonationDialogProps) => {
+  autoCloseDialog,
+}: PaymentResetPasswordFormProps) => {
   const viewer = useContext(ViewerContext)
   const { currStep, forward, back } = useStep<Step>('resetPasswordRequest')
 
@@ -37,7 +40,10 @@ const PaymentResetPasswordForm = ({
     baseResetPasswordData
   )
 
-  const resetPasswordRequestCallback = ({ email, codeId }: any) => {
+  const resetPasswordRequestCallback = ({
+    email,
+    codeId,
+  }: ResetPasswordData) => {
     setResetPasswordData({ ...resetPasswordData, email, codeId })
     forward('resetPasswordConfirm')
   }
@@ -60,7 +66,22 @@ const PaymentResetPasswordForm = ({
       {isResetPasswordConfirm && (
         <Confirm
           codeId={resetPasswordData.codeId}
-          submitCallback={() => forward('resetPasswordComplete')}
+          submitCallback={
+            autoCloseDialog
+              ? () => {
+                  toast.info({
+                    message: (
+                      <FormattedMessage
+                        defaultMessage="Reset successful"
+                        id="qS19ij"
+                        description="src/components/Forms/PaymentForm/ResetPassword/Confirm.tsx"
+                      />
+                    ),
+                  })
+                  closeDialog?.()
+                }
+              : () => forward('resetPasswordComplete')
+          }
           closeDialog={closeDialog}
           back={back}
         />

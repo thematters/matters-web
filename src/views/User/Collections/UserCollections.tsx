@@ -1,15 +1,14 @@
 import { useContext } from 'react'
 import { FormattedMessage } from 'react-intl'
 
-import ICON_AVATAR_DEFAULT from '@/public/static/icons/72px/avatar-default.svg'
-import PROFILE_COVER_DEFAULT from '@/public/static/images/profile-cover.png'
+import IconPlus from '@/public/static/icons/24px/plus.svg'
 import { analytics, mergeConnections, stripSpaces } from '~/common/utils'
 import {
   AddCollectionDialog,
   CollectionDigestFeed,
   Empty,
   Head,
-  IconAdd20,
+  Icon,
   InfiniteScroll,
   Layout,
   List,
@@ -21,7 +20,7 @@ import {
   ViewerContext,
 } from '~/components'
 import { EmptyCollection } from '~/components/Empty/EmptyCollection'
-import { UserCollectionsQuery } from '~/gql/graphql'
+import { UserCollectionsQuery, UserState } from '~/gql/graphql'
 
 import CreateCollection from './CreateCollection'
 import { USER_COLLECTIONS } from './gql'
@@ -41,7 +40,7 @@ const UserCollections = () => {
   const { data, loading, error, fetchMore } =
     usePublicQuery<UserCollectionsQuery>(
       USER_COLLECTIONS,
-      { variables: { userName } },
+      { fetchPolicy: 'network-only', variables: { userName } },
       { publicQuery: true }
     )
   const user = data?.user
@@ -88,16 +87,29 @@ const UserCollections = () => {
     return <></>
   }
 
-  if (user?.status?.state === 'archived') {
+  const userState = user?.status?.state
+  const isArchived = userState === UserState.Archived
+  const isFrozen = userState === UserState.Frozen
+  const isBanned = userState === UserState.Banned
+
+  if (isArchived || isFrozen || isBanned) {
     return (
       <Empty
         spacingY="xxxloose"
         description={
-          <Translate
-            en="Deleted user"
-            zh_hans="用户已注销"
-            zh_hant="用戶已註銷"
-          />
+          isArchived ? (
+            <Translate
+              en="Deleted user"
+              zh_hans="用户已注销"
+              zh_hant="用戶已註銷"
+            />
+          ) : (
+            <Translate
+              en="Unavailable user"
+              zh_hans="用户已停用"
+              zh_hant="用戶已停用"
+            />
+          )
         }
       />
     )
@@ -106,30 +118,23 @@ const UserCollections = () => {
   // customize title
   const description = stripSpaces(user?.info?.description)
 
-  const CustomHead = () => (
-    <Head
-      title={{
-        zh_hant: `${user?.displayName} 的創作空間站`,
-        zh_hans: `${user?.displayName} 的创作空间站`,
-        en: `${user?.displayName}'s creative space`,
-      }}
-      description={description}
-      image={
-        user?.info?.profileCover ||
-        `//${process.env.NEXT_PUBLIC_SITE_DOMAIN}${PROFILE_COVER_DEFAULT.src}`
-      }
-      jsonLdData={{
-        '@context': 'https://schema.org',
-        '@type': 'Person',
-        name: user?.displayName,
-        description,
-        image:
-          user?.avatar ||
-          `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}${ICON_AVATAR_DEFAULT.src}`,
-        url: `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/@${user?.userName}`,
-      }}
-    />
-  )
+  const CustomHead = () => {
+    return (
+      <Head
+        title={user?.displayName}
+        description={description || ''}
+        image={user?.info?.profileCover}
+        jsonLdData={{
+          '@context': 'https://schema.org',
+          '@type': 'Person',
+          name: user?.displayName,
+          description,
+          image: user?.avatar,
+          url: `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/@${user?.userName}`,
+        }}
+      />
+    )
+  }
 
   if (!edges || edges.length <= 0 || !pageInfo) {
     return (
@@ -150,7 +155,7 @@ const UserCollections = () => {
           {({ openDialog }) => {
             return (
               <section className={styles.addCollection} onClick={openDialog}>
-                <TextIcon icon={<IconAdd20 size="mdS" />}>
+                <TextIcon icon={<Icon icon={IconPlus} size={20} />}>
                   <FormattedMessage
                     defaultMessage="New Collection"
                     id="L4Fcr8"
@@ -170,7 +175,7 @@ const UserCollections = () => {
           eof
         >
           <List>
-            {edges.map(({ node, cursor }, i) => (
+            {edges.map(({ node }, i) => (
               <List.Item key={node.id}>
                 <CollectionDigestFeed
                   collection={node}

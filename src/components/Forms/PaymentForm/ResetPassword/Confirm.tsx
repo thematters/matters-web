@@ -1,7 +1,8 @@
+import { ApolloError } from '@apollo/client'
 import { useFormik } from 'formik'
 import gql from 'graphql-tag'
 import _pickBy from 'lodash/pickBy'
-import { useContext, useEffect } from 'react'
+import { useEffect } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import { PAYMENT_PASSSWORD_LENGTH } from '~/common/enums'
@@ -10,21 +11,13 @@ import {
   validateComparedPassword,
   validatePaymentPassword,
 } from '~/common/utils'
-import {
-  Dialog,
-  Form,
-  LanguageContext,
-  Spinner,
-  Translate,
-  useMutation,
-  useStep,
-} from '~/components'
+import { Dialog, Form, SpinnerBlock, useMutation, useStep } from '~/components'
 import { ResetPaymentPasswordMutation } from '~/gql/graphql'
 
 interface FormProps {
   codeId: string
   submitCallback: () => void
-  closeDialog?: () => any
+  closeDialog?: () => void
   back?: () => void
 }
 
@@ -46,7 +39,6 @@ const Confirm: React.FC<FormProps> = ({
   back,
 }) => {
   const intl = useIntl()
-  const { lang } = useContext(LanguageContext)
   const [reset] = useMutation<ResetPaymentPasswordMutation>(
     RESET_PAYMENT_PASSWORD,
     undefined,
@@ -74,11 +66,11 @@ const Confirm: React.FC<FormProps> = ({
     validateOnBlur: false,
     validateOnChange: false,
     validate: ({ password, comparedPassword }) => {
-      const passwordError = validatePaymentPassword(password, lang)
+      const passwordError = validatePaymentPassword(password, intl)
       const comparedPasswordError = validateComparedPassword(
         password,
         comparedPassword,
-        lang
+        intl
       )
 
       // jump to next step
@@ -106,7 +98,7 @@ const Confirm: React.FC<FormProps> = ({
       } catch (error) {
         setSubmitting(false)
 
-        const [messages, codes] = parseFormSubmitErrors(error as any)
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
         setFieldError('password', intl.formatMessage(messages[codes[0]]))
         setFieldValue('comparedPassword', '', false)
       }
@@ -117,7 +109,13 @@ const Confirm: React.FC<FormProps> = ({
     <Form onSubmit={handleSubmit}>
       {isInPassword && (
         <Form.PinInput
-          label={<Translate id="hintPaymentPassword" />}
+          label={
+            <FormattedMessage
+              defaultMessage="Please enter new transaction password"
+              description="src/components/Forms/PaymentForm/ResetPassword/Confirm.tsx"
+              id="kvUs/6"
+            />
+          }
           hasLabel
           name="password"
           value={values.password}
@@ -132,9 +130,16 @@ const Confirm: React.FC<FormProps> = ({
       )}
       {isInComparedPassword && (
         <Form.PinInput
-          label={<Translate id="enterPaymentPasswordAgain" />}
+          label={
+            <FormattedMessage
+              defaultMessage="Please enter new transaction password again"
+              description="src/components/Forms/PaymentForm/ResetPassword/Confirm.tsx"
+              id="6KmKvZ"
+            />
+          }
           hasLabel
           name="compared-password"
+          hintAlign="center"
           value={values.comparedPassword}
           error={touched.comparedPassword && errors.comparedPassword}
           length={PAYMENT_PASSSWORD_LENGTH}
@@ -161,7 +166,7 @@ const Confirm: React.FC<FormProps> = ({
   if (isSubmitting) {
     return (
       <Dialog.Content>
-        <Spinner />
+        <SpinnerBlock />
       </Dialog.Content>
     )
   }
@@ -169,7 +174,12 @@ const Confirm: React.FC<FormProps> = ({
   return (
     <>
       <Dialog.Header
-        title="resetPaymentPassword"
+        title={
+          <FormattedMessage
+            defaultMessage="Reset Payment Password"
+            id="+OStJM"
+          />
+        }
         closeDialog={closeDialog}
         leftBtn={
           back ? (

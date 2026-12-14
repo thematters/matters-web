@@ -1,15 +1,11 @@
+import Link from 'next/link'
 import React from 'react'
 import { FormattedMessage } from 'react-intl'
 
-import { TEST_ID } from '~/common/enums'
-import { stripHtml, toPath } from '~/common/utils'
-import {
-  Book,
-  DateTime,
-  IconDotDivider,
-  LinkWrapper,
-  Media,
-} from '~/components'
+import IconDot from '@/public/static/icons/dot.svg'
+import { MAX_FEED_SUMMARY_LENGTH, TEST_ID } from '~/common/enums'
+import { makeSummary, toPath } from '~/common/utils'
+import { Book, DateTime, Icon, Media } from '~/components'
 import { CollectionDigestFeedCollectionFragment } from '~/gql/graphql'
 
 import DropdownActions from '../DropdownActions'
@@ -18,7 +14,7 @@ import Placeholder from './Placeholder'
 import styles from './styles.module.css'
 
 export type CollectionDigestFeedControls = {
-  onClick?: () => any
+  onClick?: () => void
 }
 
 export type CollectionDigestFeedProps = {
@@ -30,7 +26,10 @@ const BaseCollectionDigestFeed = ({
   onClick,
 }: CollectionDigestFeedProps & { Placeholder: typeof Placeholder }) => {
   const { title, description, cover, author, updatedAt, articles } = collection
-  const cleanedDescription = stripHtml(description || '')
+  const cleanedDescription = makeSummary(
+    description || '',
+    MAX_FEED_SUMMARY_LENGTH
+  )
 
   const path = toPath({
     page: 'collectionDetail',
@@ -45,24 +44,24 @@ const BaseCollectionDigestFeed = ({
       data-test-id={TEST_ID.DIGEST_COLLECTION_FEED}
     >
       <section className={styles.container}>
-        <LinkWrapper {...path} onClick={onClick}>
+        <Link {...path} onClick={onClick}>
           <section className={styles.book}>
-            <Book cover={cover} title={title} articleCount={articleCount} />
+            <Book.Collection cover={cover} title={title} />
           </section>
-        </LinkWrapper>
+        </Link>
 
         <section className={styles.content}>
           <header className={styles.header}>
-            <LinkWrapper {...path} onClick={onClick} textActiveColor="green">
+            <Link {...path} onClick={onClick} className="u-link-active-green">
               <h2 className={styles.title}>{title}</h2>
-            </LinkWrapper>
+            </Link>
           </header>
 
-          <Media at="sm">
+          <Media lessThan="md">
             <p className={styles.articleCount}>
               <FormattedMessage
-                defaultMessage="{articleCount} articles"
-                id="oHQmBt"
+                defaultMessage={`{articleCount, plural, =1 {1 article} other {{articleCount} articles}}`}
+                id="SaV7mi"
                 description="src/components/CollectionDigest/Feed/index.tsx"
                 values={{ articleCount }}
               />
@@ -70,30 +69,30 @@ const BaseCollectionDigestFeed = ({
           </Media>
 
           {cleanedDescription && (
-            <LinkWrapper {...path} onClick={onClick}>
+            <Link {...path} onClick={onClick}>
               <p className={styles.description}>{cleanedDescription}</p>
-            </LinkWrapper>
+            </Link>
           )}
 
           <footer className={styles.footer}>
             <section className={styles.left}>
               <span className={styles.articleCount}>
                 <FormattedMessage
-                  defaultMessage="{articleCount} articles"
-                  id="oHQmBt"
+                  defaultMessage={`{articleCount, plural, =1 {1 article} other {{articleCount} articles}}`}
+                  id="SaV7mi"
                   description="src/components/CollectionDigest/Feed/index.tsx"
                   values={{ articleCount }}
                 />
               </span>
 
               <span className={styles.iconDivider}>
-                <IconDotDivider size="mdS" />
+                <Icon icon={IconDot} size={20} />
               </span>
 
               <span>
                 <FormattedMessage
-                  defaultMessage="upadted {date}"
-                  id="C8GQaD"
+                  defaultMessage="Updated {date}"
+                  id="HbwwAe"
                   description="src/components/CollectionDigest/Feed/index.tsx"
                   values={{
                     date: <DateTime date={updatedAt} color="grey" />,

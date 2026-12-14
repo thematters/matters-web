@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import gql from 'graphql-tag'
 import React from 'react'
 
@@ -16,7 +17,6 @@ const ViewerFragments = {
         userName
         displayName
         avatar
-        paymentPointer
         liker {
           likerId
           civicLiker
@@ -56,18 +56,19 @@ const ViewerFragments = {
           users(input: { first: 0 }) {
             totalCount
           }
-          tags(input: { first: 0 }) {
-            totalCount
-          }
         }
         followers(input: { first: 0 }) {
           totalCount
+        }
+        federationSetting {
+          state
         }
       }
     `,
     private: gql`
       fragment ViewerUserPrivate on User {
         id
+        isMomentFeedApplied
         info {
           socialAccounts {
             type
@@ -100,6 +101,8 @@ export type Viewer = ViewerUser & {
   isFrozen: boolean
   isInactive: boolean
   isCivicLiker: boolean
+  isCommunityWatch: boolean
+  isAdmin: boolean
   shouldSetupLikerID: boolean
 }
 
@@ -113,18 +116,21 @@ export const processViewer = (viewer: ViewerUser): Viewer => {
   const isFrozen = state === 'frozen'
   const isInactive = isAuthed && (isBanned || isFrozen || isArchived)
   const isCivicLiker = viewer.liker.civicLiker
+  const isCommunityWatch =
+    viewer.info.badges?.some(({ type }) => type === 'community_watch') ?? false
+  const isAdmin = viewer.status?.role === 'admin'
   const shouldSetupLikerID = isAuthed && !viewer.liker.likerId
 
   // Add user info for Sentry
-  import('@sentry/browser').then((Sentry) => {
-    Sentry.configureScope((scope: any) => {
-      scope.setUser({
-        id: viewer.id,
-        language: viewer.settings.language,
-      })
-      scope.setTag('source', 'web')
+  Sentry.getCurrentScope()
+    .setUser({
+      id: viewer.id,
+      username: viewer.userName || undefined,
     })
-  })
+    .setTags({
+      source: 'web',
+      language: viewer.settings.language,
+    })
 
   return {
     ...viewer,
@@ -135,6 +141,8 @@ export const processViewer = (viewer: ViewerUser): Viewer => {
     isFrozen,
     isInactive,
     isCivicLiker,
+    isCommunityWatch,
+    isAdmin,
     shouldSetupLikerID,
   }
 }

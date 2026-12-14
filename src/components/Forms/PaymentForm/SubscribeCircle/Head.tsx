@@ -1,8 +1,8 @@
-import { ReactComponent as IconCircleFeatureConnection } from '@/public/static/icons/circle-feature-connection.svg'
-import { ReactComponent as IconCircleFeatureDiscussion } from '@/public/static/icons/circle-feature-discussion.svg'
-import { ReactComponent as IconCircleFeatureReading } from '@/public/static/icons/circle-feature-reading.svg'
+import IconCircleFeatureConnection from '@/public/static/icons/circle-feature-connection.svg'
+import IconCircleFeatureDiscussion from '@/public/static/icons/circle-feature-discussion.svg'
+import IconCircleFeatureReading from '@/public/static/icons/circle-feature-reading.svg'
 import { formatAmount } from '~/common/utils'
-import { CircleDigest, TextIcon, Translate, withIcon } from '~/components'
+import { CircleDigest, Icon, TextIcon, Translate } from '~/components'
 import {
   DigestRichCirclePrivateFragment,
   DigestRichCirclePublicFragment,
@@ -43,27 +43,27 @@ const Head: React.FC<HeadProps> = ({ circle }) => {
       <ul className={styles.features}>
         <li>
           <TextIcon
-            icon={withIcon(IconCircleFeatureReading)({ size: 'mdS' })}
+            icon={<Icon icon={IconCircleFeatureReading} size={20} />}
             color="gold"
-            size="mdS"
+            size={15}
           >
             <Translate zh_hant="無限閱讀" zh_hans="无限阅读" />
           </TextIcon>
         </li>
         <li>
           <TextIcon
-            icon={withIcon(IconCircleFeatureDiscussion)({ size: 'mdS' })}
+            icon={<Icon icon={IconCircleFeatureDiscussion} size={20} />}
             color="gold"
-            size="mdS"
+            size={15}
           >
             <Translate zh_hant="眾聊互動" zh_hans="众聊互动" />
           </TextIcon>
         </li>
         <li>
           <TextIcon
-            icon={withIcon(IconCircleFeatureConnection)({ size: 'mdS' })}
+            icon={<Icon icon={IconCircleFeatureConnection} size={20} />}
             color="gold"
-            size="mdS"
+            size={15}
           >
             <Translate zh_hant="解鎖社群" zh_hans="解锁社群" />
           </TextIcon>

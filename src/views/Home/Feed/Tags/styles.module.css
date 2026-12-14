@@ -1,14 +1,18 @@
 .tags {
   @mixin border-bottom-grey;
 
-  padding-bottom: var(--spacing-x-loose);
+  padding-top: var(--sp20);
+  padding-bottom: var(--sp20);
   border-bottom-style: dashed;
 
   @media (--sm-up) {
-    padding-bottom: var(--spacing-x-tight);
+    padding-bottom: var(--sp12);
   }
 
-  & :global(.list-item > .card) {
-    margin: 0 calc(var(--spacing-x-tight) * -1);
+  & .tagSection {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp16);
+    margin-top: var(--sp12);
   }
 }

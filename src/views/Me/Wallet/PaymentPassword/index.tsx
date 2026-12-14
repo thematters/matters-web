@@ -1,6 +1,9 @@
+import { FormattedMessage } from 'react-intl'
+
+import IconUnlock from '@/public/static/icons/24px/unlock.svg'
 import {
   Dropdown,
-  IconUnlock24,
+  Icon,
   Menu,
   ResetPaymentPasswordDialog,
   TableView,
@@ -17,8 +20,13 @@ const BasePaymentPassword: React.FC<PaymentPasswordProps> = ({
   const Content = () => (
     <Menu>
       <Menu.Item
-        text={<Translate id="resetPaymentPassword" />}
-        icon={<IconUnlock24 size="mdS" />}
+        text={
+          <FormattedMessage
+            defaultMessage="Reset Payment Password"
+            id="+OStJM"
+          />
+        }
+        icon={<Icon icon={IconUnlock} size={20} />}
         onClick={openResetPaymentPasswordDialog}
         ariaHasPopup="dialog"
       />

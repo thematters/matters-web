@@ -1,33 +1,27 @@
 import gql from 'graphql-tag'
 import { useContext } from 'react'
+import { useIntl } from 'react-intl'
 
-import { CLOSE_ACTIVE_DIALOG, OPEN_UNIVERSAL_AUTH_DIALOG } from '~/common/enums'
-import { translate } from '~/common/utils'
+import IconComment from '@/public/static/icons/24px/comment.svg'
 import {
-  Button,
-  ButtonProps,
-  CommentFormDialog,
-  CommentFormType,
-  IconComment16,
-  LanguageContext,
-  ViewerContext,
-} from '~/components'
-import { ReplyComemntFragment } from '~/gql/graphql'
+  OPEN_UNIVERSAL_AUTH_DIALOG,
+  UNIVERSAL_AUTH_TRIGGER,
+} from '~/common/enums'
+import { Button, ButtonProps, Icon, ViewerContext } from '~/components'
+import { CommentReplyComemntFragment } from '~/gql/graphql'
 
 import ReplyTo from '../../ReplyTo'
 
 export interface ReplyButtonProps {
-  comment: ReplyComemntFragment
-  type: CommentFormType
+  comment: CommentReplyComemntFragment
   replySubmitCallback?: () => void
   onClick?: () => void
   disabled?: boolean
-  inCard: boolean
 }
 
 const fragments = {
   comment: gql`
-    fragment ReplyComemnt on Comment {
+    fragment CommentReplyComemnt on Comment {
       id
       state
       author {
@@ -35,13 +29,14 @@ const fragments = {
         ...ReplyToUser
       }
       node {
-        ... on Circle {
+        ... on Article {
           id
-          owner {
+          author {
             id
           }
         }
-        ... on Article {
+
+        ... on Moment {
           id
           author {
             id
@@ -56,90 +51,58 @@ const fragments = {
   `,
 }
 
-const CommentButton: React.FC<ButtonProps & { inCard: boolean }> = ({
-  inCard,
-  ...props
-}) => {
-  const { lang } = useContext(LanguageContext)
+const CommentButton: React.FC<ButtonProps> = ({ ...props }) => {
+  const intl = useIntl()
 
   return (
     <Button
-      spacing={['xtight', 'xtight']}
-      bgActiveColor={inCard ? 'greyLighterActive' : 'greyLighter'}
-      aria-label={translate({ id: 'replyComment', lang })}
+      spacing={[8, 8]}
+      textColor="greyDarker"
+      textActiveColor="black"
+      aria-label={intl.formatMessage({
+        defaultMessage: 'Write a comment',
+        id: 'Y8zV4A',
+      })}
       {...props}
     >
-      <IconComment16 />
+      <Icon icon={IconComment} size={18} />
     </Button>
   )
 }
 
-const ReplyButton = ({
-  comment,
-  type,
-  replySubmitCallback,
-  onClick,
-  disabled,
-  inCard,
-}: ReplyButtonProps) => {
+const ReplyButton = ({ onClick, disabled }: ReplyButtonProps) => {
   const viewer = useContext(ViewerContext)
-
-  const { id, parentComment, author, node } = comment
-  const article = node.__typename === 'Article' ? node : undefined
-  const circle = node.__typename === 'Circle' ? node : undefined
-
-  const submitCallback = () => {
-    if (replySubmitCallback) {
-      replySubmitCallback()
-    }
-  }
 
   if (!viewer.isAuthed) {
     const props = {
       onClick: () => {
-        window.dispatchEvent(new CustomEvent(CLOSE_ACTIVE_DIALOG))
-        window.dispatchEvent(new CustomEvent(OPEN_UNIVERSAL_AUTH_DIALOG))
+        window.dispatchEvent(
+          new CustomEvent(OPEN_UNIVERSAL_AUTH_DIALOG, {
+            detail: { trigger: UNIVERSAL_AUTH_TRIGGER.replyComment },
+          })
+        )
       },
     }
 
     return (
       <>
-        <CommentButton
-          aria-haspopup="dialog"
-          inCard={inCard}
-          disabled={disabled}
-          {...props}
-        />
+        <CommentButton aria-haspopup="dialog" disabled={disabled} {...props} />
       </>
     )
   }
 
   if (onClick) {
-    return (
-      <CommentButton onClick={onClick} inCard={inCard} disabled={disabled} />
-    )
+    return <CommentButton onClick={onClick} disabled={disabled} />
   }
 
   return (
-    <CommentFormDialog
-      articleId={article?.id}
-      circleId={circle?.id}
-      type={type}
-      replyToId={id}
-      parentId={parentComment?.id || id}
-      submitCallback={submitCallback}
-      title={article ? 'replyComment' : 'reply'}
-      context={<ReplyTo user={author} />}
-    >
-      {({ openDialog: openCommentFormDialog }) => (
-        <CommentButton
-          onClick={openCommentFormDialog}
-          inCard={inCard}
-          disabled={disabled}
-          aria-haspopup="dialog"
-        />
-      )}
-    </CommentFormDialog>
+    <>
+      <CommentButton
+        onClick={onClick}
+        disabled={disabled}
+        aria-haspopup="dialog"
+      />
+    </>
   )
 }
 

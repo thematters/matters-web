@@ -1,16 +1,17 @@
-import { useQuery } from '@apollo/react-hooks'
+import { ApolloError, useQuery } from '@apollo/client'
 import {
   CardElement,
   Elements,
   useElements,
   useStripe,
 } from '@stripe/react-stripe-js'
-import { loadStripe, StripeCardElementChangeEvent } from '@stripe/stripe-js'
+import type { StripeCardElementChangeEvent } from '@stripe/stripe-js'
+import { loadStripe } from '@stripe/stripe-js'
 import { useFormik } from 'formik'
 import gql from 'graphql-tag'
 import _get from 'lodash/get'
 import _pickBy from 'lodash/pickBy'
-import { useContext, useRef, useState } from 'react'
+import { useContext, useId, useRef, useState } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import {
@@ -21,16 +22,16 @@ import {
 } from '~/common/enums'
 import {
   analytics,
-  formatAmount,
   parseFormSubmitErrors,
-  translate,
   validateAmount,
 } from '~/common/utils'
 import {
-  CurrencyAmount,
+  Balance,
   Dialog,
   Form,
   LanguageContext,
+  Spacer,
+  toast,
   Translate,
   useMutation,
 } from '~/components'
@@ -42,13 +43,17 @@ import {
 } from '~/gql/graphql'
 
 import ConfirmTable from '../ConfirmTable'
+import { CurrencyAmount } from '../CurrencyAmount'
 import StripeCheckout from '../StripeCheckout'
+import styles from './styles.module.css'
 
 interface FormProps {
   defaultAmount?: number
-  callback?: () => any
+  callback?: () => void
   callbackText?: React.ReactNode
-  closeDialog?: () => any
+  closeDialog?: () => void
+  isInDialog?: boolean
+  switchToSetAmount?: () => void
 }
 
 interface FormValues {
@@ -80,6 +85,8 @@ const BaseAddCredit: React.FC<FormProps> = ({
   callback,
   callbackText,
   closeDialog,
+  isInDialog,
+  switchToSetAmount,
 }) => {
   const intl = useIntl()
   const stripe = useStripe()
@@ -95,6 +102,7 @@ const BaseAddCredit: React.FC<FormProps> = ({
   const balance = balanceData?.viewer?.wallet.balance.HKD || 0
 
   const [disabled, setDisabled] = useState(true)
+  const [waiting, setWaiting] = useState(false)
   const [completed, setCompleted] = useState(false)
   const [checkoutError, setCheckoutError] = useState('')
   const onCheckoutChange = (event: StripeCardElementChangeEvent) => {
@@ -108,15 +116,17 @@ const BaseAddCredit: React.FC<FormProps> = ({
 
       setCheckoutError(msg || event.error.message)
     } else if (event.empty) {
-      setCheckoutError(translate({ lang, id: 'required' }))
+      setCheckoutError(
+        intl.formatMessage({ defaultMessage: 'Required', id: 'Seanpx' })
+      )
     } else {
       setCheckoutError('')
     }
   }
 
-  const formId = 'add-credit-form'
+  const formId = useId()
   const currency = PAYMENT_CURRENCY.HKD
-  const inputRef: React.RefObject<any> | null = useRef(null)
+  const inputRef: React.RefObject<HTMLInputElement> | null = useRef(null)
 
   const {
     values,
@@ -136,19 +146,19 @@ const BaseAddCredit: React.FC<FormProps> = ({
     validateOnChange: true,
     validate: ({ amount }) =>
       _pickBy({
-        amount: validateAmount(amount, lang),
+        amount: validateAmount(amount, intl),
       }),
     onSubmit: async ({ amount }, { setSubmitting }) => {
       /**
        * Create Transaction
        */
-      let data: AddCreditMutation | undefined
+      let data: AddCreditMutation | null | undefined
 
       try {
         const txResult = await addCredit({ variables: { input: { amount } } })
         data = txResult.data
       } catch (error) {
-        const [messages, codes] = parseFormSubmitErrors(error as any)
+        const [messages, codes] = parseFormSubmitErrors(error as ApolloError)
         codes.forEach((code) => {
           setFieldError('amount', intl.formatMessage(messages[code]))
         })
@@ -188,15 +198,29 @@ const BaseAddCredit: React.FC<FormProps> = ({
           success: false,
           message: JSON.stringify(result.error),
         })
-
-        import('@sentry/browser').then((Sentry) => {
-          Sentry.captureException(result.error)
-        })
       } else {
         if (result.paymentIntent?.status === 'succeeded') {
           analytics.trackEvent('purchase', { amount, success: true })
         }
         setCompleted(true)
+        if (!isInDialog && switchToSetAmount) {
+          setWaiting(true)
+          // FIXME:  wait for 3 seconds to server to update the balance
+          setTimeout(() => {
+            toast.info({
+              message: (
+                <FormattedMessage
+                  defaultMessage="Top-up successful"
+                  id="RMV4wt"
+                  description="src/components/Forms/PaymentForm/AddCredit/index.tsx"
+                />
+              ),
+            })
+            setWaiting(false)
+            switchToSetAmount()
+          }, 3 * 1000)
+          return
+        }
       }
 
       setSubmitting(false)
@@ -229,36 +253,97 @@ const BaseAddCredit: React.FC<FormProps> = ({
 
           // remove extra left pad 0
           if (inputRef.current) {
-            inputRef.current.value = sanitizedAmount
+            inputRef.current.value = sanitizedAmount.toString()
           }
           setFieldValue('amount', sanitizedAmount)
         }}
         autoFocus
-        spacingBottom="base"
+        spacingBottom="loose"
       />
     </Form>
   )
 
-  // const fee = calcStripeFee(values.amount)
-  // const total = numRound(fee + values.amount)
-  // const total = numRound(values.amount)
+  const Content = (
+    <>
+      <ConfirmTable>
+        <ConfirmTable.Row type="balance">
+          <Balance currency={currency} amount={balance} showTopUp={false} />
+        </ConfirmTable.Row>
+        <Spacer size="sp8" />
+      </ConfirmTable>
+      {InnerForm}
+      <StripeCheckout error={checkoutError} onChange={onCheckoutChange} />
+    </>
+  )
+
+  if (!isInDialog) {
+    return (
+      <section className={styles.container}>
+        {Content}
+        <Spacer size="sp24" />
+        <Dialog.RoundedButton
+          text={
+            <FormattedMessage
+              defaultMessage="Confirm"
+              id="SYfw+k"
+              description="src/components/Forms/PaymentForm/AddCredit/index.tsx"
+            />
+          }
+          type="submit"
+          color="white"
+          bgColor="green"
+          textWeight="normal"
+          form={formId}
+          disabled={
+            disabled || !isValid || isSubmitting || !!checkoutError || waiting
+          }
+          loading={isSubmitting || waiting}
+        />
+        <Spacer size="sp16" />
+        <Dialog.RoundedButton
+          color="black"
+          onClick={switchToSetAmount}
+          borderColor="greyLight"
+          borderWidth="sm"
+          textWeight="normal"
+          borderActiveColor="grey"
+          text={
+            <FormattedMessage
+              defaultMessage="Back"
+              id="QfrKA6"
+              description="src/components/Forms/PaymentForm"
+            />
+          }
+        />
+      </section>
+    )
+  }
 
   if (completed) {
     return (
       <>
-        <Dialog.Header title={<Translate id="successTopUp" />} />
-
-        <Dialog.Message align="center" smUpAlign="center">
-          <p>
-            <Translate
-              zh_hant="創作者們望眼欲穿，快去送上支持吧"
-              zh_hans="创作者们望眼欲穿，快去送上支持吧"
-              en="Creators need your support! Go support creators you like"
+        <Dialog.Header
+          title={
+            <FormattedMessage
+              defaultMessage="Topped up successfully"
+              id="Eb1U+/"
             />
-          </p>
-          <br />
-          <CurrencyAmount amount={values.amount} currency={currency} />
-        </Dialog.Message>
+          }
+        />
+
+        <Dialog.Content>
+          <Dialog.Content.Message align="center" smUpAlign="center">
+            <p>
+              <Translate
+                zh_hant="創作者們望眼欲穿，快去送上支持吧"
+                zh_hans="创作者们望眼欲穿，快去送上支持吧"
+                en="Creators need your support! Go support creators you like"
+              />
+            </p>
+            <br />
+            <CurrencyAmount amount={values.amount} currency={currency} />
+          </Dialog.Content.Message>
+        </Dialog.Content>
 
         <Dialog.Footer
           btns={
@@ -289,7 +374,13 @@ const BaseAddCredit: React.FC<FormProps> = ({
 
   const SubmitButton = (
     <Dialog.TextButton
-      text={<Translate zh_hant="確認儲值" zh_hans="确认储值" en="Confirm" />}
+      text={
+        <FormattedMessage
+          defaultMessage="Confirm"
+          id="SYfw+k"
+          description="src/components/Forms/PaymentForm/AddCredit/index.tsx"
+        />
+      }
       type="submit"
       form={formId}
       disabled={disabled || !isValid || isSubmitting || !!checkoutError}
@@ -300,28 +391,12 @@ const BaseAddCredit: React.FC<FormProps> = ({
   return (
     <>
       <Dialog.Header
-        title="topUp"
+        title={<FormattedMessage defaultMessage="Top Up" id="dTOtPO" />}
         closeDialog={closeDialog}
         rightBtn={SubmitButton}
       />
 
-      <Dialog.Content>
-        <ConfirmTable>
-          <ConfirmTable.Row type="balance">
-            <ConfirmTable.Col>
-              <Translate id="walletBalance" />
-            </ConfirmTable.Col>
-
-            <ConfirmTable.Col>
-              {currency} {formatAmount(balance)}
-            </ConfirmTable.Col>
-          </ConfirmTable.Row>
-        </ConfirmTable>
-
-        {InnerForm}
-
-        <StripeCheckout error={checkoutError} onChange={onCheckoutChange} />
-      </Dialog.Content>
+      <Dialog.Content>{Content}</Dialog.Content>
 
       <Dialog.Footer
         smUpBtns={

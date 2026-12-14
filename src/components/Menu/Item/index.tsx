@@ -14,23 +14,24 @@ const MenuItem: React.FC<React.PropsWithChildren<MenuItemProps>> = ({
   text,
   icon,
   children,
-  spacing = ['xtight', 'base'],
+  spacing = [8, 16],
   weight,
-  size = 'md',
+  size = 16,
   ...restProps
 }) => {
   return (
-    <li role="menuitem" className={styles.menuItem}>
+    <li className={styles.menuItem}>
       <Card
         spacing={spacing}
         textColor="greyDarker"
         textActiveColor="black"
         bgColor="transparent"
+        role="menuitem"
         {...restProps}
       >
         {children || (
           <div className={styles.content}>
-            <TextIcon icon={icon} size={size} spacing="tight" weight={weight}>
+            <TextIcon icon={icon} size={size} spacing={8} weight={weight}>
               {text}
             </TextIcon>
           </div>

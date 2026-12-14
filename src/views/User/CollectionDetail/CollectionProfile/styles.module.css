@@ -1,46 +1,53 @@
 .header {
   display: flex;
-  padding: 0 var(--spacing-base);
-  margin-top: var(--spacing-x-loose);
-  margin-bottom: var(--spacing-base-loose);
+  padding: 0 var(--sp16);
+  margin-top: var(--sp20);
+  margin-bottom: var(--sp20);
 
   @media (--sm-up) {
     padding: 0;
   }
 
   & .info {
+    display: flex;
     flex-grow: 1;
-    padding: var(--spacing-x-tight) 0;
-    margin-left: var(--spacing-x-loose);
+    flex-direction: column;
+    justify-items: end;
+    padding: var(--sp8) 0;
+    margin-left: var(--sp32);
 
     & .title {
-      margin-bottom: var(--spacing-base-xx-tight);
+      margin-bottom: var(--sp6);
       font-size: var(--font-size-base);
-      font-weight: var(--font-weight-medium);
+      font-weight: var(--font-medium);
 
       @media (--md-up) {
-        margin-bottom: var(--spacing-base);
+        margin-bottom: var(--sp16);
         font-size: var(--font-size-article-h2);
       }
     }
 
     & .author {
-      margin-bottom: var(--spacing-base-xx-tight);
-      font-size: var(--font-size-sm);
+      margin-bottom: var(--sp6);
+      font-size: var(--text14);
       color: var(--color-grey-darker);
     }
 
     & .articleCount {
-      font-size: var(--font-size-xs);
+      font-size: var(--text12);
       color: var(--color-grey);
+    }
+
+    & .like {
+      margin-top: auto;
     }
   }
 }
 
 .description {
-  padding: 0 var(--spacing-base);
-  margin-bottom: var(--spacing-base-loose);
-  font-size: var(--font-size-sm);
+  padding: 0 var(--sp16);
+  margin-bottom: var(--sp20);
+  font-size: var(--text14);
   color: var(--color-grey-dark);
 
   @media (--sm-up) {
@@ -53,5 +60,5 @@
 }
 
 .addDescription {
-  font-size: var(--font-size-sm);
+  font-size: var(--text14);
 }

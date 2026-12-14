@@ -1,31 +1,30 @@
+import Link from 'next/link'
 import React from 'react'
 
-import { stripHtml, toPath } from '~/common/utils'
-import {
-  Card,
-  CardProps,
-  LinkWrapper,
-  ResponsiveImage,
-  UserDigest,
-} from '~/components'
-import {
-  FollowingFeedRecommendArticlePrivateFragment,
-  FollowingFeedRecommendArticlePublicFragment,
-} from '~/gql/graphql'
+import { MAX_FEED_SUMMARY_LENGTH } from '~/common/enums'
+import { makeSummary, toPath } from '~/common/utils'
+import { Card, CardProps, ResponsiveImage, UserDigest } from '~/components'
+import { FollowingFeedRecommendArticlePublicFragment } from '~/gql/graphql'
 
 import { fragments } from './gql'
 import styles from './styles.module.css'
 
 type Props = {
-  article: FollowingFeedRecommendArticlePublicFragment &
-    Partial<FollowingFeedRecommendArticlePrivateFragment>
+  article: FollowingFeedRecommendArticlePublicFragment
+  showCover?: boolean
 } & CardProps
 
-const RecommendArticle = ({ article, ...cardProps }: Props) => {
+const RecommendArticle = ({
+  article,
+  showCover = true,
+  ...cardProps
+}: Props) => {
   const { author, summary, title } = article
   const isBanned = article.recommendArticleState === 'banned'
   const cover = !isBanned ? article.cover : null
-  const cleanedSummary = isBanned ? '' : stripHtml(summary)
+  const cleanedSummary = isBanned
+    ? ''
+    : makeSummary(summary, MAX_FEED_SUMMARY_LENGTH)
   const path = toPath({
     page: 'articleDetail',
     article,
@@ -35,7 +34,7 @@ const RecommendArticle = ({ article, ...cardProps }: Props) => {
     <Card
       bgActiveColor="none"
       borderRadius="xtight"
-      spacing={['base', 'base']}
+      spacing={[16, 16]}
       {...path}
       {...cardProps}
     >
@@ -43,23 +42,23 @@ const RecommendArticle = ({ article, ...cardProps }: Props) => {
         <section className={styles.head}>
           <section className={styles.wrap}>
             <p className={styles.title}>
-              <LinkWrapper textActiveColor="green" {...path}>
+              <Link className="u-link-active-green" {...path}>
                 {title}
-              </LinkWrapper>
+              </Link>
             </p>
 
             <section className={styles.author}>
               <UserDigest.Mini
                 user={author}
-                avatarSize="xs"
-                textSize="sm"
+                avatarSize={16}
+                textSize={14}
                 hasAvatar
                 hasDisplayName
               />
             </section>
           </section>
 
-          {cover && (
+          {showCover && cover && (
             <section className={styles.cover}>
               <ResponsiveImage url={cover} width={144} height={144} />
             </section>
@@ -83,10 +82,7 @@ type MemoizedRecommendArticleType = React.MemoExoticComponent<
 const MemoizedRecommendArticle = React.memo(
   RecommendArticle,
   ({ article: prevArticle }, { article }) => {
-    return (
-      prevArticle.recommendArticleState === article.recommendArticleState &&
-      prevArticle.author.isFollowee === article.author.isFollowee
-    )
+    return prevArticle.recommendArticleState === article.recommendArticleState
   }
 ) as MemoizedRecommendArticleType
 

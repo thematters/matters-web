@@ -1,21 +1,23 @@
+import { useApolloClient } from '@apollo/client'
 import { useEffect, useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 
+import IconGoogle2 from '@/public/static/icons/24px/google2.svg'
+import IconMail from '@/public/static/icons/24px/mail.svg'
+// temporarily hidden: Threads login
+// import IconThreads from '@/public/static/icons/24px/threads.svg'
+import IconX2 from '@/public/static/icons/24px/x2.svg'
 import { PATHS } from '~/common/enums'
 import {
-  facebookOauthUrl,
+  // analytics,
   googleOauthUrl,
+  sleep,
+  // threadsOauthUrl,
   twitterOauthUrl,
 } from '~/common/utils'
-import {
-  IconFacebook22,
-  IconGoogle22,
-  IconMail22,
-  IconSpinner22,
-  IconX22,
-  useRoute,
-} from '~/components'
+import { Icon, Spinner, useRoute } from '~/components'
 
+import { OAUTH_REQUEST_TOKEN } from '../GQL/queries/oauthRequestToken'
 import styles from './styles.module.css'
 
 interface Props {
@@ -24,11 +26,13 @@ interface Props {
 }
 
 export const AuthNormalFeed = ({ gotoEmailSignup, gotoEmailLogin }: Props) => {
+  const client = useApolloClient()
   const { router } = useRoute()
   const [loadingState, setLoadingState] = useState('')
   const isGoogleLoading = loadingState === 'Google'
   const isTwitterLoading = loadingState === 'Twitter'
-  const isFacebookLoading = loadingState === 'Facebook'
+  // const isThreadsLoading = loadingState === 'Threads'
+
   useEffect(() => {
     return setLoadingState('')
   }, [])
@@ -43,22 +47,36 @@ export const AuthNormalFeed = ({ gotoEmailSignup, gotoEmailLogin }: Props) => {
 
   const gotoTwitter = async () => {
     setLoadingState('Twitter')
-    const url = await twitterOauthUrl(oauthType)
-    router.push(url)
+    try {
+      const response = await client.query({
+        query: OAUTH_REQUEST_TOKEN,
+        fetchPolicy: 'network-only',
+      })
+      const oauthRequestToken = response.data.oauthRequestToken
+      if (!oauthRequestToken) {
+        throw new Error('failed to get oauth request token')
+      }
+      const url = await twitterOauthUrl(oauthType, oauthRequestToken)
+      router.push(url)
+    } catch {
+      await sleep(3 * 1000)
+      gotoTwitter()
+    }
   }
 
-  const gotoFacebook = async () => {
-    setLoadingState('Facebook')
-    const url = await facebookOauthUrl(oauthType)
-    router.push(url)
-  }
+  // const gotoThreads = async () => {
+  //   analytics.trackEvent('click_button', { type: 'login_threads' })
+  //   setLoadingState('Threads')
+  //   const url = await threadsOauthUrl(oauthType)
+  //   router.push(url)
+  // }
 
   return (
     <>
       <ul className={styles.feed}>
         <li className={styles.item} role="button" onClick={gotoEmailLogin}>
           <span className={styles.icon}>
-            <IconMail22 size="mdM" />
+            <Icon icon={IconMail} size={22} />
           </span>
           <span className={styles.name}>
             <FormattedMessage defaultMessage="Email" id="sy+pv5" />
@@ -66,37 +84,39 @@ export const AuthNormalFeed = ({ gotoEmailSignup, gotoEmailLogin }: Props) => {
         </li>
         <li className={styles.item} role="button" onClick={gotoGoogle}>
           <span className={styles.icon}>
-            <IconGoogle22 size="mdM" />
+            <Icon icon={IconGoogle2} size={22} />
           </span>
           <span className={styles.name}>Google</span>
           {isGoogleLoading && (
             <span className={styles.right}>
-              <IconSpinner22 color="grey" size="mdM" />
+              <Spinner color="grey" size={22} />
             </span>
           )}
         </li>
         <li className={styles.item} role="button" onClick={gotoTwitter}>
           <span className={styles.icon}>
-            <IconX22 size="mdM" />
+            <Icon icon={IconX2} size={22} />
           </span>
-          <span className={styles.name}>Twitter</span>
+          <span className={styles.name}>X</span>
           {isTwitterLoading && (
             <span className={styles.right}>
-              <IconSpinner22 color="grey" size="mdM" />
+              <Spinner color="grey" size={22} />
             </span>
           )}
         </li>
-        <li className={styles.item} role="button" onClick={gotoFacebook}>
+        {/*
+        <li className={styles.item} role="button" onClick={gotoThreads}>
           <span className={styles.icon}>
-            <IconFacebook22 size="mdM" />
+            <Icon icon={IconThreads} size={22} />
           </span>
-          <span className={styles.name}>Facebook</span>
-          {isFacebookLoading && (
+          <span className={styles.name}>Threads</span>
+          {isThreadsLoading && (
             <span className={styles.right}>
-              <IconSpinner22 color="grey" size="mdM" />
+              <Spinner color="grey" size={22} />
             </span>
           )}
         </li>
+        */}
       </ul>
       <section className={styles.info}>
         <section className={styles.title}>

@@ -1,24 +1,23 @@
 import classNames from 'classnames'
-import { useContext } from 'react'
+import { FormattedMessage, useIntl } from 'react-intl'
 
-import { translate } from '~/common/utils'
+import IconCollection from '@/public/static/icons/24px/collection.svg'
+import IconHashtag from '@/public/static/icons/24px/hashtag.svg'
+import IconImage from '@/public/static/icons/24px/image.svg'
+import IconSettings from '@/public/static/icons/24px/settings.svg'
 import {
   EditorSearchSelectDialog,
-  IconCollection24,
-  IconHashTag24,
-  IconImage24,
-  IconSettings24,
-  LanguageContext,
+  Icon,
   Layout,
   TextIcon,
   Translate,
 } from '~/components'
 import {
-  SetCollectionProps,
+  MoreSettingsProps,
+  SetConnectionsProps,
   SetCoverProps,
   SetResponseProps,
   SetTagsProps,
-  ToggleAccessProps,
   ToggleResponseProps,
 } from '~/components/Editor'
 import { SearchSelectNode } from '~/components/Forms/SearchSelectForm'
@@ -29,19 +28,22 @@ import {
 } from '~/gql/graphql'
 
 import ArticleCustomStagingArea from '../ArticleCustomStagingArea'
+import { SelectCampaignProps } from '../SelectCampaign'
 import SetCover from '../SetCover'
+import { SidebarIndentProps } from '../Sidebar/Indent'
 import TagCustomStagingArea from '../TagCustomStagingArea'
-import AccessDialog from './AccessDialog'
+import MobileSettingsDialog from './MobileSettingsDialog'
 import styles from './styles.module.css'
 
 export type BottomBarProps = {
-  saving: boolean
   disabled: boolean
 } & SetCoverProps &
-  SetCollectionProps &
+  SetConnectionsProps &
   SetTagsProps &
   SetResponseProps &
-  ToggleAccessProps
+  MoreSettingsProps &
+  Partial<SelectCampaignProps> &
+  SidebarIndentProps
 
 /**
  * Editor toolbar that fixed on bottom to edit cover, tags and collection,
@@ -56,9 +58,10 @@ const BottomBar: React.FC<BottomBarProps> = ({
   entityType,
   coverSaving,
 
-  collection,
-  editCollection,
-  collectionSaving,
+  connections,
+  editConnections,
+  connectionsSaving,
+  nodeExclude,
 
   tags,
   editTags,
@@ -88,10 +91,18 @@ const BottomBar: React.FC<BottomBarProps> = ({
   canComment,
   toggleComment,
 
-  saving,
+  campaigns,
+  selectedCampaign,
+  selectedStage,
+  editCampaign,
+
+  indented,
+  toggleIndent,
+  indentSaving,
+
   disabled,
 }) => {
-  const { lang } = useContext(LanguageContext)
+  const intl = useIntl()
 
   const bottomBarClasses = classNames({
     [styles.bottomBar]: true,
@@ -107,7 +118,10 @@ const BottomBar: React.FC<BottomBarProps> = ({
     entityType,
     coverSaving,
   }
-  const accessProps: ToggleAccessProps & ToggleResponseProps = {
+  const settingsProps: MoreSettingsProps &
+    ToggleResponseProps &
+    SidebarIndentProps &
+    Partial<SelectCampaignProps> = {
     circle,
     accessType,
     license,
@@ -132,6 +146,15 @@ const BottomBar: React.FC<BottomBarProps> = ({
     canComment,
     toggleComment,
     disableChangeCanComment: article?.canComment,
+
+    campaigns,
+    selectedCampaign,
+    selectedStage,
+    editCampaign,
+
+    indented,
+    toggleIndent,
+    indentSaving,
   }
 
   return (
@@ -148,12 +171,12 @@ const BottomBar: React.FC<BottomBarProps> = ({
                   aria-haspopup="dialog"
                 >
                   <TextIcon
-                    icon={<IconImage24 size="md" />}
-                    size="mdS"
-                    weight="md"
-                    spacing="xtight"
+                    icon={<Icon icon={IconImage} size={24} />}
+                    size={15}
+                    weight="medium"
+                    spacing={8}
                   >
-                    <Translate id="cover" />
+                    <FormattedMessage defaultMessage="Cover" id="hl9bd4" />
                   </TextIcon>
                 </button>
               )}
@@ -161,8 +184,13 @@ const BottomBar: React.FC<BottomBarProps> = ({
 
             {/* Tags */}
             <EditorSearchSelectDialog
-              title="addTag"
-              hint="hintAddTag"
+              title={<FormattedMessage defaultMessage="Add Tag" id="GUW//c" />}
+              hint={
+                <FormattedMessage
+                  defaultMessage="Adding tags helps readers find your articles. Add or create new tags."
+                  id="NmhF45"
+                />
+              }
               searchType="Tag"
               onSave={(nodes: SearchSelectNode[]) =>
                 editTags(nodes as DigestTagFragment[])
@@ -171,6 +199,8 @@ const BottomBar: React.FC<BottomBarProps> = ({
               saving={tagsSaving}
               createTag
               CustomStagingArea={TagCustomStagingArea}
+              dismissOnClickOutside={false}
+              dismissOnESC={false}
             >
               {({ openDialog }) => (
                 <button
@@ -179,12 +209,12 @@ const BottomBar: React.FC<BottomBarProps> = ({
                   aria-haspopup="dialog"
                 >
                   <TextIcon
-                    icon={<IconHashTag24 size="md" />}
-                    size="mdS"
-                    weight="md"
-                    spacing="xtight"
+                    icon={<Icon icon={IconHashtag} size={24} />}
+                    size={15}
+                    weight="medium"
+                    spacing={8}
                   >
-                    <Translate id="tag" />
+                    <FormattedMessage defaultMessage="Tag" id="18HJlm" />
                   </TextIcon>
                 </button>
               )}
@@ -192,16 +222,29 @@ const BottomBar: React.FC<BottomBarProps> = ({
 
             {/* Collection */}
             <EditorSearchSelectDialog
-              title="collectArticle"
-              hint="hintEditCollection"
+              title={
+                <FormattedMessage
+                  defaultMessage="Collect Article"
+                  id="vX2bDy"
+                />
+              }
+              hint={
+                <FormattedMessage
+                  defaultMessage="Adding articles to a collection helps readers find your articles."
+                  id="XTyKFR"
+                />
+              }
               searchType="Article"
               searchExclude={SearchExclude.Blocked}
+              nodeExclude={nodeExclude}
               onSave={(nodes: SearchSelectNode[]) =>
-                editCollection(nodes as ArticleDigestDropdownArticleFragment[])
+                editConnections(nodes as ArticleDigestDropdownArticleFragment[])
               }
-              nodes={collection}
-              saving={collectionSaving}
+              nodes={connections}
+              saving={connectionsSaving}
               CustomStagingArea={ArticleCustomStagingArea}
+              dismissOnClickOutside={false}
+              dismissOnESC={false}
             >
               {({ openDialog }) => (
                 <button
@@ -210,36 +253,39 @@ const BottomBar: React.FC<BottomBarProps> = ({
                   aria-haspopup="dialog"
                 >
                   <TextIcon
-                    icon={<IconCollection24 size="md" />}
-                    size="mdS"
-                    weight="md"
-                    spacing="xtight"
+                    icon={<Icon icon={IconCollection} size={24} />}
+                    size={15}
+                    weight="medium"
+                    spacing={8}
                   >
-                    <Translate id="extend" />
+                    <FormattedMessage defaultMessage="Collect" id="kCPl0r" />
                   </TextIcon>
                 </button>
               )}
             </EditorSearchSelectDialog>
 
-            {/* Circle & License & Support Feedback & ISCN & canComment */}
-            <AccessDialog {...accessProps}>
+            {/* Campaign, Indent, Comment, Circle, License, Support Feedback, ISCN */}
+            <MobileSettingsDialog {...settingsProps}>
               {({ openDialog }) => (
                 <button
-                  aria-label={translate({ id: 'articleManagement', lang })}
+                  aria-label={intl.formatMessage({
+                    defaultMessage: 'Article Management',
+                    id: 'ZEMcZ6',
+                  })}
                   aria-haspopup="dialog"
                   onClick={openDialog}
                 >
                   <TextIcon
-                    icon={<IconSettings24 size="md" />}
-                    size="mdS"
-                    weight="md"
-                    spacing="xtight"
+                    icon={<Icon icon={IconSettings} size={24} />}
+                    size={15}
+                    weight="medium"
+                    spacing={8}
                   >
                     <Translate zh_hant="管理" zh_hans="管理" en="Manage" />
                   </TextIcon>
                 </button>
               )}
-            </AccessDialog>
+            </MobileSettingsDialog>
           </section>
         </section>
       </Layout.FixedMain>

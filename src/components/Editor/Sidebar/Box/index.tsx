@@ -1,25 +1,20 @@
 import classNames from 'classnames'
-import { useContext } from 'react'
+import { useIntl } from 'react-intl'
 
-import { TextId } from '~/common/enums'
-import { translate } from '~/common/utils'
-import {
-  Button,
-  IconEdit16,
-  LanguageContext,
-  TextIcon,
-  Translate,
-} from '~/components'
+import IconEdit from '@/public/static/icons/24px/edit.svg'
+import { Button, Icon, TextIcon } from '~/components'
 
 import styles from './styles.module.css'
 
 interface BoxProps {
-  icon: React.ReactNode
-  title: TextId
-  subtitle?: TextId
-  onClick?: () => any
+  icon?: React.ReactNode
+  title: React.ReactNode
+  subtitle?: React.ReactNode
+  onClick?: () => void
   disabled?: boolean
+  rightButton?: React.ReactNode
   footerSpacing?: boolean
+  borderColor?: 'campaignBlue'
 }
 
 const Box: React.FC<React.PropsWithChildren<BoxProps>> = ({
@@ -28,43 +23,55 @@ const Box: React.FC<React.PropsWithChildren<BoxProps>> = ({
   subtitle,
   onClick,
   disabled,
+  rightButton,
   footerSpacing = true,
+  borderColor,
   children,
 }) => {
-  const { lang } = useContext(LanguageContext)
-
+  const intl = useIntl()
   const boxClasses = classNames({
     [styles.box]: true,
     [styles.footerSpacing]: !!footerSpacing,
+    [styles.campaignBlue]: borderColor === 'campaignBlue',
     'u-area-disable': disabled,
   })
 
   return (
     <section className={boxClasses}>
-      <header className={styles.header}>
-        <TextIcon icon={icon} size="md" weight="md" spacing="xtight">
-          <Translate id={title} />
-        </TextIcon>
+      <section className={styles.top}>
+        <section className={styles.left}>
+          <header className={styles.header}>
+            <TextIcon icon={icon} size={14} weight="medium" spacing={8}>
+              {title}
+            </TextIcon>
+          </header>
 
-        {onClick && (
-          <Button
-            onClick={onClick}
-            bgActiveColor="greyLighter"
-            spacing={['xtight', 'xtight']}
-            aria-haspopup="dialog"
-            aria-label={translate({ id: title, lang })}
-          >
-            <IconEdit16 color="grey" />
-          </Button>
-        )}
-      </header>
+          {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+        </section>
 
-      {subtitle && (
-        <p className={styles.subtitle}>
-          <Translate id={subtitle} />
-        </p>
-      )}
+        <section className={styles.right}>
+          {rightButton}
 
+          {!rightButton && onClick && (
+            <Button
+              onClick={onClick}
+              bgActiveColor="greyLighter"
+              spacing={[8, 8]}
+              aria-haspopup="dialog"
+              aria-label={
+                typeof title === 'string'
+                  ? title
+                  : intl.formatMessage({
+                      defaultMessage: 'Edit',
+                      id: 'wEQDC6',
+                    })
+              }
+            >
+              <Icon icon={IconEdit} color="grey" />
+            </Button>
+          )}
+        </section>
+      </section>
       {children}
     </section>
   )

@@ -1,15 +1,38 @@
-import { IconShare16, Menu, Translate } from '~/components'
+import { useIntl } from 'react-intl'
 
-interface ShareButtonProps {
+import IconShare from '@/public/static/icons/24px/share.svg'
+import type { ClickButtonProp as TrackEventProps } from '~/common/utils'
+import { analytics } from '~/common/utils'
+import { Icon, Menu } from '~/components'
+
+type ShareButtonProps = {
   openDialog: () => void
-}
+} & Omit<TrackEventProps, 'type'>
 
-const ShareButton = ({ openDialog }: ShareButtonProps) => {
+const ShareButton = ({
+  openDialog,
+  pageType,
+  pageComponent,
+}: ShareButtonProps) => {
+  const intl = useIntl()
+
   return (
     <Menu.Item
-      text={<Translate id="shareArticle" />}
-      icon={<IconShare16 size="mdS" />}
-      onClick={openDialog}
+      text={intl.formatMessage({
+        defaultMessage: 'Share Article',
+        id: '/GyMKa',
+      })}
+      icon={<Icon icon={IconShare} size={20} />}
+      onClick={() => {
+        if (pageType || pageComponent) {
+          analytics.trackEvent('click_button', {
+            type: 'share_article_open',
+            pageType,
+            pageComponent,
+          })
+        }
+        openDialog()
+      }}
       ariaHasPopup="dialog"
     />
   )

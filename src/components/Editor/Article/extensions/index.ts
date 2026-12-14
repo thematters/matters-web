@@ -1,4 +1,5 @@
-export * from './captionLimit'
+export * from './customShortcuts'
 export * from './figureEmbedLinkInput'
-export * from './figurePlaceholder'
+export * from './figureImageUploader'
 export * from './mention'
+export * from './smartLink'

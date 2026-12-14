@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { FormattedMessage } from 'react-intl'
 import { useConnect } from 'wagmi'
 
@@ -8,7 +8,7 @@ import {
   AuthNormalFeed,
   AuthTabs,
   AuthWalletFeed,
-  DialogBeta,
+  Dialog,
 } from '~/components'
 
 interface FormProps {
@@ -41,13 +41,22 @@ export const SelectAuthMethodForm: React.FC<FormProps> = ({
   const isWallet = authFeedType === 'wallet'
 
   const { connectors } = useConnect()
-  const injectedConnector = connectors.find((c) => c.id === 'metaMask')
+  const injectedConnector = connectors.find((c) => c.id === 'injected')
+
+  const [injectedReady, setInjectedReady] = useState(false)
 
   useEffect(() => {
-    if (injectedConnector?.ready && checkWallet) {
+    ;(async () => {
+      const provider = await injectedConnector?.getProvider()
+      setInjectedReady(!!provider)
+    })()
+  }, [injectedConnector])
+
+  useEffect(() => {
+    if (injectedConnector && injectedReady && checkWallet) {
       setAuthFeedType('wallet')
     }
-  }, [injectedConnector?.ready])
+  }, [injectedConnector, injectedReady, checkWallet])
 
   const InnerForm = (
     <>
@@ -74,12 +83,12 @@ export const SelectAuthMethodForm: React.FC<FormProps> = ({
 
   return (
     <>
-      <DialogBeta.Content noMaxHeight={true}>{InnerForm}</DialogBeta.Content>
+      <Dialog.Content noMaxHeight>{InnerForm}</Dialog.Content>
 
       {isInDialog && (
-        <DialogBeta.Footer
+        <Dialog.Footer
           smUpBtns={
-            <DialogBeta.TextButton
+            <Dialog.TextButton
               color="greyDarker"
               text={<FormattedMessage defaultMessage="Close" id="rbrahO" />}
               onClick={closeDialog}

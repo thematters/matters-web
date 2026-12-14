@@ -4,10 +4,10 @@
   background: var(--color-grey-lighter);
 
   &:first-child {
-    width: 50%;
+    width: 20%;
   }
 
   & + & {
-    margin-top: var(--spacing-x-tight);
+    margin-top: var(--sp8);
   }
 }

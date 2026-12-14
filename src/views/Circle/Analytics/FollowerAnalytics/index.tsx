@@ -1,10 +1,15 @@
-import { useQuery } from '@apollo/react-hooks'
-import _get from 'lodash/get'
+import { useQuery } from '@apollo/client'
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import { ReactComponent as IconAnalyticsFollower24 } from '@/public/static/icons/24px/analytics-follower.svg'
+import IconAnalyticsFollower24 from '@/public/static/icons/24px/analytics-follower.svg'
 import { CHART_COLOR } from '~/common/enums'
-import { QueryError, Spinner, StackedAreaChart, useRoute } from '~/components'
+import {
+  type Datum,
+  QueryError,
+  SpinnerBlock,
+  StackedAreaChart,
+  useRoute,
+} from '~/components'
 import { CircleFollowerAnalyticsQuery } from '~/gql/graphql'
 
 import InfoTiles from '../InfoTiles'
@@ -28,7 +33,7 @@ const Content = () => {
   const follower = data?.circle?.analytics.follower
 
   if (loading) {
-    return <Spinner />
+    return <SpinnerBlock />
   }
 
   if (error) {
@@ -122,7 +127,7 @@ const Content = () => {
                 />
                 <StackedAreaChart.Tooltip
                   {...props}
-                  formatter={(datum: any) =>
+                  formatter={(datum: Datum) =>
                     `<span>&nbsp;${datum.value}${intl.formatMessage({
                       defaultMessage: 'followers',
                       id: 'MDNaxs',
