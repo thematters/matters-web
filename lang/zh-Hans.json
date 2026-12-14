@@ -491,6 +491,9 @@
   "4l6vz1": {
     "defaultMessage": "复制"
   },
+  "4m7KGo": {
+    "defaultMessage": "用户已禁言"
+  },
   "4nHH2x": {
     "defaultMessage": "报名成功"
   },
@@ -643,6 +646,9 @@
   "6e8teX": {
     "defaultMessage": "通知",
     "description": "src/views/Me/Settings/Settings/SettingsTabs/index.tsx"
+  },
+  "6i3BTk": {
+    "defaultMessage": "永久禁言"
   },
   "6kMb9Z": {
     "defaultMessage": "链上记录"
@@ -1800,6 +1806,9 @@
   "Nw8VNu": {
     "defaultMessage": "聯邦宇宙互動中心"
   },
+  "Ny64VO": {
+    "defaultMessage": "冻结账号"
+  },
   "O0MQs/": {
     "defaultMessage": "请先绑定邮箱",
     "description": "src/views/Me/Settings/Settings/Password/index.tsx"
@@ -2006,6 +2015,9 @@
   "R6sMIX": {
     "defaultMessage": "Fediverse"
   },
+  "R7L1cO": {
+    "defaultMessage": "冻结或禁言用户"
+  },
   "R7yHDl": {
     "defaultMessage": "围炉营收",
     "description": "src/components/Transaction/index.tsx"
@@ -2050,6 +2062,9 @@
     "defaultMessage": "你尚无权限进行该操作",
     "description": "FORBIDDEN"
   },
+  "Rq6HUh": {
+    "defaultMessage": "请选择对 @{userName} 的处置。对方会收到通知，处置后仅能由 Matters 团队恢复。"
+  },
   "RxiHr/": {
     "defaultMessage": "还没有任何用户回覆你的邀请喔！",
     "description": "src/views/Circle/Settings/ManageInvitation/Invites/Accepted/index.tsx"
@@ -2067,6 +2082,9 @@
   "S8PcQf": {
     "defaultMessage": "取消代表作",
     "description": "src/components/ArticleDigest/DropdownActions/PinButton.tsx"
+  },
+  "SE1c1Q": {
+    "defaultMessage": "禁言 {days} 天"
   },
   "SFsQ1E": {
     "defaultMessage": "查看评论"
@@ -2862,6 +2880,9 @@
   "eNv3Wm": {
     "defaultMessage": "已推荐你的这篇作品到频道：{channelNames}"
   },
+  "eP9hmc": {
+    "defaultMessage": "用户已冻结"
+  },
   "eRTBgt": {
     "defaultMessage": "本則貼文已由守望相助隊檢舉",
     "description": "src/components/Comment/Content/index.tsx"
@@ -3255,6 +3276,9 @@
   },
   "kc79d3": {
     "defaultMessage": "热门标签"
+  },
+  "kfutBc": {
+    "defaultMessage": "你无法冻结或禁言此用户"
   },
   "kggbxQ": {
     "defaultMessage": "追蹤"
