@@ -418,7 +418,7 @@
     "defaultMessage": "贴上 JSFiddle 或 CodePen 链接后，Enter 进行新增"
   },
   "3KNMbJ": {
-    "defaultMessage": "作品"
+    "defaultMessage": "写文章"
   },
   "3MZvMF": {
     "defaultMessage": "希望将作品推荐到频道：{channelName}？"
@@ -1967,7 +1967,7 @@
     "defaultMessage": "包含色情、暴力、血腥等内容"
   },
   "Q8Qw5B": {
-    "defaultMessage": "描述"
+    "defaultMessage": "个人简介"
   },
   "Q8g2+W": {
     "defaultMessage": "全部已讀"
@@ -2573,7 +2573,7 @@
     "defaultMessage": "喜欢你的评论"
   },
   "ZUPQzl": {
-    "defaultMessage": "回复了你",
+    "defaultMessage": " 的评论",
     "description": "src/components/Notice/CommentCommentNotice/CommentNewReplyNotice.tsx"
   },
   "ZVoJan": {
@@ -3023,7 +3023,7 @@
   },
   "g//2O2": {
     "defaultMessage": "取消折叠",
-    "description": "src/components/CircleComment/DropdownActions/取消折叠Button.tsx"
+    "description": "src/components/CircleComment/DropdownActions/UncollapseButton.tsx"
   },
   "g/IDCs": {
     "defaultMessage": "动态",
@@ -3150,7 +3150,7 @@
     "defaultMessage": "封面"
   },
   "hrgo+E": {
-    "defaultMessage": "归档"
+    "defaultMessage": "隐藏"
   },
   "hv1iYZ": {
     "defaultMessage": "读者数量",
@@ -3441,7 +3441,7 @@
     "description": "src/components/Buttons/TagBookmark/Unbookmark.tsx"
   },
   "mPe6DK": {
-    "defaultMessage": "订阅了你的围炉",
+    "defaultMessage": " 订阅了你的围炉",
     "description": "src/components/Notice/CircleNotice/CircleNewUserNotice.tsx"
   },
   "mSAY3/": {
@@ -4329,3 +4329,4 @@
     "description": "src/views/Circle/Analytics/SubscriberAnalytics/index.tsx"
   }
 }
+
