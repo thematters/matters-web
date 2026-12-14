@@ -36,7 +36,10 @@ const mutationMock = (
   state: UserState,
   onCall: () => void
 ): MockedResponse => ({
-  request: { query: MODERATE_USER, variables: { id: ID, ...variables } },
+  request: {
+    query: MODERATE_USER,
+    variables: { input: { id: ID, ...variables } },
+  },
   result: () => {
     onCall()
     return {
