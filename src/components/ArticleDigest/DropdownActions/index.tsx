@@ -518,7 +518,10 @@ const DropdownActions = (props: DropdownActionsProps) => {
       hasSetBottomCollection && isActive && isArticleAuthor,
   }
 
-  if (_isEmpty(_pickBy(controls)) && !viewer.isAdmin) {
+  // Keep the more button only when there is at least one visible action.
+  // Admin-only items render solely when NEXT_PUBLIC_ADMIN_VIEW is on; otherwise
+  // an empty Tippy box shows as a thin vertical border line.
+  if (_isEmpty(_pickBy(controls)) && !(isAdminView && viewer.isAdmin)) {
     return null
   }
 
