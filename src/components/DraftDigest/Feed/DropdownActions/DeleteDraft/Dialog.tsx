@@ -88,8 +88,8 @@ const DeleteDraftDialog = ({ draft, children }: DeleteDraftDialogProps) => {
             <p>
               {!!draft.title && (
                 <FormattedMessage
-                  defaultMessage="Are you sure you want to delete draft '{title}'?"
-                  id="Nl6BeH"
+                  defaultMessage='Are you sure you want to delete draft "{title}"?'
+                  id="5nCuEt"
                   values={{
                     title: <span className="u-highlight">{draft.title}</span>,
                   }}

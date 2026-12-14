@@ -159,6 +159,9 @@ export type ButtonProps = {
   rel?: string
   testId?: string
   tabIndex?: number
+  'aria-label'?: string
+  'aria-haspopup'?: React.AriaAttributes['aria-haspopup']
+  'aria-expanded'?: boolean
   onClick?: (event?: React.MouseEvent<HTMLElement, MouseEvent>) => void
   onMouseEnter?: (event?: React.MouseEvent<HTMLElement, MouseEvent>) => void
   onMouseLeave?: (event?: React.MouseEvent<HTMLElement, MouseEvent>) => void

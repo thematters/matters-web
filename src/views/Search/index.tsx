@@ -1,6 +1,7 @@
 import _uniq from 'lodash/uniq'
 import _without from 'lodash/without'
 import { useContext, useEffect, useState } from 'react'
+import { useIntl } from 'react-intl'
 
 import {
   SEARCH_HISTORY_DISPLAY_LENGTH,
@@ -9,6 +10,7 @@ import {
 } from '~/common/enums'
 import { storage } from '~/common/utils'
 import {
+  Head,
   Layout,
   Media,
   SearchBar,
@@ -22,6 +24,7 @@ import styles from './styles.module.css'
 
 const Search = () => {
   const viewer = useContext(ViewerContext)
+  const intl = useIntl()
   const storageKey = STORAGE_KEY_SEARCH_HISTORY + '_' + viewer.id
 
   const [searchHistory, setSearchHistory] = useState<string[]>([])
@@ -50,6 +53,33 @@ const Search = () => {
 
   const isHistory = !q
   const isAggregate = !isHistory
+  const searchTitle = q
+    ? intl.formatMessage(
+        {
+          defaultMessage: 'Search results for "{q}"',
+          id: 'iHjSj7',
+          description: 'src/views/Search/index.tsx',
+        },
+        { q }
+      )
+    : intl.formatMessage({
+        defaultMessage: 'Search',
+        id: 'xmcVZ0',
+      })
+  const searchDescription = q
+    ? intl.formatMessage(
+        {
+          defaultMessage: 'Articles, users and tags matching "{q}" on Matters',
+          id: '+VOH8b',
+          description: 'src/views/Search/index.tsx',
+        },
+        { q }
+      )
+    : intl.formatMessage({
+        defaultMessage: 'Search articles, users and tags on Matters',
+        id: '8ta4QE',
+        description: 'src/views/Search/index.tsx',
+      })
 
   useEffect(() => {
     if (!isHistory) return
@@ -69,6 +99,12 @@ const Search = () => {
 
   return (
     <Layout.Main>
+      <Head
+        title={searchTitle}
+        description={searchDescription}
+        path="/search"
+        noindex={!!q}
+      />
       <Media lessThan="md">
         <Layout.Header
           right={

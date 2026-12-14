@@ -1,5 +1,6 @@
 import classNames from 'classnames'
 import { useContext, useEffect, useState } from 'react'
+import { useIntl } from 'react-intl'
 
 import IMAGE_INTRO from '@/public/static/images/intro.jpg'
 import { PATHS } from '~/common/enums'
@@ -30,9 +31,20 @@ type Step =
 
 const UniversalAuth = () => {
   const viewer = useContext(ViewerContext)
+  const intl = useIntl()
   const { router, isInPath } = useRoute()
 
   const isInSignup = isInPath('SIGNUP')
+  const authTitle = isInSignup
+    ? intl.formatMessage({
+        defaultMessage: 'Sign Up',
+        id: '39AHJm',
+      })
+    : intl.formatMessage({
+        defaultMessage: 'Sign In',
+        id: '3Tg548',
+        description: 'src/components/Forms/SelectAuthMethodForm/AuthTabs.tsx',
+      })
 
   const { currStep, forward } = useStep<Step>(
     isInSignup ? 'email-sign-up-init' : 'select-login-method'
@@ -79,7 +91,7 @@ const UniversalAuth = () => {
 
   return (
     <>
-      <Head image={IMAGE_INTRO.src} />
+      <Head image={IMAGE_INTRO.src} title={authTitle} noindex />
 
       <section className={styles.wrapper}>
         <section className={containerClasses}>

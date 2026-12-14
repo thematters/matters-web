@@ -107,11 +107,13 @@ describe('<Comment/DropdownActions>', () => {
     fireEvent.click($button)
 
     expect(
-      screen.getByRole('menuitem', { name: '色情廣告' })
+      screen.getByRole('menuitem', { name: 'Sexual advertising' })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('menuitem', { name: '濫發廣告' })
+      screen.getByRole('menuitem', { name: 'Spam advertising' })
     ).toBeInTheDocument()
-    expect(screen.getByText('所有處理都會公開留痕')).toBeInTheDocument()
+    expect(
+      screen.getByText('All actions are publicly recorded')
+    ).toBeInTheDocument()
   })
 })

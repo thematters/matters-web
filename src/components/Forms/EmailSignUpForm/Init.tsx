@@ -102,7 +102,7 @@ const Init: React.FC<FormProps> = ({
     validateOnChange: true, // enable for signup form
     validate: ({ email }) =>
       _pickBy({
-        email: validateEmail(email, intl, { allowPlusSign: false }),
+        email: validateEmail(email, intl, { allowPlusSign: true }),
       }),
     onSubmit: async ({ email }, { setFieldError, setSubmitting }) => {
       try {
@@ -156,12 +156,17 @@ const Init: React.FC<FormProps> = ({
         hintAlign="center"
         hintSpace="baseLoose"
         value={values.email}
-        error={touched.email && errors.email}
+        error={
+          (touched.email || values.email.length > 0) && errors.email
+            ? errors.email
+            : undefined
+        }
         // FIXME: handleBlur will cause the component to re-render
         // onBlur={handleBlur}
         onChange={handleChange}
         spacingBottom="base"
         autoFocus
+        autoComplete="email"
       />
 
       {/* <ReCaptcha action="register" setToken={setTurnstileToken} /> */}

@@ -121,9 +121,16 @@ button {
   line-height: 1.15;
   color: inherit;
   appearance: none;
-  outline: 0;
   border: 0;
   border-radius: 0;
+}
+
+input:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: 0;
 }
 
 button {

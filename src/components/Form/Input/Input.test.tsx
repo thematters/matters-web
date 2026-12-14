@@ -61,6 +61,7 @@ describe('<Form.Input>', () => {
     expect($input).toHaveAttribute('type', type)
     expect($input).toHaveAttribute('id', fieldId)
     expect($input).toHaveAttribute('aria-describedby', fieldMsgId)
+    expect($input).toHaveAttribute('autocomplete', 'off')
     expect(screen.getByPlaceholderText(placeholder)).toBeInTheDocument()
 
     // hint
@@ -101,5 +102,33 @@ describe('<Form.Input>', () => {
     fireEvent.change($input, { target: { value: mixed } })
     expect(handleOnChange).toBeCalledTimes(4)
     expect($input).toHaveValue(mixed)
+  })
+
+  it('should default email inputs to autocomplete=email', () => {
+    render(
+      <Form.Input type="email" name="email" label="Email" placeholder="Email" />
+    )
+
+    expect(screen.getByLabelText('Email')).toHaveAttribute(
+      'autocomplete',
+      'email'
+    )
+  })
+
+  it('should allow autocomplete to be overridden', () => {
+    render(
+      <Form.Input
+        type="email"
+        name="email"
+        label="Email"
+        placeholder="Email"
+        autoComplete="username"
+      />
+    )
+
+    expect(screen.getByLabelText('Email')).toHaveAttribute(
+      'autocomplete',
+      'username'
+    )
   })
 })

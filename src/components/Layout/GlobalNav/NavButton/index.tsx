@@ -1,5 +1,6 @@
 import _omit from 'lodash/omit'
 import { forwardRef } from 'react'
+import { useVisuallyHidden } from 'react-aria'
 
 import { Z_INDEX } from '~/common/enums'
 import { Button, ButtonProps, TextIcon, Tooltip } from '~/components'
@@ -29,6 +30,8 @@ const NavButton = forwardRef<
     }: NavButtonProps,
     ref
   ) => {
+    const { visuallyHiddenProps } = useVisuallyHidden()
+
     if (!showTooltip) {
       return (
         <Button
@@ -38,6 +41,7 @@ const NavButton = forwardRef<
           {..._omit(props, ['canScrollTop'])}
           onClick={onClick}
         >
+          <span {...visuallyHiddenProps}>{name}</span>
           <TextIcon
             icon={active ? activeIcon : icon}
             size={32}
@@ -63,6 +67,7 @@ const NavButton = forwardRef<
           {...props}
           onClick={onClick}
         >
+          <span {...visuallyHiddenProps}>{name}</span>
           <TextIcon
             icon={active ? activeIcon : icon}
             size={32}
