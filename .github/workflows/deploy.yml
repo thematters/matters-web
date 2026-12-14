@@ -46,7 +46,7 @@ jobs:
             secret_access_key = ${{ secrets.RCLONE_CONFIG_R2_SECRET_ACCESS_KEY }}
             endpoint = ${{ secrets.RCLONE_CONFIG_R2_ENDPOINT }}
           disable_base64: true
-          # v1.76.1 fails with "is a file not a directory" on our R2 buckets
+          # Pinned so that a new rclone release cannot break deployments
           version: v1.75.1
 
       - name: Cache NPM dependencies
