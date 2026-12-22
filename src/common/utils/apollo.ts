@@ -22,6 +22,7 @@ import { mergeables } from '~/gql/mergeables'
 
 import { getIsomorphicCookie } from './cookie'
 import { resolvers } from './resolvers'
+import { isAltSiteDomainHost, SITE_DOMAIN_TLD_ALT } from './siteDomain'
 import { storage } from './storage'
 import typeDefs from './types'
 
@@ -41,21 +42,7 @@ const persistedQueryLink = createPersistedQueryLink({
 const site_domain_tld =
     process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD || 'matters.town',
   site_domain_tld_old =
-    process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD_OLD || 'matters.news',
-  // Alternative production domain (e.g. when matters.town is unavailable).
-  // Auth cookies are scoped to the API host's root domain
-  // (Domain=.matters.icu) with SameSite=Lax, so pages served on
-  // *.matters.icu must call the API on server.matters.icu to log in.
-  site_domain_tld_alt =
-    process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD_ALT || 'matters.icu'
-
-export const isAltSiteDomainHost = (host: string) => {
-  const hostname = host.split(':')[0]
-  return (
-    hostname === site_domain_tld_alt ||
-    hostname.endsWith('.' + site_domain_tld_alt)
-  )
-}
+    process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD_OLD || 'matters.news'
 
 /**
  * Dynamic API endpoint based on hostname
@@ -79,9 +66,10 @@ const uploadLink = ({
     apiUrl = apiUrl.replace(site_domain_tld, site_domain_tld_old)
     hostname = hostname.replace(site_domain_tld, site_domain_tld_old)
   } else if (isAltSiteDomainHost(host)) {
-    // running on the alternative domain (matters.icu)
-    apiUrl = apiUrl.replace(site_domain_tld, site_domain_tld_alt)
-    hostname = hostname.replace(site_domain_tld, site_domain_tld_alt)
+    // Auth cookies are SameSite=Lax and scoped to the API host's root domain,
+    // so pages on matters.icu must call the API on server.matters.icu to log in
+    apiUrl = apiUrl.replace(site_domain_tld, SITE_DOMAIN_TLD_ALT)
+    hostname = hostname.replace(site_domain_tld, SITE_DOMAIN_TLD_ALT)
   }
 
   return createUploadLink({

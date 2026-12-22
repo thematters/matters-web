@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { isAltSiteDomainHost } from './apollo'
+import { isAltSiteDomainHost } from './siteDomain'
 
-describe('utils/apollo isAltSiteDomainHost', () => {
+describe('utils/siteDomain isAltSiteDomainHost', () => {
   it('matches matters.icu and its subdomains', () => {
     expect(isAltSiteDomainHost('matters.icu')).toBe(true)
     expect(isAltSiteDomainHost('www.matters.icu')).toBe(true)
