@@ -1,5 +1,6 @@
 import { FormattedMessage } from 'react-intl'
 
+import { toCurrentSiteDomain } from '~/common/utils'
 import { Dialog, TableView } from '~/components'
 
 import Intro from './Intro'
@@ -34,7 +35,9 @@ const Select: React.FC<SelectProps> = ({ startBind, closeDialog }) => {
               />
             }
             onClick={() => {
-              const url = `${process.env.NEXT_PUBLIC_OAUTH_URL}/likecoin`
+              const url = `${toCurrentSiteDomain(
+                process.env.NEXT_PUBLIC_OAUTH_URL as string
+              )}/likecoin`
               const windowRef = window.open(url, '_blank')
 
               if (windowRef) {

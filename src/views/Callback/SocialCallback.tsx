@@ -22,7 +22,13 @@ import {
   REFERRAL_QUERY_REFERRAL_KEY,
   REFERRAL_STORAGE_REFERRAL_CODE,
 } from '~/common/enums'
-import { sessionStorage, setCookies, storage } from '~/common/utils'
+import {
+  getCallbackSiteDomain,
+  googleRedirectUri,
+  sessionStorage,
+  setCookies,
+  storage,
+} from '~/common/utils'
 import {
   getErrorCodes,
   LanguageContext,
@@ -112,6 +118,14 @@ const SocialCallback = ({ type }: Props) => {
             authorizationCode: code,
           }
 
+          // the server falls back to the primary domain when it's omitted
+          if (
+            type === SocialAccountType.Google &&
+            getCallbackSiteDomain() !== process.env.NEXT_PUBLIC_SITE_DOMAIN
+          ) {
+            input = { ...input, redirectUri: googleRedirectUri() }
+          }
+
           if (type === SocialAccountType.Twitter) {
             input = {
               oauth1Credential: {
@@ -181,6 +195,14 @@ const SocialCallback = ({ type }: Props) => {
             nonce: localNonce,
             codeVerifier: localCodeVerifier,
             authorizationCode: code,
+          }
+
+          // the server falls back to the primary domain when it's omitted
+          if (
+            type === SocialAccountType.Google &&
+            getCallbackSiteDomain() !== process.env.NEXT_PUBLIC_SITE_DOMAIN
+          ) {
+            input = { ...input, redirectUri: googleRedirectUri() }
           }
 
           if (type === SocialAccountType.Twitter) {
