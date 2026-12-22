@@ -2,7 +2,9 @@ const isProd = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'production'
 const site_domain_tld =
     process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD || 'matters.town',
   site_domain_tld_old =
-    process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD_OLD || 'matters.news'
+    process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD_OLD || 'matters.news',
+  site_domain_tld_alt =
+    process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD_ALT || 'matters.icu'
 
 // Sentry CSP reporting config
 export const SENTRY_REPORT_URI = `https://${process.env.NEXT_PUBLIC_SENTRY_DOMAIN}/api/${process.env.NEXT_PUBLIC_SENTRY_PROJECT_ID}/security/?sentry_key=${process.env.NEXT_PUBLIC_SENTRY_PUBLIC_KEY}`
@@ -147,6 +149,16 @@ const CONNECT_SRC = [
   process.env.NEXT_PUBLIC_API_URL?.replace(
     site_domain_tld,
     site_domain_tld_old
+  ),
+
+  // API on the alternative production domain (matters.icu)
+  process.env.NEXT_PUBLIC_API_URL?.replace(
+    site_domain_tld,
+    site_domain_tld_alt
+  ),
+  process.env.NEXT_PUBLIC_OAUTH_URL?.replace(
+    site_domain_tld,
+    site_domain_tld_alt
   ),
 
   // Cloudflare Image Upload

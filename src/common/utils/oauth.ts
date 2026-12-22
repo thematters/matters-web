@@ -56,6 +56,29 @@ import {
   storage,
 } from '~/common/utils'
 
+const site_domain_tld_alt =
+  process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD_ALT || 'matters.icu'
+
+/**
+ * Site domain used in email callback links. When the page is served on the
+ * alternative production domain (matters.icu), keep links on that domain so
+ * they don't point to NEXT_PUBLIC_SITE_DOMAIN (matters.town).
+ */
+const getCallbackSiteDomain = () => {
+  const fallback = process.env.NEXT_PUBLIC_SITE_DOMAIN
+  if (typeof window === 'undefined') {
+    return fallback
+  }
+  const { hostname, host } = window.location
+  if (
+    hostname === site_domain_tld_alt ||
+    hostname.endsWith('.' + site_domain_tld_alt)
+  ) {
+    return host
+  }
+  return fallback
+}
+
 export type OauthType = 'login' | 'bind'
 
 export const generateSocialOauthParams = async (type: OauthType) => {
@@ -98,7 +121,7 @@ export const threadsOauthUrl = async (type: OauthType) => {
 }
 
 export const signupCallbackUrl = (email: string, referralCode?: string) => {
-  return `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/callback/${
+  return `https://${getCallbackSiteDomain()}/callback/${
     CALLBACK_PROVIDERS.EmailSignup
   }?${new URLSearchParams({
     email,
@@ -107,14 +130,14 @@ export const signupCallbackUrl = (email: string, referralCode?: string) => {
 }
 
 export const signinCallbackUrl = (email: string) => {
-  return `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/callback/${
+  return `https://${getCallbackSiteDomain()}/callback/${
     CALLBACK_PROVIDERS.EmailSignin
   }?email=${encodeURIComponent(email)}`
 }
 
 export const emailVerifyCallbackUrl = (email: string) => {
   const redirectPath = `/callback/${CALLBACK_PROVIDERS.EmailVerification}`
-  const host = `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}`
+  const host = `https://${getCallbackSiteDomain()}`
   const redirectUrl = `${host}${redirectPath}?email=${encodeURIComponent(
     email
   )}&target=${encodeURIComponent(host)}${encodeURIComponent(PATHS.ME_SETTINGS)}`
