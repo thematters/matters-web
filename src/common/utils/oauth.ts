@@ -56,6 +56,8 @@ import {
   storage,
 } from '~/common/utils'
 
+import { getCallbackSiteDomain } from './siteDomain'
+
 export type OauthType = 'login' | 'bind'
 
 export const generateSocialOauthParams = async (type: OauthType) => {
@@ -70,10 +72,13 @@ export const generateSocialOauthParams = async (type: OauthType) => {
   return { state, nonce, codeChallenge }
 }
 
+export const googleRedirectUri = () =>
+  `https://${getCallbackSiteDomain()}/callback/${CALLBACK_PROVIDERS.Google}`
+
 export const googleOauthUrl = async (type: OauthType) => {
   const { state, nonce } = await generateSocialOauthParams(type)
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
-  const redirectUri = `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/callback/${CALLBACK_PROVIDERS.Google}`
+  const redirectUri = googleRedirectUri()
   const url = `https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id=${clientId}&scope=openid%20email&redirect_uri=${redirectUri}&state=${state}&nonce=${nonce}&prompt=select_account`
   return url
 }
@@ -98,7 +103,7 @@ export const threadsOauthUrl = async (type: OauthType) => {
 }
 
 export const signupCallbackUrl = (email: string, referralCode?: string) => {
-  return `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/callback/${
+  return `https://${getCallbackSiteDomain()}/callback/${
     CALLBACK_PROVIDERS.EmailSignup
   }?${new URLSearchParams({
     email,
@@ -107,14 +112,14 @@ export const signupCallbackUrl = (email: string, referralCode?: string) => {
 }
 
 export const signinCallbackUrl = (email: string) => {
-  return `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/callback/${
+  return `https://${getCallbackSiteDomain()}/callback/${
     CALLBACK_PROVIDERS.EmailSignin
   }?email=${encodeURIComponent(email)}`
 }
 
 export const emailVerifyCallbackUrl = (email: string) => {
   const redirectPath = `/callback/${CALLBACK_PROVIDERS.EmailVerification}`
-  const host = `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}`
+  const host = `https://${getCallbackSiteDomain()}`
   const redirectUrl = `${host}${redirectPath}?email=${encodeURIComponent(
     email
   )}&target=${encodeURIComponent(host)}${encodeURIComponent(PATHS.ME_SETTINGS)}`

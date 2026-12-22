@@ -8,7 +8,6 @@ import { SentryLink } from 'apollo-link-sentry'
 import createUploadLink from 'apollo-upload-client/createUploadLink.mjs'
 import { sha256 } from 'crypto-hash'
 import type { IncomingHttpHeaders } from 'http'
-import _get from 'lodash/get'
 
 import packageJson from '@/package.json'
 import {
@@ -22,6 +21,7 @@ import { mergeables } from '~/gql/mergeables'
 
 import { getIsomorphicCookie } from './cookie'
 import { resolvers } from './resolvers'
+import { toCurrentSiteDomain } from './siteDomain'
 import { storage } from './storage'
 import typeDefs from './types'
 
@@ -38,33 +38,18 @@ const persistedQueryLink = createPersistedQueryLink({
   useGETForHashedQueries: true,
 })
 
-const site_domain_tld =
-    process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD || 'matters.town',
-  site_domain_tld_old =
-    process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD_OLD || 'matters.news'
-
 /**
  * Dynamic API endpoint based on hostname
  */
 const uploadLink = ({
-  host,
   headers,
   isPublicOperation,
 }: {
-  host: string
   headers?: IncomingHttpHeaders
   isPublicOperation: boolean
 }) => {
-  let apiUrl = process.env.NEXT_PUBLIC_API_URL as string
-
-  let hostname = new URL(apiUrl).hostname
-  if (
-    // hostname.endsWith(site_domain_tld) &&
-    host.endsWith(site_domain_tld_old) // configured new tld but running on old tld
-  ) {
-    apiUrl = apiUrl.replace(site_domain_tld, site_domain_tld_old)
-    hostname = hostname.replace(site_domain_tld, site_domain_tld_old)
-  }
+  const apiUrl = toCurrentSiteDomain(process.env.NEXT_PUBLIC_API_URL as string)
+  const { hostname } = new URL(apiUrl)
 
   return createUploadLink({
     uri: apiUrl,
@@ -77,17 +62,11 @@ const uploadLink = ({
   })
 }
 
-const directionalLink = ({
-  host,
-  headers,
-}: {
-  host: string
-  headers?: IncomingHttpHeaders
-}) =>
+const directionalLink = ({ headers }: { headers?: IncomingHttpHeaders }) =>
   new RetryLink().split(
     (operation) => operation.getContext()[GQL_CONTEXT_PUBLIC_QUERY_KEY],
-    uploadLink({ host, headers, isPublicOperation: true }),
-    uploadLink({ host, headers, isPublicOperation: false })
+    uploadLink({ headers, isPublicOperation: true }),
+    uploadLink({ headers, isPublicOperation: false })
   )
 
 /**
@@ -251,7 +230,6 @@ export const createApolloClient = (
     },
   }).restore((initialState || {}) as NormalizedCacheObject)
 
-  const host = headers?.host || (isClient ? _get(window, 'location.host') : '')
   const cookie = headers?.cookie || (isClient ? document.cookie : '')
 
   const client = new ApolloClient({
@@ -289,7 +267,7 @@ export const createApolloClient = (
       agentHashLink,
       authLink,
       userGroupLink({ cookie }),
-      directionalLink({ host, headers }),
+      directionalLink({ headers }),
     ]),
     cache,
     resolvers,

@@ -1,5 +1,6 @@
 import { ApolloClient, gql } from '@apollo/client'
 
+import { getSiteHostPattern } from '~/common/utils'
 import {
   GetArticleByShortHashQuery,
   GetCampaignByShortHashQuery,
@@ -42,7 +43,7 @@ export const makeSmartLinkOptions = ({
 }) => {
   return {
     findRule: new RegExp(
-      `https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/(?<type>a|e)/(?<key>[a-zA-Z0-9]+)(?:\\?.*|#.*)?`,
+      `https://${getSiteHostPattern()}/(?<type>a|e)/(?<key>[a-zA-Z0-9]+)(?:\\?.*|#.*)?`,
       'g'
     ),
     search: async ({
