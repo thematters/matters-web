@@ -8,6 +8,7 @@ import {
   SENTRY_CSP_REPORT_GROUP,
   SENTRY_REPORT_URI,
 } from './configs/csp'
+import { getDomainRedirects } from './configs/redirects'
 
 const isLocal = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'local'
 const nextAssetDomain = process.env.NEXT_PUBLIC_NEXT_ASSET_DOMAIN || ''
@@ -19,6 +20,8 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   assetPrefix: nextAssetDomain ? `https://${nextAssetDomain}` : undefined,
+
+  redirects: async () => getDomainRedirects(),
 
   headers: async () => {
     return [

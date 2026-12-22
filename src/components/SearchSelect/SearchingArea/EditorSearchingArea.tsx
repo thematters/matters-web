@@ -178,7 +178,7 @@ const EditorSearchingArea: React.FC<SearchingAreaProps> = ({
       ) || []
   const listNodeIds = listNodes.map((n) => n.id).join(',')
   const search = (key: string) => {
-    // https://matters.news/a/{shortHash} or https://*.matters.news/a/{shortHash}
+    // https://matters.icu/a/{shortHash} or https://*.matters.icu/a/{shortHash}
     const regex = new RegExp(`^https://${getSiteHostPattern()}/a/[a-zA-Z0-9]+`)
     if (searchType === 'Article' && isUrl(key) && regex.test(key)) {
       const urlObj = parseURL(key)
