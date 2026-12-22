@@ -1,6 +1,6 @@
 // Production domains serving the same site and data. Each has its own API host
 // (server.<domain>), because auth cookies are SameSite=Lax and scoped to it.
-export const SITE_DOMAINS = ['matters.news', 'matters.icu', 'matters.town']
+export const SITE_DOMAINS = ['matters.icu', 'matters.news', 'matters.town']
 
 const isProd = () => process.env.NEXT_PUBLIC_RUNTIME_ENV === 'production'
 

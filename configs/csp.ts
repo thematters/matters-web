@@ -1,6 +1,6 @@
 const isProd = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'production'
 // Same list as SITE_DOMAINS in src/common/utils/siteDomain.ts
-const SITE_DOMAINS = ['matters.news', 'matters.icu', 'matters.town']
+const SITE_DOMAINS = ['matters.icu', 'matters.news', 'matters.town']
 
 // Sentry CSP reporting config
 export const SENTRY_REPORT_URI = `https://${process.env.NEXT_PUBLIC_SENTRY_DOMAIN}/api/${process.env.NEXT_PUBLIC_SENTRY_PROJECT_ID}/security/?sentry_key=${process.env.NEXT_PUBLIC_SENTRY_PUBLIC_KEY}`
