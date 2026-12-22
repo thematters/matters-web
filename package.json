@@ -166,7 +166,7 @@
     "eslint-plugin-storybook": "^10.6.10",
     "eslint-plugin-testing-library": "^7.2.2",
     "file-loader": "^6.2.0",
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.3.0",
     "lorem-ipsum": "^2.0.8",
     "next-router-mock": "^1.0.2",
     "postcss-calc": "^10.1.1",
