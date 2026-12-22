@@ -4,6 +4,7 @@ import { googleOauthUrl, signinCallbackUrl, signupCallbackUrl } from './oauth'
 
 describe('utils/oauth', () => {
   vi.stubEnv('NEXT_PUBLIC_SITE_DOMAIN', 'web-dev.matters.town')
+  vi.stubEnv('NEXT_PUBLIC_RUNTIME_ENV', 'production')
 
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -32,7 +33,8 @@ describe('utils/oauth', () => {
 
   it.each([
     ['matters.icu', 'https://matters.icu/callback/google'],
-    ['matters.town', 'https://web-dev.matters.town/callback/google'],
+    ['matters.news', 'https://matters.news/callback/google'],
+    ['localhost', 'https://web-dev.matters.town/callback/google'],
   ])('builds Google redirect_uri when served on %s', async (host, expected) => {
     vi.stubGlobal('window', {
       location: { hostname: host, host, href: `https://${host}/` },
@@ -44,7 +46,7 @@ describe('utils/oauth', () => {
 
   it('uses NEXT_PUBLIC_SITE_DOMAIN on other hosts', () => {
     vi.stubGlobal('window', {
-      location: { hostname: 'matters.town', host: 'matters.town' },
+      location: { hostname: 'localhost', host: 'localhost' },
     })
     expect(signinCallbackUrl('user@example.com')).toEqual(
       'https://web-dev.matters.town/callback/email-signin?email=user%40example.com'

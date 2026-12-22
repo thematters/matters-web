@@ -56,21 +56,7 @@ import {
   storage,
 } from '~/common/utils'
 
-import { isAltSiteDomainHost } from './siteDomain'
-
-/**
- * Site domain used in email and Google callback links. When the page is served on the
- * alternative production domain (matters.icu), keep links on that domain so
- * they don't point to NEXT_PUBLIC_SITE_DOMAIN (matters.town).
- */
-const getCallbackSiteDomain = () => {
-  const fallback = process.env.NEXT_PUBLIC_SITE_DOMAIN
-  if (typeof window === 'undefined') {
-    return fallback
-  }
-  const { host } = window.location
-  return isAltSiteDomainHost(host) ? host : fallback
-}
+import { getCallbackSiteDomain } from './siteDomain'
 
 export type OauthType = 'login' | 'bind'
 
@@ -86,10 +72,13 @@ export const generateSocialOauthParams = async (type: OauthType) => {
   return { state, nonce, codeChallenge }
 }
 
+export const googleRedirectUri = () =>
+  `https://${getCallbackSiteDomain()}/callback/${CALLBACK_PROVIDERS.Google}`
+
 export const googleOauthUrl = async (type: OauthType) => {
   const { state, nonce } = await generateSocialOauthParams(type)
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
-  const redirectUri = `https://${getCallbackSiteDomain()}/callback/${CALLBACK_PROVIDERS.Google}`
+  const redirectUri = googleRedirectUri()
   const url = `https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id=${clientId}&scope=openid%20email&redirect_uri=${redirectUri}&state=${state}&nonce=${nonce}&prompt=select_account`
   return url
 }

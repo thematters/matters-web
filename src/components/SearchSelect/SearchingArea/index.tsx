@@ -5,6 +5,7 @@ import { useDebouncedCallback } from 'use-debounce'
 import { INPUT_DEBOUNCE } from '~/common/enums'
 import {
   analytics,
+  getSiteHostPattern,
   isUrl,
   isValidEmail,
   mergeConnections,
@@ -172,10 +173,8 @@ const SearchingArea: React.FC<SearchingAreaProps> = ({
   const listNodeIds = listNode.map((n) => n.id).join(',')
   const search = (key: string) => {
     // Used to match links of the format like👇
-    // https://matters.town/a/{shortHash}
-    const regex = new RegExp(
-      `^https://${process.env.NEXT_PUBLIC_SITE_DOMAIN}/a/[a-zA-Z0-9]+`
-    )
+    // https://matters.news/a/{shortHash}
+    const regex = new RegExp(`^https://${getSiteHostPattern()}/a/[a-zA-Z0-9]+`)
     if (searchType === 'Article' && isUrl(key) && regex.test(key)) {
       const urlObj = parseURL(key)
       const shortHash = urlObj.pathname.split('/a/')[1].split('?')[0]
