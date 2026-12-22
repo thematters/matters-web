@@ -1,8 +1,6 @@
 const isProd = process.env.NEXT_PUBLIC_RUNTIME_ENV === 'production'
-const site_domain_tld =
-    process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD || 'matters.town',
-  site_domain_tld_old =
-    process.env.NEXT_PUBLIC_SITE_DOMAIN_TLD_OLD || 'matters.news'
+// Same list as SITE_DOMAINS in src/common/utils/siteDomain.ts
+const SITE_DOMAINS = ['matters.news', 'matters.icu', 'matters.town']
 
 // Sentry CSP reporting config
 export const SENTRY_REPORT_URI = `https://${process.env.NEXT_PUBLIC_SENTRY_DOMAIN}/api/${process.env.NEXT_PUBLIC_SENTRY_PROJECT_ID}/security/?sentry_key=${process.env.NEXT_PUBLIC_SENTRY_PUBLIC_KEY}`
@@ -85,14 +83,10 @@ const IMG_SRC = [
 
   // Next.js Assets
   process.env.NEXT_PUBLIC_NEXT_ASSET_DOMAIN,
-  process.env.NEXT_PUBLIC_NEXT_ASSET_DOMAIN?.replace(
-    site_domain_tld,
-    site_domain_tld_old
-  ),
 
   // For image validation
   // @see {@url src/common/utils/form/image.tsx}
-  `*.${site_domain_tld}`,
+  ...SITE_DOMAINS.map((domain) => `*.${domain}`),
   isProd ? undefined : 'localhost',
   isProd ? undefined : '127.0.0.1',
 
@@ -139,15 +133,12 @@ const CONNECT_SRC = [
 
   // API
   process.env.NEXT_PUBLIC_API_URL,
-  process.env.NEXT_PUBLIC_API_URL?.replace(
-    site_domain_tld,
-    site_domain_tld_old
-  ),
-
-  process.env.NEXT_PUBLIC_API_URL?.replace(
-    site_domain_tld,
-    site_domain_tld_old
-  ),
+  ...(isProd
+    ? SITE_DOMAINS.flatMap((domain) => [
+        `https://server.${domain}/graphql`,
+        `https://server.${domain}/oauth`,
+      ])
+    : []),
 
   // Cloudflare Image Upload
   'upload.imagedelivery.net',

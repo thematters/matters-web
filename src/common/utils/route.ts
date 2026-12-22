@@ -4,6 +4,7 @@ import { pathToRegexp } from 'path-to-regexp'
 import { PATHS, ROUTES } from '~/common/enums'
 
 import { fromGlobalId } from './globalId'
+import { isCurrentSiteUrl } from './siteDomain'
 import { slugifyTag } from './text'
 import { parseURL } from './url'
 
@@ -374,11 +375,7 @@ export const redirectToTarget = ({
   let target = decodeURIComponent(getTarget())
 
   if (isProd) {
-    const isValidTarget = new RegExp(
-      `^https?://${process.env.NEXT_PUBLIC_SITE_DOMAIN}`
-    ).test(target)
-
-    if (!isValidTarget) {
+    if (!isCurrentSiteUrl(target)) {
       target = fallbackTarget
     }
   }
